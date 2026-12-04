@@ -24,19 +24,20 @@ import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
+import TabStrip from '@/components/common/TabStrip'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
 const TABS = [
-  { id: 'subject',   icon: ClipboardList, label: 'Subject'                },
-  { id: 'logica',    icon: Brain,         label: 'Lógica & 3D'            },
-  { id: 'flashcards',icon: Zap,           label: 'Flashcards C'           },
-  { id: 'mainlab',   icon: Code2,         label: 'Lo que compila gcc'     },
-  { id: 'historia',  icon: Sparkles,      label: 'Mnemotecnia & Palacio'  },
-  { id: 'dojo',      icon: Swords,        label: 'Dojo'                   },
-  { id: 'simulador', icon: Gamepad2,      label: 'Simulador'              },
-  { id: 'gdb',       icon: Microscope,    label: 'GDB'                    },
-  { id: 'variantes', icon: Shuffle,       label: 'Soluciones'             },
-  { id: 'pruebate',  icon: Trophy,        label: 'Pruébate'               },
+  { id: 'subject',   icono: ClipboardList, label: 'Subject'               },
+  { id: 'logica',    icono: Brain,         label: 'Lógica & 3D'           },
+  { id: 'flashcards',icono: Zap,           label: 'Flashcards C'          },
+  { id: 'mainlab',   icono: Code2,         label: 'Lo que compila gcc'    },
+  { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia & Palacio' },
+  { id: 'dojo',      icono: Swords,        label: 'Dojo'                  },
+  { id: 'simulador', icono: Gamepad2,      label: 'Simulador'             },
+  { id: 'gdb',       icono: Microscope,    label: 'GDB'                   },
+  { id: 'variantes', icono: Shuffle,       label: 'Soluciones'            },
+  { id: 'pruebate',  icono: Trophy,        label: 'Pruébate'              },
 ]
 
 const STATUS_CONFIG = {
@@ -527,19 +528,12 @@ export default function ExerciseDetail() {
         </div>
       </div>
 
-      {/* ── Tabs ── */}
-      <div className="flex gap-1 overflow-x-auto pb-1 -mb-1 scrollbar-none">
-        {TABS.map(({ id: tabId, icon: Icon, label }) => (
-          <button
-            key={tabId}
-            onClick={() => setActiveTab(tabId)}
-            className={activeTab === tabId ? 'tab-button-active' : 'tab-button'}
-          >
-            <Icon size={14} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      {/* ── Tabs ──
+          Antes: diez etiquetas, 1245 px de tira en 848 px de hueco, metidas en
+          un `overflow-x-auto scrollbar-none`. Tres pestañas quedaban siempre
+          fuera de la vista y cuáles dependía de dónde hubiera parado el
+          scroll, que además no se veía. */}
+      <TabStrip tabs={TABS} activa={activeTab} onChange={setActiveTab} />
 
       {/* ── Contenido del tab activo ── */}
       <AnimatePresence mode="wait">

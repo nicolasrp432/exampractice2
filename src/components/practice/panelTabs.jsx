@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import TabStrip from '@/components/common/TabStrip'
 import { ClipboardList, Brain, Trophy, Terminal, BookOpen, Sparkles } from 'lucide-react'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -31,40 +32,23 @@ export const PANEL_TABS = [
 ]
 
 /**
- * La tira de pestañas de escritorio.
+ * La tira de pestañas de escritorio: la compartida, con el estilo del panel.
+ *
+ * El mecanismo (icono siempre, etiqueta solo en la abierta) vive en `TabStrip`
+ * porque la ficha del ejercicio tenía exactamente el mismo problema, peor: 10
+ * etiquetas, 1245 px de tira en 848 px de hueco.
  *
  * @param {{activa: string, onChange: (id: string) => void, insignia?: (id: string) => React.ReactNode}} props
  */
 export function PanelTabs({ activa, onChange, insignia }) {
   return (
-    <div className="flex shrink-0 select-none border-b border-zinc-200 bg-zinc-50" role="tablist">
-      {PANEL_TABS.map(({ id, icono: Icono, label }) => {
-        const on = activa === id
-        return (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            // El nombre siempre está disponible para quien no ve el icono, y
-            // como tooltip para quien no lo reconoce.
-            title={label}
-            aria-label={label}
-            onClick={() => onChange(id)}
-            className={clsx(
-              'flex items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-xs font-semibold transition-colors duration-200 focus:outline-none focus-visible:bg-zinc-100',
-              on
-                ? 'border-zinc-900 bg-white font-bold text-zinc-900'
-                : 'border-transparent text-zinc-500 hover:bg-zinc-100/50 hover:text-zinc-800'
-            )}
-          >
-            <Icono size={14} />
-            {on && <span>{label}</span>}
-            {insignia?.(id)}
-          </button>
-        )
-      })}
-    </div>
+    <TabStrip
+      tabs={PANEL_TABS}
+      activa={activa}
+      onChange={onChange}
+      insignia={insignia}
+      variante="panel"
+    />
   )
 }
 
