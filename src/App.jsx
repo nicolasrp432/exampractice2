@@ -11,6 +11,7 @@ import Fundamentos from '@/pages/Fundamentos'
 import ProgressPage from '@/pages/ProgressPage'
 import MemoryPalace from '@/pages/MemoryPalace'
 import FlashcardsPage from '@/pages/FlashcardsPage'
+import LessonPage from '@/pages/LessonPage'
 import { auth, isConfigured } from '@/utils/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import { useProgressStore } from '@/store/progressStore'
@@ -52,6 +53,7 @@ export default function App() {
 
       {/* Examen y práctica sin sidebar (modo concentración) */}
       <Route path="/practicar/:id" element={<PracticeMode />} />
+      <Route path="/leccion/:id" element={<LessonPage />} />
       <Route path="/examen" element={<ExamSimulator />} />
 
       {/* Catch-all */}

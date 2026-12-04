@@ -7,6 +7,32 @@ export default {
   theme: {
     extend: {
       colors: {
+        // ── Sistema de diseño (src/styles/tokens.css) ──────────────────────
+        // Usa estos. Los de abajo quedan para el código aún sin migrar.
+        paper:   'var(--paper)',
+        surface: 'var(--surface)',
+        sunk:    'var(--surface-sunk)',
+        line:    'var(--line)',
+        'line-strong': 'var(--line-strong)',
+        ink:       'var(--ink)',
+        'ink-soft':  'var(--ink-soft)',
+        'ink-faint': 'var(--ink-faint)',
+        accent:        'var(--accent)',
+        'accent-hover':'var(--accent-hover)',
+        'accent-soft': 'var(--accent-soft)',
+        'accent-line': 'var(--accent-line)',
+        'accent-ink':  'var(--accent-ink)',
+        ok:        'var(--ok)',
+        'ok-soft': 'var(--ok-soft)',
+        warn:        'var(--warn)',
+        'warn-soft': 'var(--warn-soft)',
+        err:        'var(--err)',
+        'err-soft': 'var(--err-soft)',
+        'code-bg':    'var(--code-bg)',
+        'code-ink':   'var(--code-ink)',
+        'code-faint': 'var(--code-faint)',
+
+        // ── Heredado ────────────────────────────────────────────────────────
         // Fondos
         'bg-primary': '#FAFAFA',
         'bg-secondary': '#F4F4F5',
@@ -44,6 +70,8 @@ export default {
         '2xl': '1rem',
       },
       boxShadow: {
+        soft: 'var(--shadow-card)',
+        pop:  'var(--shadow-pop)',
         card: '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
         'card-hover': '0 4px 12px 0 rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.06)',
       },

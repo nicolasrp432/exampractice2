@@ -1,0 +1,131 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tokens de diseño — fuente única de verdad.
+
+   Decisiones y por qué:
+
+   · Papel cálido en lugar de gris frío. El gris azulado (#FAFAFA sobre #18181B)
+     cansa en sesiones largas de estudio. Un crema con algo de amarillo baja el
+     contraste de luminancia sin perder legibilidad.
+
+   · UN acento, no cinco. Antes convivían morado, verde, naranja, rojo y azul
+     como "acentos", más cuatro colores de nivel. Cuando todo destaca, nada
+     destaca. Ahora hay un acento (terracota) que significa siempre lo mismo:
+     "esto es lo que tienes que mirar ahora". Verde/ámbar/rojo quedan sólo para
+     estado (pasa / sin verificar / falla), que es información, no decoración.
+
+   · Los niveles pasan a ser intensidad del mismo tono, no colores distintos.
+
+   · Tema claro y oscuro con las mismas variables, para que ningún componente
+     tenga que saber en qué tema está.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Superficies */
+  --paper:        #f7f4ee;  /* fondo de la aplicación */
+  --surface:      #fffdf8;  /* tarjetas */
+  --surface-sunk: #f1ede5;  /* huecos, campos, pistas */
+  --line:         #e2ded4;  /* bordes */
+  --line-strong:  #cfc9bc;
+
+  /* Tinta */
+  --ink:       #2a2b2f;
+  --ink-soft:  #6b6a66;
+  --ink-faint: #9b998f;
+
+  /* Acento */
+  --accent:       #d9614a;
+  --accent-hover: #c24f39;
+  --accent-soft:  #fbe7e1;
+  --accent-line:  #f0c4b8;
+  --accent-ink:   #8f3522;
+
+  /* Estado — sólo para veredictos, nunca decorativo */
+  --ok:        #2f7d4f;
+  --ok-soft:   #e4f2e8;
+  --warn:      #a9711a;
+  --warn-soft: #fbeedb;
+  --err:       #c0392b;
+  --err-soft:  #fbe6e3;
+
+  /* Código: mismo panel oscuro en ambos temas, como en un editor real */
+  --code-bg:      #1b1d21;
+  --code-ink:     #e6e3dc;
+  --code-faint:   #6e7177;
+  --code-line-on: #26292f;
+
+  /* Diagramas isométricos */
+  --iso-face-top:   #fffdf8;
+  --iso-face-left:  #e8e3d8;
+  --iso-face-right: #d8d2c4;
+  --iso-stroke:     #2a2b2f;
+  --iso-grid:       #e0dbd0;
+  --iso-dim-top:    #f0ece4;
+  --iso-dim-left:   #e4e0d6;
+  --iso-dim-right:  #d9d4c8;
+  --iso-dim-stroke: #bdb8ac;
+
+  --shadow-card: 0 1px 2px rgb(42 43 47 / 0.04), 0 1px 3px rgb(42 43 47 / 0.06);
+  --shadow-pop:  0 4px 14px rgb(42 43 47 / 0.10);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper:        #0f1012;
+  --surface:      #17191d;
+  --surface-sunk: #121417;
+  --line:         #2a2d33;
+  --line-strong:  #3a3e45;
+
+  --ink:       #e8e5de;
+  --ink-soft:  #a3a199;
+  --ink-faint: #74726b;
+
+  --accent:       #e2705a;
+  --accent-hover: #ef8973;
+  --accent-soft:  #2e1d19;
+  --accent-line:  #5a3127;
+  --accent-ink:   #f3a690;
+
+  --ok:        #5cb57d;
+  --ok-soft:   #16251c;
+  --warn:      #d2a052;
+  --warn-soft: #2a2114;
+  --err:       #e3695a;
+  --err-soft:  #2c1917;
+
+  --code-bg:      #121417;
+  --code-ink:     #e6e3dc;
+  --code-faint:   #6e7177;
+  --code-line-on: #1e2127;
+
+  --iso-face-top:   #262a30;
+  --iso-face-left:  #1d2026;
+  --iso-face-right: #16191e;
+  --iso-stroke:     #e8e5de;
+  --iso-grid:       #22252b;
+  --iso-dim-top:    #1b1e23;
+  --iso-dim-left:   #171a1f;
+  --iso-dim-right:  #131619;
+  --iso-dim-stroke: #3c4048;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop:  0 6px 20px rgb(0 0 0 / 0.5);
+}
+
+/* Escala tipográfica: pocos tamaños, usados con intención. */
+:root {
+  --step--1: 0.75rem;   /* etiquetas, metadatos */
+  --step-0:  0.875rem;  /* cuerpo */
+  --step-1:  1rem;      /* cuerpo destacado */
+  --step-2:  1.25rem;   /* título de paso */
+  --step-3:  1.75rem;   /* título de ejercicio */
+  --step-4:  2.25rem;   /* título de página */
+
+  --radius:    0.75rem;
+  --radius-lg: 1rem;
+  --radius-sm: 0.5rem;
+}
