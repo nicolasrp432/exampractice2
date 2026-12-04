@@ -423,6 +423,61 @@ real del código del alumno**, y la forma la deciden los datos capturados, no el
 nombre del ejercicio. Un 3D genérico sigue estando bien para un concepto genérico
 (memoria, bits, pila, lista) y por eso los cuatro de Fundamentos se quedan.
 
+## F. Dos mentiras en el esqueleto del editor
+
+`exercise.funcionesPermitidas?.join(', ') || 'write'`: una lista vacía se une en
+`''`, que es falsy. Los **19 ejercicios que no autorizan ninguna función**
+anunciaban `write` y arrancaban con un `#include <unistd.h>` que sobra. Quien se
+fiara del esqueleto suspendía la moulinette.
+
+Peor: el simulador de examen tenía su **propia copia** de la función, que
+ignoraba el ejercicio y siempre plantaba un `int main(...)`. Como la plataforma
+añade su main de pruebas al compilar, los **28 ejercicios de tipo `funcion`**
+fallaban ahí con `redefinition of 'main'` aunque estuvieran bien hechos. Esto
+explica literalmente «los primeros ejercicios al compilar no funcionan aunque
+estén bien hechos».
+
+→ `src/utils/placeholder.js`, uno solo para las dos páginas.
+
+## G. Dos pestañas del panel eran inalcanzables
+
+Seis etiquetas de texto en un panel de ~420 px se salían del contenedor unos
+135 px **a cualquier anchura** (medido a 1280, 1500 y 1920). `Campayo` y
+`Tutor AI` quedaban fuera de la vista, accesibles solo arrastrando una barra de
+scroll que en escritorio no se dibuja. Y las seis pestañas estaban escritas dos
+veces, 165 líneas, con los colores ya divergidos entre escritorio y móvil.
+
+## H. Texto invisible en el método Campayo
+
+En «datos puros», `<code className="shrink-0">` dentro de un flex se negaba a
+encoger, empujaba la nota fuera del panel y dejaba un recuadro de 200 px de alto
+con todo su contenido invisible a la derecha.
+
+## I. El depurador no enseñaba a usarse
+
+Tenía la herramienta entera y una chuleta de veinte comandos como única puerta
+de entrada. Una chuleta es referencia: sirve cuando ya sabes qué buscar. Lo que
+faltaba no era la lista de comandos sino el **orden** en que se usan.
+
+Y un fallo del motor: un breakpoint en una línea que la traza nunca recorrió no
+saltaba, y el programa decía «[El programa terminó normalmente]» sin más. El
+alumno concluye que el depurador está roto.
+
+## J. Los 590 KB de datos, con tres causas distintas
+
+1. La barra lateral y la portada importaban `@/data/index` estáticamente.
+2. El cajón del tutor también, y estaba montado en el Layout. Envolverlo en
+   `lazy()` **no arregla nada**: `lazy()` descarga cuando el componente se
+   renderiza, y se renderizaba en toda página aunque estuviera cerrado.
+3. Aun con el grafo de arranque limpio, Rollup sube un módulo compartido entre
+   varias rutas perezosas al chunk de **entrada**.
+
+Las tres hacen falta. Arreglar una sola no mueve el número.
+
+Medido en el navegador sobre el build: portada 1,83 → 1,16 MB; lista por nivel
+1,86 → 1,20 MB; palacio 1,71 → 1,23 MB. `/practicar` sigue en 4,40 MB, y es
+correcto: ahí sí hace falta el ejercicio entero.
+
 ## Lo que queda pendiente
 
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
@@ -430,8 +485,13 @@ nombre del ejercicio. Un 3D genérico sigue estando bien para un concepto genér
   *porqué*, no solo el *qué*. Faltan 55.
 - **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
   sincronización, que no se puede probar aquí sin una cuenta.
-- **Los datos de ejercicio**: 590 KB, todos cargados al abrir la portada, que
-  solo necesita id, nombre y nivel. Hace falta un índice ligero.
+- **Dos depuradores**: `DebugLab` corre sobre el código real del alumno;
+  `GdbStepper` + `ManualDebugGuide` (828 líneas, 61 KB de `gdbSteps`) reproducen
+  un guion enlatado en la ficha del ejercicio. El enlatado enseña un simulacro.
+  Hay que decidir si se sustituye por un enlace a «depura tu propio código».
+- **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
+  pero no en portátil, donde el visor del pilar 1 cae en el pliegue.
+- **La pestaña «Lógica»** no se ha revisado todavía.
 - **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
   diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
   ahí es donde está el control real.
