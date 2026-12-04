@@ -29,7 +29,7 @@ import TabStrip from '@/components/common/TabStrip'
 // ─── Tabs config ──────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'subject',   icono: ClipboardList, label: 'Subject'               },
-  { id: 'logica',    icono: Brain,         label: 'Lógica & 3D'           },
+  { id: 'logica',    icono: Brain,         label: 'Lógica'                },
   { id: 'flashcards',icono: Zap,           label: 'Flashcards C'          },
   { id: 'mainlab',   icono: Code2,         label: 'Lo que compila gcc'    },
   { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia & Palacio' },
@@ -133,17 +133,11 @@ function TabSubject({ exercise }) {
   )
 }
 
+// El laboratorio 3D que vivía aquí se fue; quedó su `<div>` vacío pintando una
+// tarjeta blanca de 90 px al final de la pestaña. El recorrido visual de verdad
+// está en «Ver ejecución paso a paso», sobre el código del alumno.
 function TabLogicaVisual({ exercise }) {
-  return (
-    <div className="space-y-6">
-      {/* Visual Thinking Guide */}
-      <AlgorithmThinkingGuide exercise={exercise} />
-
-      {/* Laboratorio 3D Dedicado al Ejercicio */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-      </div>
-    </div>
-  )
+  return <AlgorithmThinkingGuide exercise={exercise} />
 }
 
 function TabHistoria({ exercise }) {

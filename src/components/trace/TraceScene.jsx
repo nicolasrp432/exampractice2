@@ -6,6 +6,7 @@ import { CodePanel, DataPanel } from '@/components/lesson/panels'
 import useStepPlayer from '@/hooks/useStepPlayer'
 import { planScene, sceneAt, pareceDeBits } from '@/utils/trace/sceneFromTrace'
 import { anotarTraza, notaPara } from '@/utils/trace/anotarTraza'
+import Desglose from '@/components/common/Desglose'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    El recorrido visual de la traza REAL del alumno.
@@ -60,33 +61,9 @@ function PlanPanel({ desglose, notas, linea }) {
   return (
     <div className="rounded-xl border border-line bg-surface p-3.5">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">El plan</p>
-      <ol className="space-y-1">
-        {entradas.map((e, i) => {
-          const on = activa !== null && e.codigo === activa
-          return (
-            <li
-              key={i}
-              className={clsx(
-                'rounded-md px-2 py-1 transition-colors duration-200',
-                on && 'bg-accent-soft'
-              )}
-            >
-              <code
-                className={clsx('block text-[11px]', on ? 'text-accent-ink' : 'text-ink-soft')}
-                style={{ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantLigatures: 'none' }}
-              >
-                {e.codigo}
-              </code>
-              <span className={clsx('text-[11px] leading-snug', on ? 'text-accent-ink' : 'text-ink-faint')}>
-                {e.porque}
-              </span>
-              {anclada.has(e.codigo) && (
-                <span className="ml-1 font-mono text-[10px] text-ink-faint">· línea {anclada.get(e.codigo)}</span>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+      {/* El mismo desglose que se lee en la pestaña Lógica antes de escribir
+          código: aquí con la línea en curso resaltada y anclada a su número. */}
+      <Desglose lineas={entradas} activa={activa} anclas={anclada} />
     </div>
   )
 }
