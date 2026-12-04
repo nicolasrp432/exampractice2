@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useMemo } from 'react'
+import useStepPlayer from '@/hooks/useStepPlayer'
 import { Play, Pause, SkipForward, RotateCcw, Zap } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import clsx from 'clsx'
@@ -287,59 +288,20 @@ function generateAnimationSteps(exerciseId, inputVal) {
 
 export default function LogicAnimator({ exerciseId, defaultInput = '  hello   world  ' }) {
   const [inputVal, setInputVal] = useState(defaultInput)
-  const [steps, setSteps] = useState([])
-  const [stepIndex, setStepIndex] = useState(0)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [speed, setSpeed] = useState(600) // ms
-  
-  const timerRef = useRef(null)
 
-  // Generar pasos cuando cambia input o ejercicio
-  useEffect(() => {
-    const s = generateAnimationSteps(exerciseId, inputVal)
-    setSteps(s)
-    setStepIndex(0)
-    setIsPlaying(false)
-  }, [exerciseId, inputVal])
+  // Los pasos se derivan de la entrada: no hacen falta ni estado ni efecto.
+  // El efecto que había volvía a generar la lista en cada render de la entrada
+  // y reseteaba el índice a mano; `useStepPlayer` ya recorta el índice solo.
+  const steps = useMemo(() => generateAnimationSteps(exerciseId, inputVal), [exerciseId, inputVal])
 
-  // Manejar loop de reproducción automática
-  useEffect(() => {
-    if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        setStepIndex(prev => {
-          if (prev >= steps.length - 1) {
-            setIsPlaying(false)
-            return prev
-          }
-          return prev + 1
-        })
-      }, speed)
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }, [isPlaying, steps.length, speed])
+  const player = useStepPlayer(steps.length, { baseDelayMs: 600 })
+  const {
+    index: stepIndex, playing: isPlaying, setPlaying: setIsPlaying,
+    next: handleNext, prev: handlePrev, reset: handleReset,
+    speed, setSpeed,
+  } = player
 
   const currentStep = steps[stepIndex] || { i: 0, fase: '', nota: '', stdout: '', k: null, activeIndices: [] }
-
-  const handleNext = () => {
-    if (stepIndex < steps.length - 1) {
-      setStepIndex(s => s + 1)
-    }
-  }
-
-  const handlePrev = () => {
-    if (stepIndex > 0) {
-      setStepIndex(s => s - 1)
-    }
-  }
-
-  const handleReset = () => {
-    setStepIndex(0)
-    setIsPlaying(false)
-  }
 
   return (
     <div className="card p-5 bg-white border border-zinc-200 rounded-2xl shadow-sm space-y-4">
@@ -450,9 +412,9 @@ export default function LogicAnimator({ exerciseId, defaultInput = '  hello   wo
             onChange={e => setSpeed(Number(e.target.value))}
             className="px-2.5 py-1 border border-zinc-200 rounded-lg text-xs bg-white text-zinc-600 focus:outline-none"
           >
-            <option value={1000}>Lento (1s)</option>
-            <option value={600}>Normal (0.6s)</option>
-            <option value={250}>Rápido (0.25s)</option>
+            <option value={0.6}>Lento (1s)</option>
+            <option value={1}>Normal (0.6s)</option>
+            <option value={2.4}>Rápido (0.25s)</option>
           </select>
         </div>
 

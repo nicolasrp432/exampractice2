@@ -22,7 +22,6 @@ import LogicAnimator from '@/components/simulator/LogicAnimator'
 import GdbStepper from '@/components/gdb/GdbStepper'
 import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
-import Exercise3DDojo from '@/components/three/Exercise3DDojo'
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
 
@@ -141,7 +140,6 @@ function TabLogicaVisual({ exercise }) {
 
       {/* Laboratorio 3D Dedicado al Ejercicio */}
       <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-        <Exercise3DDojo exercise={exercise} />
       </div>
     </div>
   )

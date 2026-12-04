@@ -21,7 +21,7 @@ import { useLiveTrace } from '@/hooks/useLiveTrace'
 import LevelBadge from '@/components/layout/LevelBadge'
 import SubjectViewer from '@/components/exercise/SubjectViewer'
 import ImageGenerator from '@/components/exercise/ImageGenerator'
-import GdbStepper from '@/components/gdb/GdbStepper'
+import TraceScene from '@/components/trace/TraceScene'
 import DebugLab from '@/components/gdb/DebugLab'
 import RunPanel from '@/components/practice/RunPanel'
 import PracticeDiagnostics from '@/components/practice/PracticeDiagnostics'
@@ -29,7 +29,6 @@ import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
 import AiTutorPanel from '@/components/practice/AiTutorPanel'
 import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
-import Exercise3DDojo from '@/components/three/Exercise3DDojo'
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import EditorToolbar from '@/components/editor/EditorToolbar'
 import InteractiveTerminal from '@/components/terminal/InteractiveTerminal'
@@ -595,7 +594,6 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
   const { status, error, result } = traceState
   const steps = result?.steps ?? []
   const truncated = steps.some((s) => s.title?.startsWith('⚠'))
-  const cached = status === 'cached'
 
   return (
     <AnimatePresence>
@@ -627,7 +625,7 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-0.5 rounded-lg border border-zinc-200 bg-white p-0.5">
-                  {[['depurar', 'Depurar'], ['recorrido', 'Recorrido']].map(([v, etiqueta]) => (
+                  {[['depurar', 'Depurar'], ['recorrido', 'Ver']].map(([v, etiqueta]) => (
                     <button
                       key={v}
                       onClick={() => setVista(v)}
@@ -697,11 +695,11 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
                       file={exercise?.archivosEsperados?.[0] || `${exercise?.id || 'programa'}.c`}
                     />
                   ) : (
-                    <GdbStepper
+                    <TraceScene
                       steps={steps}
-                      title={`Traza real — ${exercise?.nombre || 'programa'}`}
-                      exerciseConceptos={exercise?.conceptos || []}
-                      cached={cached}
+                      source={source}
+                      stdout={result?.stdout || ''}
+                      args={args}
                     />
                   )}
                 </>
@@ -1385,9 +1383,26 @@ export default function PracticeMode() {
             {/* Pensamiento Algorítmico y Razonamiento Personalizado */}
             <AlgorithmThinkingGuide exercise={exercise} />
 
-            {/* Visualizador 3D Dedicado al Tipo Exacto de Ejercicio */}
+            {/* Antes aquí había un visualizador 3D que elegía la escena por
+                palabras clave del `id`: 56 ejercicios repartidos en 8
+                arquetipos, así que casi nadie veía su propio ejercicio. El
+                recorrido sale ahora de la traza real del código del alumno. */}
             <div className="pt-2 border-t border-zinc-100">
-              <Exercise3DDojo exercise={exercise} />
+              <button
+                type="button"
+                onClick={handleTrace}
+                disabled={liveTrace.status === 'running'}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-accent-line bg-accent-soft px-4 py-5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-soft/70 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Play size={15} />
+                {liveTrace.status === 'running'
+                  ? 'Trazando tu código…'
+                  : 'Ver el recorrido de TU código'}
+              </button>
+              <p className="mt-2 text-center text-[11px] leading-snug text-zinc-500">
+                Compila tu código instrumentado y dibuja, paso a paso, lo que
+                recorre de verdad con los argumentos actuales.
+              </p>
             </div>
 
             <div className="h-px bg-zinc-100 my-2" />
@@ -1763,7 +1778,7 @@ export default function PracticeMode() {
                 )}
               >
                 <Brain size={14} className="text-indigo-600" />
-                Lógica & 3D
+                Lógica
               </button>
               <button
                 onClick={() => setActiveTab('moulinette')}
@@ -1941,7 +1956,7 @@ export default function PracticeMode() {
               )}
             >
               <Brain size={15} className={activeMobileTab === 'dojo3d' ? 'text-indigo-600' : 'text-zinc-500'} />
-              <span>Lógica & 3D</span>
+              <span>Lógica</span>
             </button>
 
             <button
@@ -2012,7 +2027,7 @@ export default function PracticeMode() {
                   <div className="w-12 h-1 bg-zinc-300 rounded-full absolute left-1/2 -translate-x-1/2 top-2" />
                   <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-700 uppercase mt-1">
                     {activeMobileTab === 'enunciado' && 'Enunciado del Ejercicio'}
-                    {activeMobileTab === 'dojo3d' && 'Dojo & Laboratorio 3D'}
+                    {activeMobileTab === 'dojo3d' && 'Lógica y recorrido'}
                     {activeMobileTab === 'moulinette' && `Moulinette (${passedCount}/${tests.length} superados)`}
                     {activeMobileTab === 'run' && 'Parámetros y Ejecución Custom'}
                     {activeMobileTab === 'mnemotecnia' && 'Método Campayo'}

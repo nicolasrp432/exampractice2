@@ -1,0 +1,114 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { planScene, sceneAt, pareceDeBits } from './sceneFromTrace.js'
+
+const paso = (line, vars) => ({
+  line, functionName: 'main',
+  variables: Object.entries(vars).map(([name, [type, value, changed = false]]) => ({
+    name, type, value: String(value), changed,
+  })),
+})
+
+/** Traza típica: recorrer una cadena con i, acumulando en c. */
+const traza = [
+  paso(15, { s: ['char *', 'abc'], i: ['int', 0], total: ['int', 0] }),
+  paso(16, { s: ['char *', 'abc'], i: ['int', 1, true], total: ['int', 1, true] }),
+  paso(16, { s: ['char *', 'abc'], i: ['int', 2, true], total: ['int', 2, true] }),
+]
+
+test('el reparto sale de los datos, no del nombre del ejercicio', () => {
+  const plan = planScene(traza)
+  assert.deepEqual(plan.carriles.map((c) => c.nombre), ['s'])
+  assert.deepEqual(plan.indices.map((c) => c.nombre), ['i'], 'i se mueve y se llama como índice')
+  assert.deepEqual(plan.contadores.map((c) => c.nombre), ['total'])
+})
+
+test('un entero que no se mueve no es un cursor aunque se llame n', () => {
+  const t = [paso(1, { s: ['char *', 'ab'], n: ['int', 5] }), paso(2, { s: ['char *', 'ab'], n: ['int', 5] })]
+  const plan = planScene(t)
+  assert.deepEqual(plan.indices, [], 'una constante no es un cursor')
+  assert.deepEqual(plan.contadores.map((c) => c.nombre), ['n'])
+})
+
+test('un puntero sin contenido no se dibuja como cadena', () => {
+  const plan = planScene([paso(1, { argv: ['char *', '0x7ffe1234'] })])
+  assert.deepEqual(plan.carriles, [], 'una dirección no es una cadena')
+})
+
+test('el reparto es el mismo en todos los pasos', () => {
+  const plan = planScene(traza)
+  const formas = traza.map((p) => sceneAt(plan, p).filter((x) => !x.type).map((x) => x.key).join(','))
+  assert.equal(new Set(formas).size, 1, 'la escena no debe cambiar de forma entre pasos')
+})
+
+test('el cursor se coloca en la celda que marca el índice', () => {
+  const plan = planScene(traza)
+  const items = sceneAt(plan, traza[1])
+  const cursor = items.find((x) => x.key === 'p_i')
+  assert.ok(cursor, 'debe haber puntero para i')
+  assert.equal(cursor.x, 1, 'i = 1 → celda 1')
+  const celda = items.find((x) => x.key === 's_s_1')
+  assert.equal(celda.tone, 'accent', 'la celda apuntada va resaltada')
+})
+
+test('con carril, los escalares no se dibujan: ya están en la tabla', () => {
+  // Un número dentro de un cubo es una tabla con pasos de más. El diagrama se
+  // reserva para lo que una tabla no puede enseñar: la estructura recorrida.
+  const items = sceneAt(planScene(traza), traza[1])
+  assert.equal(items.find((x) => x.key === 'k_total'), undefined)
+  assert.ok(items.some((x) => x.key?.startsWith('s_s_')), 'el carril sí')
+})
+
+test('sin carril, los números se dibujan como barras y se resalta el que cambió', () => {
+  const t = [
+    paso(1, { a: ['int', 12], b: ['int', 8] }),
+    paso(2, { a: ['int', 4, true], b: ['int', 8] }),
+  ]
+  const plan = planScene(t)
+  assert.equal(plan.carriles.length, 0)
+  const items = sceneAt(plan, t[1])
+  const barras = items.filter((x) => x.key?.startsWith('n_'))
+  assert.equal(barras.length, 2)
+  assert.deepEqual(barras.map((b) => b.sub).sort(), ['a', 'b'])
+  assert.equal(barras.find((b) => b.sub === 'a').tone, 'accent')
+  assert.equal(barras.find((b) => b.sub === 'b').tone, 'base')
+  // La altura es la magnitud: 8 debe ser más alto que 4.
+  assert.ok(barras.find((b) => b.sub === 'b').h > barras.find((b) => b.sub === 'a').h)
+})
+
+test('un índice fuera de la cadena no pinta cursor', () => {
+  const plan = planScene(traza)
+  const items = sceneAt(plan, paso(9, { s: ['char *', 'abc'], i: ['int', 99], total: ['int', 0] }))
+  assert.equal(items.find((x) => x.key === 'p_i'), undefined)
+})
+
+test('modo bits dibuja el byte en vez de la celda', () => {
+  const t = [paso(1, { octet: ['int', 5] }), paso(2, { octet: ['int', 6, true] })]
+  const items = sceneAt(planScene(t, { bits: true }), t[1])
+  const bits = items.filter((x) => x.key?.startsWith('b_octet_'))
+  assert.equal(bits.length, 8)
+  assert.equal(bits.map((b) => b.label).join(''), '00000110', '6 = 00000110')
+})
+
+test('lo de bits lo decide el código, no el nombre', () => {
+  assert.equal(pareceDeBits('unsigned char octet; x = octet >> 1 & 1;'), true)
+  assert.equal(pareceDeBits('int i; i = i + 1;'), false)
+})
+
+test('si el trazador solo tiene la dirección de argv, los args entran como carril', () => {
+  // repeat_alpha recorre argv[1][i], pero el instrumentador guarda argv como
+  // 0x7ffe…: sin esto, el dibujo se queda sin lo único que el bucle recorre.
+  const t = [paso(18, { argv: ['char *', '0x7ffe1234'], i: ['int', 0] }),
+             paso(18, { argv: ['char *', '0x7ffe1234'], i: ['int', 1, true] })]
+  const plan = planScene(t, { args: ['abc'] })
+  assert.deepEqual(plan.carriles.map((c) => c.nombre), ['argv[1]'])
+  const items = sceneAt(plan, t[1])
+  assert.equal(items.filter((x) => x.key?.startsWith('s_argv[1]_')).length, 4, 'abc + \\0')
+  assert.equal(items.find((x) => x.key === 'p_i')?.x, 1, 'i=1 apunta a la celda 1')
+})
+
+test('si ya hay una cadena de verdad, no se inventa el carril de argv', () => {
+  const t = [paso(1, { s: ['char *', 'hola'] }), paso(2, { s: ['char *', 'hola'] })]
+  const plan = planScene(t, { args: ['otra'] })
+  assert.deepEqual(plan.carriles.map((c) => c.nombre), ['s'])
+})

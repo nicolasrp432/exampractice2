@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import useStepPlayer from '@/hooks/useStepPlayer'
 import * as THREE from 'three'
 import { Layers, Play, RotateCcw, ArrowRight, Sparkles, CheckCircle2, ChevronRight, HelpCircle, Eye } from 'lucide-react'
 import clsx from 'clsx'
@@ -153,41 +154,17 @@ const SCENARIOS = [
 export default function StackFrames3DVisualizer({ compact = false }) {
   const mountRef = useRef(null)
   const [activeScenarioId, setActiveScenarioId] = useState('swap')
-  const [currentStepIdx, setCurrentStepIdx] = useState(0)
-  const [isPlaying, setIsPlaying] = useState(false)
+  // Quinta copia del mismo reproductor. Ahora es el hook común, que además
+  // recorta el índice al cambiar de escenario: antes se quedaba apuntando a un
+  // paso inexistente del escenario anterior.
+  const player = useStepPlayer(scenario.steps.length, { baseDelayMs: 2000, keyboard: false })
+  const {
+    index: currentStepIdx, setIndex: setCurrentStepIdx,
+    next: nextStep, prev: prevStep, reset: resetSteps,
+    playing: isPlaying, setPlaying: setIsPlaying,
+  } = player
 
-  const scenario = SCENARIOS.find((s) => s.id === activeScenarioId) || SCENARIOS[0]
   const currentStep = scenario.steps[currentStepIdx] || scenario.steps[0]
-
-  const nextStep = () => {
-    setCurrentStepIdx((p) => Math.min(scenario.steps.length - 1, p + 1))
-  }
-
-  const prevStep = () => {
-    setCurrentStepIdx((p) => Math.max(0, p - 1))
-  }
-
-  const resetSteps = () => {
-    setCurrentStepIdx(0)
-    setIsPlaying(false)
-  }
-
-  // Auto-play loop
-  useEffect(() => {
-    let timer
-    if (isPlaying) {
-      timer = setInterval(() => {
-        setCurrentStepIdx((prev) => {
-          if (prev >= scenario.steps.length - 1) {
-            setIsPlaying(false)
-            return prev
-          }
-          return prev + 1
-        })
-      }, 2000)
-    }
-    return () => clearInterval(timer)
-  }, [isPlaying, scenario.steps.length])
 
   // Three.js Render Logic
   useEffect(() => {
