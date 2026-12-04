@@ -21,6 +21,7 @@ import LevelBadge from '@/components/layout/LevelBadge'
 import SubjectViewer from '@/components/exercise/SubjectViewer'
 import ImageGenerator from '@/components/exercise/ImageGenerator'
 import GdbStepper from '@/components/gdb/GdbStepper'
+import DebugLab from '@/components/gdb/DebugLab'
 import RunPanel from '@/components/practice/RunPanel'
 import PracticeDiagnostics from '@/components/practice/PracticeDiagnostics'
 import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
@@ -588,7 +589,8 @@ function CelebrationOverlay({ show, onClose, nextExercise, onNextExercise }) {
   )
 }
 
-function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
+function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, source = '' }) {
+  const [vista, setVista] = useState('depurar') // 'depurar' | 'recorrido'
   const { status, error, result } = traceState
   const steps = result?.steps ?? []
   const truncated = steps.some((s) => s.title?.startsWith('⚠'))
@@ -614,7 +616,7 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
           >
             <div className="flex items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-50 px-5 py-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Ejecución paso a paso · traza real</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Depurador · traza real de tu código</p>
                 <h2 className="text-base font-semibold text-zinc-800 truncate">
                   {exercise?.nombre || 'Traza de ejecución'}
                   <span className="ml-2 text-xs font-mono font-normal text-zinc-500">
@@ -623,6 +625,20 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
                 </h2>
               </div>
               <div className="flex items-center gap-2">
+                <div className="flex items-center gap-0.5 rounded-lg border border-zinc-200 bg-white p-0.5">
+                  {[['depurar', 'Depurar'], ['recorrido', 'Recorrido']].map(([v, etiqueta]) => (
+                    <button
+                      key={v}
+                      onClick={() => setVista(v)}
+                      className={clsx(
+                        'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+                        vista === v ? 'bg-zinc-900 text-white' : 'text-zinc-500 hover:text-zinc-800'
+                      )}
+                    >
+                      {etiqueta}
+                    </button>
+                  ))}
+                </div>
                 <button
                   onClick={onRerun}
                   disabled={status === 'running'}
@@ -673,12 +689,20 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
                       ⚠ La traza fue truncada a 8000 pasos. El programa siguió ejecutándose pero ya no estamos registrando.
                     </div>
                   )}
-                  <GdbStepper
-                    steps={steps}
-                    title={`Traza real — ${exercise?.nombre || 'programa'}`}
-                    exerciseConceptos={exercise?.conceptos || []}
-                    cached={cached}
-                  />
+                  {vista === 'depurar' ? (
+                    <DebugLab
+                      code={source}
+                      steps={steps}
+                      file={exercise?.archivosEsperados?.[0] || `${exercise?.id || 'programa'}.c`}
+                    />
+                  ) : (
+                    <GdbStepper
+                      steps={steps}
+                      title={`Traza real — ${exercise?.nombre || 'programa'}`}
+                      exerciseConceptos={exercise?.conceptos || []}
+                      cached={cached}
+                    />
+                  )}
                 </>
               )}
               {status === 'idle' && (
@@ -902,6 +926,7 @@ export default function PracticeMode() {
   const [intentos, setIntentos]       = useState(0)
   const [celebrate, setCelebrate]     = useState(false)
   const [unverifiedRun, setUnverifiedRun] = useState(false)
+  const [traceSource, setTraceSource] = useState('')
   const [compileError, setCompileError] = useState(null)
   const [compileDiagnostics, setCompileDiagnostics] = useState([])
   const [compileSource, setCompileSource] = useState('')
@@ -1150,6 +1175,7 @@ export default function PracticeMode() {
     }
     setShowGdbTrace(true)
     const fullCode = buildFullCode(exercise.id, exercise.tipoEntrega, code)
+    setTraceSource(fullCode)
     await liveTrace.run(fullCode, args, stdin, exercise.id)
   }
 
@@ -1431,6 +1457,7 @@ export default function PracticeMode() {
         traceState={liveTrace}
         args={args}
         onRerun={handleTrace}
+        source={traceSource}
       />
 
       {showSaveModal && (

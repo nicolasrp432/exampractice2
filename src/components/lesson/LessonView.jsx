@@ -56,7 +56,7 @@ function CodePanel({ code, activeLines }) {
                 {n}
               </span>
               <code
-                className={clsx('whitespace-pre font-mono', on ? 'text-code-ink' : 'text-code-ink/55')}
+                className={clsx('whitespace-pre font-mono', on ? 'text-code-ink' : 'text-code-ink/75')}
               >
                 {line || ' '}
               </code>

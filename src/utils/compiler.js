@@ -168,7 +168,9 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
       // Entrecomillado de shell: un argumento con espacios debe seguir siendo UN
       // argumento y un argumento vacío no puede desaparecer. Ver shellArgs.js.
       const judge0Args = toShellArgString(args)
-      const judge0Options = strictMoulinette ? '-Wall -Wextra -Werror -std=c99' : '-std=c99'
+      const judge0Options = strictMoulinette
+        ? `-Wall -Wextra -Werror -std=c99 ${compilerOptionRaw.split(/[\s\n]+/).filter(Boolean).join(' ')}`.trim()
+        : `-std=c99 ${compilerOptionRaw.split(/[\s\n]+/).filter(Boolean).join(' ')}`.trim()
 
       const judge0Res = await fetch(JUDGE0_URL, {
         method: 'POST',
