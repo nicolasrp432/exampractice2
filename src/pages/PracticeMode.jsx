@@ -700,6 +700,7 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
                       source={source}
                       stdout={result?.stdout || ''}
                       args={args}
+                      desglose={exercise?.desglose}
                     />
                   )}
                 </>

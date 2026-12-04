@@ -5,6 +5,7 @@ import IsometricStage from '@/components/iso/IsometricStage'
 import { CodePanel, DataPanel } from '@/components/lesson/panels'
 import useStepPlayer from '@/hooks/useStepPlayer'
 import { planScene, sceneAt, pareceDeBits } from '@/utils/trace/sceneFromTrace'
+import { anotarTraza, notaPara } from '@/utils/trace/anotarTraza'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    El recorrido visual de la traza REAL del alumno.
@@ -36,7 +37,61 @@ const Boton = ({ onClick, disabled, title, children }) => (
   </button>
 )
 
-export default function TraceScene({ steps = [], source = '', stdout = '', args = [] }) {
+/**
+ * El plan del ejercicio, al lado de lo que está pasando.
+ *
+ * Es el `desglose` que ya traían los 56 ejercicios, que hasta ahora se
+ * enseñaba de golpe como una lista en una pestaña: un muro que se salta.
+ * Puesto aquí, cada entrada se enciende cuando la traza llega a su línea, y
+ * las que el emparejador no supo anclar siguen leyéndose pero no se encienden:
+ * una explicación falsa con pinta de buena sería peor que ninguna.
+ */
+function PlanPanel({ desglose, notas, linea }) {
+  const entradas = desglose?.lineas || []
+  if (!entradas.length) return null
+
+  const anclada = new Map()
+  for (const [n, nota] of notas) anclada.set(nota.codigo, n)
+  // `notaPara` y no una búsqueda exacta: el trazador para en líneas que el
+  // desglose no comenta (un `{`, un `i++`), y apagar la explicación en esos
+  // pasos la haría parpadear. Se mantiene la del bloque en el que seguimos.
+  const activa = notaPara(notas, linea)?.codigo ?? null
+
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">El plan</p>
+      <ol className="space-y-1">
+        {entradas.map((e, i) => {
+          const on = activa !== null && e.codigo === activa
+          return (
+            <li
+              key={i}
+              className={clsx(
+                'rounded-md px-2 py-1 transition-colors duration-200',
+                on && 'bg-accent-soft'
+              )}
+            >
+              <code
+                className={clsx('block text-[11px]', on ? 'text-accent-ink' : 'text-ink-soft')}
+                style={{ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantLigatures: 'none' }}
+              >
+                {e.codigo}
+              </code>
+              <span className={clsx('text-[11px] leading-snug', on ? 'text-accent-ink' : 'text-ink-faint')}>
+                {e.porque}
+              </span>
+              {anclada.has(e.codigo) && (
+                <span className="ml-1 font-mono text-[10px] text-ink-faint">· línea {anclada.get(e.codigo)}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+export default function TraceScene({ steps = [], source = '', stdout = '', args = [], desglose = null }) {
   const pasos = useMemo(() => (steps || []).filter((s) => Number.isInteger(s.line)), [steps])
   const player = useStepPlayer(pasos.length, { speed: 650 })
   const paso = pasos[player.index]
@@ -46,6 +101,7 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
     [pasos, source, args]
   )
   const items = useMemo(() => (paso ? sceneAt(plan, paso) : []), [plan, paso])
+  const notas = useMemo(() => anotarTraza(desglose, source), [desglose, source])
 
   const datos = useMemo(
     () =>
@@ -115,8 +171,11 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
         </span>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[1.25fr_1fr]">
-        <div className="space-y-3">
+      {/* `items-start` + `sticky`: el dibujo es la referencia de todo lo demás.
+          Si se va de pantalla al bajar a leer el plan, el panel deja de ser el
+          pie de foto de lo que estás viendo y vuelve a ser texto suelto. */}
+      <div className="grid items-start gap-3 lg:grid-cols-[1.25fr_1fr]">
+        <div className="space-y-3 lg:sticky lg:top-0">
           <div className="overflow-hidden rounded-xl border border-line bg-paper">
             <IsometricStage items={items} />
           </div>
@@ -136,6 +195,7 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
         </div>
 
         <div className="space-y-3">
+          <PlanPanel desglose={desglose} notas={notas} linea={paso?.line} />
           <DataPanel datos={datos} />
           <CodePanel code={source} activeLines={paso?.line ? [paso.line] : []} />
         </div>
