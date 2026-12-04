@@ -478,6 +478,72 @@ Medido en el navegador sobre el build: portada 1,83 → 1,16 MB; lista por nivel
 1,86 → 1,20 MB; palacio 1,71 → 1,23 MB. `/practicar` sigue en 4,40 MB, y es
 correcto: ahí sí hace falta el ejercicio entero.
 
+## K. Lo que la auditoría de escenas midió (en vez de suponer)
+
+Suponer que «la escena sale de la traza real, así que cada ejercicio tiene la
+suya» era cómodo y falso. `scripts/audit-escenas.mjs` compila la solución
+oficial de los 56, la ejecuta, y le pregunta al planificador qué dibujaría.
+Medirlo sacó cinco defectos invisibles desde fuera:
+
+1. **`argc` y `argv` se dibujaban como el algoritmo.** `argc` vale 2 de
+   principio a fin y competía por el sitio con los números que sí se mueven.
+2. **El filtro de carriles cortos corría después de repartir los cursores**, así
+   que `i` y `n` se marcaban como cursores de un carril que luego se borraba y
+   acababan sin fila Y sin barra. `tab_mult` dibujaba una sola barra: `argc`.
+3. **El pie de cada bloque caía dentro del bloque vecino.** `pgcd` amontonaba
+   `tmp` y `b` en el mismo punto; `tab_mult` enseñaba dos barras y un nombre.
+4. **La sonda arrancaba en la declaración**, así que una local sin inicializar
+   entraba en la traza con lo que hubiera en esa memoria —leerla es
+   comportamiento indefinido en C—. Ese `i = -1077454712` fijaba la escala y
+   dejaba `n = 9` aplastada 222 pasos.
+5. **El reparto agrupaba por nombre sin mirar la función**: la `n` de `main` (9)
+   y el parámetro `n` de `ft_putnbr` (hasta 81) eran la misma entrada.
+
+El criterio también cambió a medias: de «¿tiene carril y cursor?» —que suspendía
+injustamente a la aritmética tipo Euclides— a **«¿cambia el dibujo entre
+pasos?»**, muestreando 12 escenas y contando cuántas salen distintas. Y se
+separó «dibujo quieto» de «programa quieto»: `swap_bits` es una sola expresión y
+ninguna variable cambia en toda la traza, así que ahí el dibujo quieto es fiel y
+exigirle movimiento empujaría a inventarlo.
+
+Resultado: **55 de 56 con dibujo que cambia, 1 justificadamente quieto**, fijado
+por `src/utils/trace/escenas.test.js`.
+
+## L. Contenido inventado con pinta de autoridad
+
+Dos sitios enseñaban cosas falsas con cara de verdad. No es lo mismo que una
+pantalla fea: el alumno no tiene cómo saber que le están mintiendo.
+
+- **El terminal de gdb** de «Aprende a Debugear» se inventaba la salida.
+  `break` contestaba siempre «Breakpoint 1 at 0x11e9: file X.c, line 14»,
+  `print` siempre «$1 = 42», `info locals` cuatro variables fijas. Lo mismo en
+  los 56, sin mirar el código del alumno. Entrena la expectativa de que gdb
+  responde igual pase lo que pase. **Borrado**; la guía lleva al depurador real.
+- **La pestaña Lógica** daba a 48 de 56 una plantilla genérica presentada como
+  análisis propio, con `while (str[i] != '\0')` como «su» bucle principal —a
+  `pgcd`, que no toca una cadena—. **Reconstruida** con `formulaClave`,
+  `desglose` y `trampas`, que los 56 ya tenían escritos a mano y sin usar.
+
+Y uno que resultó NO ser mentira: los `gdbSteps` son ejemplos resueltos
+correctos y propios de cada ejercicio. Lo que fallaba era el nombre —«traza de
+ejecución», «pasos simulados»—, que hacía creer que el depurador había corrido.
+
+## M. Pestañas que no caben (medido dos veces)
+
+Las dos tiras de la app se salían de su contenedor y lo tapaban con
+`overflow-x-auto` sin barra visible:
+
+| Tira | Ancho real | Hueco | Fuera |
+|---|---|---|---|
+| Panel de práctica (6) | 555 px | 420 px | 135 px |
+| Ficha del ejercicio (10) | 1245 px | 848 px | **397 px** |
+
+En la ficha eran tres pestañas siempre ocultas, y cuáles dependía de dónde
+hubiera parado un scroll que no se ve. La solución no es encoger la letra: la
+etiqueta solo hace falta en la pestaña abierta; las demás se reconocen por el
+icono y conservan su nombre en `title` y `aria-label`. Ahora ambas usan
+`TabStrip`. Medido otra vez a 1280, 1440, 1680 y 1920: **0 px fuera**.
+
 ## Lo que queda pendiente
 
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
@@ -485,13 +551,13 @@ correcto: ahí sí hace falta el ejercicio entero.
   *porqué*, no solo el *qué*. Faltan 55.
 - **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
   sincronización, que no se puede probar aquí sin una cuenta.
-- **Dos depuradores**: `DebugLab` corre sobre el código real del alumno;
-  `GdbStepper` + `ManualDebugGuide` (828 líneas, 61 KB de `gdbSteps`) reproducen
-  un guion enlatado en la ficha del ejercicio. El enlatado enseña un simulacro.
-  Hay que decidir si se sustituye por un enlace a «depura tu propio código».
+- **Las analogías y cuestionarios de 8 ejercicios** (first_word, rot_13, inter,
+  union, swap_bits, add_prime_sum, flood_fill, ft_split) siguen guardados en
+  `SPECIFIC_BLUEPRINTS` y hoy no se pintan. O se escriben para los 56, o se
+  borran: enseñárselos solo a 8 es lo que hacía que el resto pareciera de
+  segunda. Es decisión de contenido, no técnica.
 - **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
   pero no en portátil, donde el visor del pilar 1 cae en el pliegue.
-- **La pestaña «Lógica»** no se ha revisado todavía.
 - **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
   diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
   ahí es donde está el control real.

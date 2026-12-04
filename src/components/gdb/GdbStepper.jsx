@@ -96,11 +96,19 @@ function Timeline({ trace, currentStepIndex, onPick }) {
   )
 }
 
+/* Lo que esta pestaña reproduce NO es una sesión de gdb: son ejemplos
+   resueltos a mano, uno por ejercicio, con los valores que toman las
+   variables en un caso concreto (`pgcd(4,6)` → (6,4) → (4,2) → (2,0) → 2).
+   Como contenido son correctos y propios de cada ejercicio, así que se
+   quedan; lo que se va es el nombre. Llamarlos «traza de ejecución» y
+   «pasos simulados» dentro de una pestaña «GDB» hacía creer que el
+   depurador ya había corrido algo. El que corre de verdad, sobre el código
+   del alumno, está en «Ver ejecución paso a paso». */
 export default function GdbStepper({
   exercise = null,
   steps = [],
   caminos = null,
-  title = 'Traza de ejecución',
+  title = 'Ejemplos resueltos',
   exerciseConceptos = [],
   cached = false,
 }) {
@@ -155,7 +163,7 @@ export default function GdbStepper({
             )}
           >
             <Zap size={14} className="text-purple-600" />
-            <span>Traza Visual Paso a Paso</span>
+            <span>Ejemplos resueltos</span>
           </button>
           <button
             onClick={() => setActiveTab('manual')}
@@ -167,12 +175,14 @@ export default function GdbStepper({
             )}
           >
             <Bug size={14} className="text-amber-600" />
-            <span>Aprende a Debugear: Printf & GDB</span>
+            <span>Cómo depurar</span>
           </button>
         </div>
 
         <span className="text-[11px] font-mono text-zinc-500 px-2">
-          {activeTab === 'trace' ? `${trace.length} pasos simulados` : 'Guía de laboratorio en C'}
+          {activeTab === 'trace'
+            ? `${trace.length} ${trace.length === 1 ? 'ejemplo' : 'ejemplos'} · escritos a mano`
+            : 'printf y referencia de gdb'}
         </span>
       </div>
 
