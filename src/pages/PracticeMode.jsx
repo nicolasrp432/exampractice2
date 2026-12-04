@@ -30,6 +30,7 @@ import AiTutorPanel from '@/components/practice/AiTutorPanel'
 import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import TranslationUnit from '@/components/practice/TranslationUnit'
+import { PanelTabs, PanelTabsMovil } from '@/components/practice/panelTabs'
 import EditorToolbar from '@/components/editor/EditorToolbar'
 import InteractiveTerminal from '@/components/terminal/InteractiveTerminal'
 import { registerCustomMonacoThemes } from '@/components/editor/editorThemes'
@@ -1746,87 +1747,22 @@ export default function PracticeMode() {
             style={{ width: `${sidebarWidth}px` }}
             className="shrink-0 flex flex-col bg-white border-l border-zinc-200 overflow-hidden"
           >
-            {/* Tab Navigation Headers */}
-            <div className="flex border-b border-zinc-200 bg-zinc-50 shrink-0 select-none overflow-x-auto">
-              <button
-                onClick={() => setActiveTab('enunciado')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'enunciado'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <ClipboardList size={14} />
-                Enunciado
-              </button>
-              <button
-                onClick={() => setActiveTab('dojo3d')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'dojo3d'
-                    ? 'border-indigo-600 text-indigo-700 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-indigo-600 hover:bg-zinc-100/50'
-                )}
-              >
-                <Brain size={14} className="text-indigo-600" />
-                Lógica
-              </button>
-              <button
-                onClick={() => setActiveTab('moulinette')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'moulinette'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Trophy size={14} />
-                Moulinette
-                <span className={clsx(
-                  'rounded-full px-1.5 py-0.5 text-[10px] font-mono shrink-0 ml-0.5',
-                  allPassed ? 'bg-green-100 text-green-700 font-bold' : 'bg-zinc-200 text-zinc-600'
-                )}>
-                  {passedCount}/{tests.length}
-                </span>
-              </button>
-              <button
-                onClick={() => setActiveTab('run')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'run'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Terminal size={14} />
-                Params
-              </button>
-              <button
-                onClick={() => setActiveTab('mnemotecnia')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'mnemotecnia'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <BookOpen size={14} />
-                Campayo
-              </button>
-              <button
-                onClick={() => setActiveTab('tutor')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'tutor'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Sparkles size={14} className="text-purple-500" />
-                Tutor AI
-              </button>
-            </div>
+            <PanelTabs
+              activa={activeTab}
+              onChange={setActiveTab}
+              insignia={(id) =>
+                id === 'moulinette' ? (
+                  <span
+                    className={clsx(
+                      'ml-0.5 shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px]',
+                      allPassed ? 'bg-green-100 font-bold text-green-700' : 'bg-zinc-200 text-zinc-600'
+                    )}
+                  >
+                    {passedCount}/{tests.length}
+                  </span>
+                ) : null
+              }
+            />
 
             {/* Active Tab Panel Content */}
             <div className="flex-1 overflow-y-auto p-4">
@@ -1927,77 +1863,15 @@ export default function PracticeMode() {
             </button>
           </div>
 
-          {/* 3. Contextual Tabs Selector (Opens Drawer) */}
-          <div className="flex items-center justify-around py-1.5 px-1 bg-white">
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'enunciado' ? null : 'enunciado')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'enunciado' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <ClipboardList size={15} />
-              <span>Enunciado</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'dojo3d' ? null : 'dojo3d')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'dojo3d' ? "text-indigo-700 bg-indigo-50 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Brain size={15} className={activeMobileTab === 'dojo3d' ? 'text-indigo-600' : 'text-zinc-500'} />
-              <span>Lógica</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'moulinette' ? null : 'moulinette')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px] relative",
-                activeMobileTab === 'moulinette' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Trophy size={15} />
-              <span>Tests</span>
-              {passedCount > 0 && (
-                <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-green-500" />
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'run' ? null : 'run')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'run' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Terminal size={15} />
-              <span>Params</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'mnemotecnia' ? null : 'mnemotecnia')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'mnemotecnia' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <BookOpen size={15} />
-              <span>Campayo</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'tutor' ? null : 'tutor')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'tutor' ? "text-purple-700 bg-purple-50 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Sparkles size={15} className={activeMobileTab === 'tutor' ? 'text-purple-600' : 'text-zinc-500'} />
-              <span>Tutor AI</span>
-            </button>
-          </div>
+          <PanelTabsMovil
+            activa={activeMobileTab}
+            onChange={setActiveMobileTab}
+            insignia={(id) =>
+              id === 'moulinette' && passedCount > 0 ? (
+                <span className="absolute right-1 top-0 h-2 w-2 rounded-full bg-green-500" />
+              ) : null
+            }
+          />
         </div>
       )}
 
