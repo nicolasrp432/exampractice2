@@ -520,7 +520,8 @@ int\tmain(int argc, char **argv)
 \tchar\treplace;
 \tint\ti;
 
-\tif (argc != 4)
+\tif (argc != 4 || argv[2][0] == 0 || argv[2][1] != 0
+\t\t|| argv[3][0] == 0 || argv[3][1] != 0)
 \t{
 \t\twrite(1, "\\n", 1);
 \t\treturn (0);
@@ -608,6 +609,13 @@ int	main(int ac, char **av)
 
   tests: [
     {
+      id: 'test_search_multichar',
+      descripcion: 'Busca con más de un carácter ("art") → solo salto de línea',
+      entrada: ['zaz', 'art', 'zul'],
+      salida: '\n',
+      tipo: 'edge',
+    },
+    {
       id: 'test_hello_lr',
       descripcion: '"hello" l→r → "herro"',
       entrada: ['hello', 'l', 'r'],
@@ -630,16 +638,16 @@ int	main(int ac, char **av)
     },
     {
       id: 'test_bad_args',
-      descripcion: 'Sin argumentos → error',
+      descripcion: 'Sin argumentos → solo salto de línea',
       entrada: [],
-      salida: 'search_and_replace: bad arguments\n',
+      salida: '\n',
       tipo: 'edge',
     },
     {
       id: 'test_bad_args2',
-      descripcion: 'Un solo argumento → error',
+      descripcion: 'Un solo argumento → solo salto de línea',
       entrada: ['hello'],
-      salida: 'search_and_replace: bad arguments\n',
+      salida: '\n',
       tipo: 'edge',
     },
     {

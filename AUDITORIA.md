@@ -1,0 +1,346 @@
+# Auditoría profunda — 42 Exam Prep
+
+Fecha: 2026-12-04 · 62.918 líneas · 56 ejercicios · bundle 3,45 MB (860 KB gzip)
+
+Todo lo que sigue está **verificado ejecutando el código**, no leído por encima.
+Cada hallazgo lleva la evidencia que lo demuestra.
+
+---
+
+## Resumen sin anestesia
+
+El proyecto tiene una cantidad de trabajo enorme detrás y una base de contenido
+valiosa. Pero ahora mismo tiene tres problemas que no son de pulido, son de fondo:
+
+1. **La plataforma suspende código correcto.** En producción, el 39% de los tests
+   fallan aunque el ejercicio esté perfecto. No es percepción tuya: es un bug.
+2. **Y aprueba código roto.** Cuando los compiladores no responden, un simulador
+   en JavaScript devuelve la respuesta correcta ignorando lo que escribiste.
+3. **El contenido está escrito como un libro, no como una herramienta.** 1 MB de
+   texto por 56 ejercicios. El usuario no lee eso. Lo salta.
+
+Los tres se refuerzan: como los tests fallan sin motivo, no te fías del veredicto;
+como no te fías, lees el texto; como el texto es inmenso, abandonas.
+
+---
+
+## 1. BUG CRÍTICO — los argumentos se rompen al compilar
+
+**Esto es exactamente lo que notaste.** Tu diagnóstico ("parece que recibiera dos
+argumentos pero es solo uno") era correcto.
+
+### La causa
+
+`src/utils/compiler.js:160`
+
+```js
+const judge0Args = Array.isArray(args) ? args.map(String).join(' ') : String(args || '')
+```
+
+Los argumentos se **unen con espacios** en un único string. Judge0 lo vuelve a
+trocear por espacios al ejecutar. Por tanto:
+
+| Lo que define el test | Lo que recibe tu programa | argc |
+|---|---|---|
+| `['abacadaba 42!']` → 1 argumento | `abacadaba` + `42!` → 2 argumentos | 3 en vez de 2 |
+| `['']` → 1 argumento vacío | *(nada)* | 1 en vez de 2 |
+
+Como casi todos los ejercicios empiezan con `if (argc != 2) return (write(1,"\n",1), 0);`,
+el programa imprime un salto de línea y el test falla.
+
+### Prueba ejecutada
+
+Compilé un `repeat_alpha.c` de referencia **correcto** con `gcc -Wall -Wextra -Werror`:
+
+```
+--- argv como ARRAY (lo que hace el servidor local, bien) ---
+./ra "abacadaba 42!"   →  abbacccaddddabba 42!$     ✓ correcto
+./ra ""                →  $                          ✓ correcto
+
+--- argv unido por espacios (lo que hace la capa Judge0, mal) ---
+./ra abacadaba 42!     →  $                          ✗ FALLA
+```
+
+El mismo código correcto pasa o falla según cómo se le pasen los argumentos.
+
+### Alcance medido
+
+Recorriendo los 726 tests de los 56 ejercicios:
+
+| | |
+|---|---|
+| Tests con un argumento que contiene **espacios** | **246** (rotos en Judge0) |
+| Tests con un argumento **vacío** `''` | **38** (rotos en Judge0 **y** Wandbox) |
+| **Total de tests que fallan con código correcto** | **284 / 726 = 39%** |
+| Ejercicios afectados | **34 / 56** |
+
+Y los peor parados son **justo los primeros**, como dijiste:
+
+```
+level1  first_word          15 con espacio + 2 vacíos
+level1  ft_strlen           12 + 2
+level1  ulstr               12 + 2
+level1  ft_putstr           11 + 2
+level1  ft_strcpy           12 + 1
+level1  rev_print           11 + 2
+level1  repeat_alpha         9 + 2
+```
+
+### Por qué solo pasa en producción
+
+Hay 4 capas de compilación en cascada (`src/utils/compiler.js`):
+
+1. `/api/compile-local` → `spawn(binario, args)` — **pasa el array bien**
+2. Judge0 → **une con espacios: roto**
+3. Wandbox → separa por `\n`, aguanta espacios pero **pierde los vacíos**
+4. Simulador JS → ver problema 2
+
+En local funciona la capa 1 y no ves el bug. En Vercel/Firebase,
+`api/compile-local.js` devuelve `compilerUnavailable: true` a propósito
+(no hay gcc en serverless), así que **siempre** se usa la capa 2. De ahí que
+falle desplegado y no en tu máquina.
+
+---
+
+## 2. BUG CRÍTICO — el simulador aprueba código roto
+
+`src/utils/compiler.js`, capa 4:
+
+```js
+if (exerciseId && simulators[exerciseId]) {
+  const stdout = simulators[exerciseId](args)   // <-- `code` no se usa
+  return { compileError: null, stdout, exitCode: 0, mode: 'mock' }
+}
+```
+
+El simulador recibe **solo los argumentos**. Nunca mira el código del usuario.
+Devuelve la salida correcta del ejercicio. Resultado: si los compiladores no
+responden, **todos los tests pasan en verde aunque el editor esté vacío o lleno
+de errores**.
+
+En una herramienta de estudio esto es peor que un fallo técnico: enseña confianza
+falsa justo antes de un examen. El badge naranja "modo simulación" no basta
+—el usuario ve ✓ verde en todos los tests.
+
+El simulador tiene valor como *previsualización offline*. No puede tener valor
+como *veredicto*.
+
+---
+
+## 3. Está sin desarrollar lo que más falta hace: el debug
+
+Lo que hay hoy:
+
+| Fichero | Líneas | Qué es realmente |
+|---|---|---|
+| `components/gdb/GdbStepper.jsx` | 376 | Reproductor de una traza ya calculada |
+| `components/gdb/ManualDebugGuide.jsx` | 484 | **Texto estático** explicando gdb |
+| `utils/tracer/instrumenter.js` | 447 | Inyecta `fprintf(stderr,...)` en el código |
+| `data/exercises/*` → `gdbSteps` | ~70 KB | Trazas **escritas a mano**, ejercicio por ejercicio |
+
+El problema de diseño: **no hay un depurador, hay una película**. El usuario ve
+pasos precalculados y lee un tutorial de gdb aparte. Nunca pone un breakpoint,
+nunca escribe `print`, nunca se equivoca y lo descubre.
+
+Además `gdbSteps` son 1.243 bytes por ejercicio de traza manual que **ya sabe
+generar** el instrumentador automático. Es contenido duplicado y además puede
+contradecir al código real del usuario.
+
+Lo que falta: una consola de depuración donde se escriben comandos de verdad
+(`break`, `next`, `print x`, `watch`) sobre **el código del propio usuario**, con
+la traza real, y que enseñe el comando mientras lo usas.
+
+---
+
+## 4. Datos muertos y bundle desproporcionado
+
+### 400 KB de bash que nunca se ejecutan
+
+| Campo | Peso | % del total | Dónde se usa |
+|---|---|---|---|
+| **`testerReal`** | **400 KB** | **39,6 %** | **En ningún sitio** |
+| `versiones` | 109 KB | 10,8 % | sí |
+| `trampas` | 77 KB | 7,7 % | sí |
+| `gdbSteps` | 68 KB | 6,7 % | sí (sustituible) |
+| `campayoMetodo` | 59 KB | 5,8 % | sí |
+| `desglose` | 52 KB | 5,1 % | sí |
+
+`testerReal` son scripts `tester.sh` del repo rank02 incrustados en cada
+ejercicio. Solo aparecen citados en `exerciseSchema.js` como validación de tipo.
+**Se descargan en el navegador y no se usan jamás.**
+
+### Bundle
+
+```
+dist/assets/index-*.js   3.446,86 kB │ gzip: 860,42 kB
+```
+
+Un único chunk de 3,45 MB. Sin `manualChunks`, sin `lazy()`, sin rutas diferidas.
+Three.js, Firebase, Monaco, framer-motion y los 56 ejercicios completos se
+descargan antes de pintar la primera pantalla. En móvil con 4G eso son varios
+segundos de pantalla en blanco.
+
+---
+
+## 5. Cuatro subsistemas de visualización que hacen lo mismo
+
+```
+src/components/three/      11 ficheros  4.314 líneas   three.js
+src/components/animation/  13 ficheros  ~1.800 líneas  engines + player
+src/components/simulator/   6 ficheros  ~1.500 líneas  visualizadores
+src/components/viz/         4 ficheros  ~800 líneas    stack/punteros
+```
+
+Cuatro familias para el mismo trabajo: *mostrar cómo avanza un algoritmo*.
+Y la lógica de reproducción (play / pausa / velocidad / paso / reset) está
+reescrita al menos **4 veces**:
+
+- `GdbStepper.jsx` — 24 referencias a estado de paso
+- `LogicAnimator.jsx` — 15
+- `animation/useAnimationPlayer.js` — su propia versión
+- `three/*3D.jsx` — 6 componentes con su bucle propio
+
+Cualquier mejora (p. ej. atajos de teclado, scrubbing) hay que hacerla 4 veces.
+
+---
+
+## 6. El 3D no explica nada
+
+`Exercise3DDojo.jsx` + `exerciseThinkingRegistry.js` mapean los **56 ejercicios a
+solo 9 arquetipos** genéricos:
+
+```
+string_mutator · voxel · bitwise · linked_list · ascii_table
+math_reactor · array_bars · word_scanner · memory_cells
+```
+
+Es decir: `ft_strlen`, `rot_13`, `repeat_alpha`, `ulstr`, `ft_strcpy`,
+`alpha_mirror`, `ft_strrev`, `ft_strcmp` y `ft_putstr` comparten **exactamente la
+misma escena 3D**. Pero `ft_strlen` *cuenta*, `rot_13` *desplaza el alfabeto*,
+`repeat_alpha` *multiplica*, `ulstr` *cambia mayúsculas*. Son cuatro ideas
+distintas con un solo dibujo.
+
+El 3D con `OrbitControls` además **cuesta atención**: el usuario gira la cámara en
+vez de leer el algoritmo. Y son 4.314 líneas + three.js (el paquete más pesado del
+bundle) para algo que no distingue un ejercicio de otro.
+
+> Tu instinto aquí es correcto, y la referencia que elegiste lo confirma.
+
+---
+
+## 7. Qué hace bien Algo Lab (y qué copiar exactamente)
+
+Analicé `byte-sized-algorithms.vercel.app` renderizándolo. Lo importante:
+
+### No usa 3D. Usa SVG isométrico.
+
+```
+svgCount: 138   canvasCount: 0
+```
+
+**Cero canvas, cero three.js.** Todo son SVG en proyección isométrica, con caras
+crema, caras negras y tramado diagonal en terracota. Parece 3D, pesa nada, es
+nítido a cualquier zoom, y **la cámara no se puede mover** — así que el usuario
+mira lo que tiene que mirar.
+
+### Una escena, N pasos, resaltado coordinado
+
+El mecanismo central, visto comparando el paso 1 y el paso 4 de la misma lección:
+
+- Paso 1: los 4 bloques se ven iguales, todos en negro+terracota.
+- Paso 4 ("O(1): constant"): **todo se vuelve gris menos el bloque O(1)**.
+  Simultáneamente se resalta la línea 1-2 del pseudocódigo y la fila `O(1)` de la
+  tabla de datos.
+
+Tres representaciones del mismo concepto, resaltadas a la vez. Eso es lo que
+hace que se entienda sin leer.
+
+### Texto mínimo
+
+Por paso: **2 párrafos de ~40 palabras** + un aviso `NOTICE` de 2 líneas.
+Nada más. El diagrama explica; el texto solo nombra.
+
+### Anatomía de pantalla (medida)
+
+```
+1440px
+├── topbar 76px — marca · Learn/Practice/Cheatsheets/Challenges/Progress · buscador · idioma · tema
+├── rail izquierdo 270px — índice del curso, 14 secciones numeradas, progreso 0/4 por sección
+├── tarjeta central 728px
+│     ├── título + badge "01 Foundations / LESSON 1 OF 4"
+│     ├── ESCENA isométrica 680×572 sobre rejilla isométrica tenue
+│     └── riel de pasos: círculos 1..7 con título debajo, activo en terracota, ← →
+└── rail derecho 416px
+      ├── "STEP 1 / 7" + etiqueta CONCEPT
+      ├── título del paso + 2 párrafos
+      ├── callout NOTICE
+      ├── Back / "Next: <título del siguiente paso>"
+      ├── Pseudocódigo (panel oscuro, líneas numeradas, línea activa resaltada)
+      └── Panel de datos ("Steps taken") con la fila activa resaltada
+```
+
+### Tokens
+
+```
+--paper  #f7f4ee   fondo crema cálido
+--ink    #2a2b2f   texto
+--line   #dfdbd2   bordes
+accent   #e2705a   terracota
+fuente   Inter Variable
+```
+
+Tema claro/oscuro resuelto **antes del primer pintado** (script inline en `<head>`),
+así no hay parpadeo.
+
+### Detalle que importa
+
+El botón "siguiente" dice **"Next: Double the input"** — el título del paso
+siguiente, no "Siguiente". El usuario sabe a dónde va antes de pulsar.
+
+---
+
+## 8. Otros defectos verificados
+
+- **`vite.compiler.js` ignora `stdin`.** Recibe el campo y nunca lo escribe al
+  proceso hijo. Los ejercicios con entrada estándar no se pueden probar en local.
+  Tampoco devuelve `signal` ni `isTimeout`, que el cliente sí espera.
+- **El tab "main" ya existe** (`MainTestingLab.jsx`) pero está enterrado como la
+  cuarta pestaña y solo muestra el main para ejercicios de tipo `funcion`. Para
+  `programa` muestra el código del usuario sin más. Tu petición de "ver el main
+  para compilar manual" está medio hecha y mal colocada.
+- **7 pestañas en PracticeMode** (`enunciado · dojo3d · moulinette · main · run ·
+  mnemotecnia · tutor`) en un fichero de **1.997 líneas**. Esa página es el
+  corazón de la app y es la más difícil de tocar.
+- **Doble enunciado por ejercicio** (`subject` + `subjectReal`, 76 KB juntos)
+  cuando el examen real solo tiene uno.
+
+---
+
+## Plan de trabajo propuesto
+
+Ordenado por *daño que elimina*, no por vistosidad.
+
+### Fase 1 — Que el veredicto sea verdad
+1. Escapar correctamente los argumentos en la capa Judge0 y preservar los vacíos.
+2. Que el simulador mock no pueda marcar un test como aprobado.
+3. `vite.compiler.js`: soportar stdin, devolver `signal` e `isTimeout`.
+4. Test de regresión que falle si alguien vuelve a unir argumentos con espacios.
+
+### Fase 2 — Quitar peso muerto
+5. Sacar `testerReal` del bundle (−400 KB).
+6. Un solo `useStepPlayer` para los 4 reproductores.
+7. Code-splitting por ruta + `manualChunks` (three, firebase, monaco).
+
+### Fase 3 — El sistema visual
+8. Tokens de diseño claro/oscuro sin parpadeo.
+9. Primitiva `IsometricStage` en SVG (sustituye a three.js).
+10. Layout lección: escena + pasos + resaltado coordinado (diagrama ↔ código ↔ datos).
+11. Escenas **por ejercicio**, no por arquetipo.
+
+### Fase 4 — El depurador de verdad
+12. Consola con comandos reales de gdb sobre el código del usuario.
+13. Breakpoints en el editor, `print`/`watch` de variables, traza real.
+
+### Fase 5 — Menos texto
+14. Recortar a ~40 palabras por paso; lo demás, plegado o fuera.
+15. El main siempre visible y copiable, para `programa` y para `funcion`.

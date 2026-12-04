@@ -11,12 +11,13 @@ export const simulators = {
     return String(args[0].length) + '\n'
   },
 
+  // Debe coincidir EXACTAMENTE con el main del harness (printf("%d %d\\n", a, b)).
+  // Si el simulador y el harness divergen, el ejercicio es imposible de aprobar.
   ft_swap: (args) => {
-    if (args.length !== 2) return '[uso: ft_swap(&a, &b) con dos enteros]\n'
-    const a = Number(args[0])
-    const b = Number(args[1])
-    if (isNaN(a) || isNaN(b)) return '[error: se esperan dos enteros]\n'
-    return `Antes:  a = ${a}, b = ${b}\nDespués: a = ${b}, b = ${a}\n`
+    if (args.length < 2) return '0 0\n'
+    const a = parseInt(args[0], 10) || 0
+    const b = parseInt(args[1], 10) || 0
+    return `${b} ${a}\n`
   },
 
   ft_putstr: (args) => {
@@ -97,14 +98,14 @@ export const simulators = {
     return out + '\n'
   },
 
+  // El enunciado: si no hay 3 argumentos, o el 2º/3º no son de UN carácter,
+  // solo se imprime un salto de línea. Nada de mensajes de error.
   search_and_replace: (args) => {
-    if (args.length !== 3) return 'search_and_replace: bad arguments\n'
+    if (args.length !== 3) return '\n'
     const [str, searchArg, replaceArg] = args
-    if (!searchArg || !replaceArg) return 'search_and_replace: bad arguments\n'
-    const search  = searchArg[0]
-    const replace = replaceArg[0]
+    if (searchArg.length !== 1 || replaceArg.length !== 1) return '\n'
     let out = ''
-    for (const c of str) out += c === search ? replace : c
+    for (const c of str) out += c === searchArg ? replaceArg : c
     return out + '\n'
   },
 

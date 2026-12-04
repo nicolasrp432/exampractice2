@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Play, Trash2, Sparkles, ChevronDown, ChevronUp, Eye, Timer,
   CheckCircle2, XCircle, Circle, Trophy, RotateCcw, Save, X, ClipboardList, BookOpen,
-  Microscope, Terminal, Plus, AlertTriangle, Loader2, Box, Zap, Code2, Brain
+  Microscope, Terminal, Plus, AlertTriangle, Loader2, Box, Zap, Code2, Brain,
+  FlaskConical, ShieldAlert
 } from 'lucide-react'
 import clsx from 'clsx'
 import { getExercise, getNextExercise } from '@/data/index'
@@ -110,15 +111,19 @@ function TestRow({ test, index }) {
   const isPending = test.status === 'pending'
   const isPassed  = test.status === 'passed'
   const isFailed  = test.status === 'failed'
+  // "simulated": la salida viene del simulador JS, que no ejecuta el código del
+  // usuario. Coincide con lo esperado por construcción, así que NO es un aprobado.
+  const isSimulated = test.status === 'simulated'
 
   return (
     <motion.div
       layout
       className={clsx(
         'rounded-xl border transition-colors duration-300',
-        isPassed ? 'border-green-200 bg-green-50'  :
-        isFailed ? 'border-red-200  bg-red-50'    :
-                   'border-zinc-200 bg-zinc-50'
+        isPassed    ? 'border-green-200 bg-green-50' :
+        isFailed    ? 'border-red-200  bg-red-50'    :
+        isSimulated ? 'border-amber-200 bg-amber-50' :
+                      'border-zinc-200 bg-zinc-50'
       )}
     >
       <button
@@ -139,14 +144,20 @@ function TestRow({ test, index }) {
             : { type: 'spring', stiffness: 400, damping: 20 }
           }
         >
-          {isPassed ? <CheckCircle2 size={18} className="text-green-500" /> :
-           isFailed ? <XCircle     size={18} className="text-red-500"   /> :
-                      <Circle      size={18} className="text-zinc-400"  />}
+          {isPassed    ? <CheckCircle2 size={18} className="text-green-500" /> :
+           isFailed    ? <XCircle      size={18} className="text-red-500"   /> :
+           isSimulated ? <FlaskConical size={18} className="text-amber-500" /> :
+                         <Circle       size={18} className="text-zinc-400"  />}
         </motion.span>
         <span className="flex-1 text-sm font-medium text-zinc-700">
           <span className="text-zinc-400 mr-2">#{index + 1}</span>
           {test.descripcion}
         </span>
+        {isSimulated && (
+          <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+            sin verificar
+          </span>
+        )}
         {!isPending && isFailed && (
           open ? <ChevronUp size={14} className="text-zinc-400" /> : <ChevronDown size={14} className="text-zinc-400" />
         )}
@@ -161,7 +172,7 @@ function TestRow({ test, index }) {
             className="overflow-hidden px-4 pb-3"
           >
             <div className="text-xs text-zinc-500 mb-1">
-              Input: <code className="font-mono bg-white px-1 rounded">{test.entrada?.length ? test.entrada.join(' ') : '(sin args)'}</code>
+              Input: <code className="font-mono bg-white px-1 rounded">{test.entrada?.length ? test.entrada.map((a) => JSON.stringify(String(a))).join(' ') : '(sin args)'}</code>
             </div>
             {test.diff && (
               <div className="text-[11px] font-mono text-orange-700 mb-2">
@@ -890,6 +901,7 @@ export default function PracticeMode() {
   const [isRunning, setIsRunning]     = useState(false)
   const [intentos, setIntentos]       = useState(0)
   const [celebrate, setCelebrate]     = useState(false)
+  const [unverifiedRun, setUnverifiedRun] = useState(false)
   const [compileError, setCompileError] = useState(null)
   const [compileDiagnostics, setCompileDiagnostics] = useState([])
   const [compileSource, setCompileSource] = useState('')
@@ -959,6 +971,7 @@ export default function PracticeMode() {
     }
 
     // Reset all tests to pending
+    setUnverifiedRun(false)
     setTests(exercise.tests.map(t => ({ ...t, status: 'pending', output: null, diff: null })))
     allPassedRef.current = false
 
@@ -969,6 +982,7 @@ export default function PracticeMode() {
 
     let hadError = false
     let passedAll = true
+    let anyUnverified = false
 
     const forceMock = forceMockMode === 'mock' || preferredCompileMode === 'mock'
 
@@ -1029,15 +1043,21 @@ export default function PracticeMode() {
         break
       }
 
-      const passed = result.stdout === test.salida
+      // `verified === false` significa que la salida NO proviene de ejecutar el
+      // código del usuario (simulador offline). Coincidir con lo esperado no
+      // demuestra nada, así que ese test no puede contar como aprobado.
+      const verified = result.verified !== false
+      const matches = result.stdout === test.salida
+      const passed = verified && matches
       if (!passed) passedAll = false
-      const diff = passed ? null : getDiff(result.stdout, test.salida)
+      if (!verified) anyUnverified = true
+      const diff = matches ? null : getDiff(result.stdout, test.salida)
 
       setTests(prev => {
         const next = [...prev]
         next[i] = {
           ...next[i],
-          status: passed ? 'passed' : 'failed',
+          status: !verified ? 'simulated' : passed ? 'passed' : 'failed',
           output: result.stdout,
           diff,
           // Campos extra para heurísticas de PracticeDiagnostics. Son aditivos
@@ -1052,6 +1072,15 @@ export default function PracticeMode() {
     }
 
     setIsRunning(false)
+    setUnverifiedRun(anyUnverified)
+    // Un ejercicio solo se da por dominado si TODOS los tests se ejecutaron de
+    // verdad. Con el simulador offline no se registra intento ni se celebra:
+    // sería premiar al usuario por código que nadie ha compilado.
+    if (anyUnverified) {
+      marcarEstado(id, 'practicando')
+      if (!hadError) setCompileDiagnostics([])
+      return
+    }
     registrarIntento(id, passedAll)
     if (!hadError) setCompileDiagnostics([])
     if (passedAll && !hadError) {
@@ -1537,6 +1566,21 @@ export default function PracticeMode() {
 
           {/* Compile error banner */}
           <AnimatePresence>
+            {unverifiedRun && !compileError && (
+              <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3">
+                <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                <div className="text-xs leading-relaxed text-amber-900">
+                  <p className="font-semibold">Estos resultados no verifican tu código.</p>
+                  <p className="mt-0.5 text-amber-800">
+                    Ningún compilador respondió, así que la salida la ha generado el
+                    simulador offline a partir del enunciado — no de lo que has escrito.
+                    Sirve para ver el comportamiento esperado, pero el ejercicio no se
+                    dará por dominado hasta que compile de verdad.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {compileError && (
               <CompileErrorBanner
                 error={compileError}

@@ -116,7 +116,9 @@ Si recorre todo el string sin encontrar ninguno del conjunto, devuelve NULL.`,
       nombre: 'Clásica con función auxiliar',
       descripcion: 'Separa la búsqueda en s2 en ft_isin(). La más legible.',
       recomendada: true,
-      codigo: `static int\tft_isin(char c, char *s2)
+      codigo: `#include <stdlib.h>
+
+static int\tft_isin(char c, char *s2)
 {
 \tint\tj;
 
@@ -149,7 +151,9 @@ char\t*ft_strpbrk(char *s1, char *s2)
       nombre: 'Con doble while anidado',
       descripcion: 'Sin función auxiliar. Más compacta pero más difícil de leer.',
       recomendada: false,
-      codigo: `char\t*ft_strpbrk(char *s1, char *s2)
+      codigo: `#include <stdlib.h>
+
+char\t*ft_strpbrk(char *s1, char *s2)
 {
 \tint\ti;
 \tint\tj;
@@ -217,7 +221,9 @@ ft_isin('l', "lo"): l=='l' → return 1
     {
       paso: 4,
       titulo: 'No encontrado → return NULL',
-      codigo: `// Con s2="xyz" en "hello":
+      codigo: `#include <stdlib.h>
+
+// Con s2="xyz" en "hello":
 // h,e,l,l,o: ninguno en "xyz"
 // s1[5]='\\0' → while FALSE → sale
 return (NULL)`,

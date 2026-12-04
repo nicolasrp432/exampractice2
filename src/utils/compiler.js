@@ -1,4 +1,5 @@
 import { simulators } from './simulators/index.js'
+import { toShellArgString, normalizeArgs } from './shellArgs.js'
 
 const JUDGE0_URL = 'https://ce.judge0.com/submissions?base64_encoded=true&wait=true'
 const WANDBOX_URL = 'https://wandbox.org/api/compile.json'
@@ -145,6 +146,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
               signal: data.signal ?? null,
               isTimeout: Boolean(data.isTimeout),
               mode: 'local',
+              verified: true,
             }
           }
         }
@@ -163,7 +165,9 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
       const judge0Controller = new AbortController()
       const judge0Timeout = setTimeout(() => judge0Controller.abort(), 5000)
 
-      const judge0Args = Array.isArray(args) ? args.map(String).join(' ') : String(args || '')
+      // Entrecomillado de shell: un argumento con espacios debe seguir siendo UN
+      // argumento y un argumento vacío no puede desaparecer. Ver shellArgs.js.
+      const judge0Args = toShellArgString(args)
       const judge0Options = strictMoulinette ? '-Wall -Wextra -Werror -std=c99' : '-std=c99'
 
       const judge0Res = await fetch(JUDGE0_URL, {
@@ -196,6 +200,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
             exitCode: 1,
             signal: null,
             mode: 'judge0',
+            verified: true,
           }
         }
 
@@ -208,6 +213,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
           signal: data.exit_signal ?? null,
           isTimeout: statusId === 5,
           mode: 'judge0',
+          verified: true,
         }
       } else {
         if (judge0Res.status >= 400) {
@@ -234,7 +240,10 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
           compiler,
           options: compilerOptions,
           stdin,
-          'runtime-option-raw': args.map(String).join('\n'),
+          // Wandbox separa los argumentos por salto de línea, así que los
+          // espacios sí se preservan. Un argumento vacío no se puede expresar
+          // en este formato; por eso Judge0 (capa 2) va antes que Wandbox.
+          'runtime-option-raw': normalizeArgs(args).join('\n'),
           'compiler-option-raw': compilerOptionRaw,
           save: false,
         }),
@@ -259,6 +268,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
           exitCode,
           signal,
           mode: 'wandbox',
+          verified: true,
         }
       } else {
         wandboxFailedUntil = Date.now() + 60000
@@ -268,10 +278,16 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
     }
   }
 
-  // --- CAPA 4: Simulador Mock en JavaScript (Fallback final offline instantáneo) ---
+  // --- CAPA 4: Simulador Mock en JavaScript (previsualización offline) ---
+  //
+  // ATENCIÓN: el simulador recibe SOLO los argumentos. Nunca mira `code`.
+  // Su salida es la respuesta correcta del ejercicio, no el resultado de
+  // ejecutar lo que ha escrito el usuario. Por eso va marcado con
+  // `verified: false`: sirve para previsualizar el comportamiento esperado,
+  // JAMÁS para dar un test por aprobado.
   if (exerciseId && simulators[exerciseId]) {
     try {
-      const stdout = simulators[exerciseId](args)
+      const stdout = simulators[exerciseId](normalizeArgs(args))
       return {
         compileError: null,
         compileDiagnostics: [],
@@ -281,6 +297,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
         signal: null,
         mode: 'mock',
         isMock: true,
+        verified: false,
       }
     } catch (simErr) {
       return {
@@ -292,6 +309,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
         signal: null,
         mode: 'mock',
         isMock: true,
+        verified: false,
       }
     }
   }
@@ -305,6 +323,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
     exitCode: -1,
     signal: null,
     mode: 'offline',
+    verified: false,
     networkError: 'Compilador fuera de línea',
   }
 }

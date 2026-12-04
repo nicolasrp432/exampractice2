@@ -309,7 +309,9 @@ int\tmain(int argc, char **argv)
 \tif (argc == 3)
 \t{
 \t\ti = 0;
-\t\tft_bzero(seen, sizeof(seen));
+\t\twhile (i < 256)
+\t\t\tseen[i++] = 0;
+\t\ti = 0;
 \t\twhile (argv[1][i])
 \t\t{
 \t\t\tc = argv[1][i];

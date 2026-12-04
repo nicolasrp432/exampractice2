@@ -244,7 +244,6 @@ int main(int ac, char **av)
 {
 \tint i;
 \tint end;
-\tint start;
 \tint printed;
 
 \tif (ac != 2)
@@ -252,24 +251,21 @@ int main(int ac, char **av)
 \ti = 0;
 \twhile (av[1][i])
 \t\ti++;
-\tend = i;
 \tprinted = 0;
-\twhile (i >= 0)
+\twhile (i > 0)
 \t{
-\t\tif (i == 0 || is_sep(av[1][i - 1]))
+\t\twhile (i > 0 && is_sep(av[1][i - 1]))
+\t\t\ti--;
+\t\tend = i;
+\t\twhile (i > 0 && !is_sep(av[1][i - 1]))
+\t\t\ti--;
+\t\tif (i < end)
 \t\t{
-\t\t\tstart = i;
-\t\t\tif (start < end)
-\t\t\t{
-\t\t\t\tif (printed)
-\t\t\t\t\twrite(1, " ", 1);
-\t\t\t\twhile (start < end)
-\t\t\t\t\twrite(1, &av[1][start++], 1);
-\t\t\t\tprinted = 1;
-\t\t\t\tend = i - 1;
-\t\t\t}
+\t\t\tif (printed)
+\t\t\t\twrite(1, " ", 1);
+\t\t\twrite(1, &av[1][i], end - i);
+\t\t\tprinted = 1;
 \t\t}
-\t\ti--;
 \t}
 \twrite(1, "\\n", 1);
 \treturn (0);
