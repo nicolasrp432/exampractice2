@@ -344,3 +344,94 @@ Ordenado por *daño que elimina*, no por vistosidad.
 ### Fase 5 — Menos texto
 14. Recortar a ~40 palabras por paso; lo demás, plegado o fuera.
 15. El main siempre visible y copiable, para `programa` y para `funcion`.
+
+---
+
+# Addendum — hallazgos aparecidos durante el trabajo
+
+Lo que sigue no estaba en la auditoría inicial: apareció al arreglar lo anterior.
+Lo dejo por escrito porque dos de ellos son más graves que casi todo lo de arriba.
+
+## A. Validación circular — seis ejercicios enseñaban la solución equivocada
+
+**El más grave de todos los hallazgos.**
+
+Había 146 KB de `testsRank02` en los datos de ejercicio: 422 casos derivados del
+`tester.sh` oficial de 42, que viajaban al navegador sin que ninguna vista los
+leyera. Antes de borrarlos por muertos, los puse a correr.
+
+De los 28 ejercicios de tipo `programa` (los únicos comparables: en los de tipo
+`funcion` la salida esperada lleva el formato del main *del tester*), fallaban 8
+casos. Seis eran bugs reales:
+
+| ejercicio | lo que hacía | lo que dice el enunciado |
+|---|---|---|
+| `fizzbuzz` | `Fizz` / `Buzz` / `FizzBuzz` | `fizz` / `buzz` / `fizzbuzz` |
+| `hidenp` | índices invertidos; fallaba **los dos ejemplos del propio enunciado** | 1 cuando s1 se agota recorriendo s2 |
+| `wdmatch` | mismo error, y además imprimía `argv[2]` | muestra la **primera** cadena |
+| `expand_str` | 3 espacios antes de la primera palabra; ignoraba tabuladores | "no spaces or tabs at the beginning" |
+| `do_op` | `Error` sin argumentos | "just displays a newline" |
+| `tab_mult` | rechazaba todo lo que no fuera un dígito 1–9 | "a strictly positive number that fits in an int" |
+
+La causa de que nadie lo notara importa más que los bugs: **la misma lógica
+equivocada estaba en tres sitios y los tres coincidían** — el código de las
+versiones, el simulador JS de respaldo y los datos de test. Los tests no se
+escribieron desde el enunciado: se escribieron para que el código pasara.
+
+La prueba está en las propias descripciones de los tests:
+
+```js
+{ id: 'test_bar', descripcion: '"bar" es subsecuencia', entrada: ['foobar', 'bar'], salida: 'bar\n' }
+```
+
+La descripción dice una cosa y la `entrada` exactamente la contraria.
+
+**La lección, para que no vuelva a pasar:** un test que se escribe mirando al
+código no prueba nada; prueba que el código es igual a sí mismo. Ahora los
+ejemplos literales de cada enunciado son tests, y `--rank02` compara contra el
+tester oficial. Si vuelven a discrepar, gana el enunciado.
+
+## B. El editor se cargaba desde un CDN
+
+`@monaco-editor/react` carga Monaco de jsdelivr en tiempo de ejecución, y
+`monaco-editor` no estaba en las dependencias. El editor — el centro de la
+aplicación — no arrancaba sin internet, detrás de un firewall o con el CDN caído,
+por mucho que esto sea una PWA que dice funcionar offline. Ahora va en el bundle.
+
+## C. 275 KB de datos que nadie leía
+
+Cuatro campos marcados como **obligatorios** en `exerciseSchema.js` sin que
+ninguna vista los mostrara: `testsRank02` (146 KB), `bajoCelCapot` (17 KB),
+`razonEstrategia` (8 KB), `animacion` (8 KB), más 245 KB de `testerReal`
+(scripts bash). No solo pesaban: obligaban a escribirlos en cada ejercicio nuevo.
+Ahí es donde se institucionaliza la saturación de la que hablabas.
+
+## D. Un subsistema entero de animación, muerto
+
+`ExerciseAnimation`, once motores y sus controles: no los importaba nadie. Con
+`BitVisualizer`, `StepTracer`, `FormulaVisualizer`, `FlagVisualizer` y
+`testRunner`, 96 KB de componentes inalcanzables desde la app.
+
+## E. Por qué el 3D no tenía sentido
+
+No era el 3D: era cómo elegía qué dibujar. `Exercise3DDojo` deducía el arquetipo
+por palabras clave del `id` del ejercicio, así que los 56 caían en 8 escenas y
+solo 7 tenían una escrita a mano. Los otros 49 heredaban la que les tocara.
+
+La sustitución no es "2D en vez de 3D": es que **el dibujo ahora sale de la traza
+real del código del alumno**, y la forma la deciden los datos capturados, no el
+nombre del ejercicio. Un 3D genérico sigue estando bien para un concepto genérico
+(memoria, bits, pila, lista) y por eso los cuatro de Fundamentos se quedan.
+
+## Lo que queda pendiente
+
+- **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
+  generado desde la traza cubre los 56, pero una lección redactada enseña el
+  *porqué*, no solo el *qué*. Faltan 55.
+- **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
+  sincronización, que no se puede probar aquí sin una cuenta.
+- **Los datos de ejercicio**: 590 KB, todos cargados al abrir la portada, que
+  solo necesita id, nombre y nivel. Hace falta un índice ligero.
+- **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
+  diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
+  ahí es donde está el control real.
