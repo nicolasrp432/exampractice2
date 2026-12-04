@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Map, BrainCircuit, Users, ArrowLeft, ArrowRight, Check, X, Search, RotateCcw, Gauge } from 'lucide-react';
 import clsx from 'clsx';
-import { allExercises } from '@/data/index';
+import { catalogo as allExercises } from '@/data/catalogo';
 import { useProgressStore } from '@/store/progressStore';
 import { getToolById } from '@/utils/tools';
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio';
@@ -60,9 +60,9 @@ function PalaceView({ ejercicios }) {
                     <img src={savedImg} alt={ex.nombre} className="w-full h-full object-cover" />
                   </div>
                 ) : (
-                  <span className="text-5xl mb-3 block drop-shadow-sm">{ex.palacio?.emoji || '❓'}</span>
+                  <span className="text-5xl mb-3 block drop-shadow-sm">{ex.emoji || '❓'}</span>
                 )}
-                <span className="font-bold text-zinc-800 text-sm mb-1">{ex.palacio?.personaje || 'Sin Personaje'}</span>
+                <span className="font-bold text-zinc-800 text-sm mb-1">{ex.personaje || 'Sin Personaje'}</span>
                 <span className="font-mono text-xs text-zinc-500">{ex.nombre}</span>
               </motion.button>
             )
@@ -101,7 +101,7 @@ function PalaceView({ ejercicios }) {
             
             <div className="relative z-10 w-full mt-8 flex flex-wrap justify-center gap-2 px-4">
               {roomExercises.slice(0, 8).map((ex) => (
-                <span key={ex.id} className="text-2xl" title={ex.nombre}>{ex.palacio?.emoji || '❓'}</span>
+                <span key={ex.id} className="text-2xl" title={ex.nombre}>{ex.emoji || '❓'}</span>
               ))}
               {roomExercises.length > 8 && <span className="text-lg font-bold opacity-50 flex items-center justify-center w-8 h-8">+{roomExercises.length - 8}</span>}
             </div>
@@ -125,7 +125,7 @@ function CharactersView({ ejercicios }) {
       if (filterLevel !== 'all' && ex.nivel !== parseInt(filterLevel)) return false;
       if (filterDifficulty !== 'all' && ex.dificultad !== filterDifficulty) return false;
       if (filterStatus !== 'all' && st !== filterStatus) return false;
-      if (search && !ex.nombre.toLowerCase().includes(search.toLowerCase()) && !(ex.palacio?.personaje||'').toLowerCase().includes(search.toLowerCase())) return false;
+      if (search && !ex.nombre.toLowerCase().includes(search.toLowerCase()) && !(ex.personaje||'').toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     });
   }, [filterLevel, filterDifficulty, filterStatus, search, ejercicios]);
@@ -190,9 +190,9 @@ function CharactersView({ ejercicios }) {
                     <img src={savedImg} alt={ex.nombre} className="w-full h-full object-cover" />
                   </div>
                 ) : (
-                  <span className="text-5xl mb-3 drop-shadow-sm">{ex.palacio?.emoji || '❓'}</span>
+                  <span className="text-5xl mb-3 drop-shadow-sm">{ex.emoji || '❓'}</span>
                 )}
-                <h3 className="font-bold text-zinc-800 leading-tight mb-1">{ex.palacio?.personaje || 'Sin Personaje'}</h3>
+                <h3 className="font-bold text-zinc-800 leading-tight mb-1">{ex.personaje || 'Sin Personaje'}</h3>
                 <span className="font-mono text-xs text-zinc-500 mb-3">{ex.nombre}</span>
                 
                 <div className="w-full flex items-center justify-between mt-auto pt-3 border-t border-zinc-100">

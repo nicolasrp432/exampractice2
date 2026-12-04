@@ -84,6 +84,11 @@ export default defineConfig({
           // queda dentro del de Monaco, el entry tiene que importar ese trozo
           // para usarlo y la portada se descarga 2,3 MB de editor sin querer.
           if (id.includes('vite/preload-helper')) return 'vite-helper'
+          // Los 56 ejercicios en su propio trozo. Sin esto Rollup los sube al
+          // chunk de ENTRADA por ser compartidos entre varias rutas perezosas,
+          // y entonces la portada —que solo cuenta cuántos hay por nivel— se
+          // descarga los 590 KB de `campayoMetodo`, `gdbSteps`, `trampas`...
+          if (id.includes('/src/data/exercises/') || id.endsWith('/src/data/index.js')) return 'ejercicios'
           if (!id.includes('node_modules')) return
           if (id.includes('monaco-editor')) return 'monaco'
           if (id.includes('three')) return 'three'

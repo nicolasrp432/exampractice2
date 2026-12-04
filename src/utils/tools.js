@@ -1,4 +1,7 @@
-import { allExercises } from '../data/index.js'
+// El catálogo, no el índice completo: aquí solo se listan nombres, y tirar de
+// `../data/index.js` arrastraba los 56 ejercicios enteros a toda vista que
+// use una herramienta (el palacio, entre otras).
+import { catalogo as allExercises } from '../data/catalogo.js'
 
 const UNIVERSAL_TOOLS = [
   {

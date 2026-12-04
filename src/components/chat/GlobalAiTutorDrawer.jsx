@@ -25,9 +25,9 @@ import { allExercises, getExercise } from '@/data/index';
 import { generateSocraticResponse } from '@/utils/socraticTutor';
 import { useSettingsStore } from '@/store/settingsStore';
 
-export default function GlobalAiTutorDrawer() {
+export default function GlobalAiTutorDrawer({ abierto = false, onCerrar = () => {} }) {
   const geminiApiKey = useSettingsStore((s) => s.geminiApiKey);
-  const [isOpen, setIsOpen] = useState(false);
+  // Abrir y cerrar lo lleva `TutorFab`, que es lo único siempre montado.
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState(() => {
     try {
@@ -58,10 +58,10 @@ export default function GlobalAiTutorDrawer() {
   }, [messages]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (abierto) {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isOpen]);
+  }, [messages, abierto]);
 
   const activeExercise = getExercise(selectedExerciseId) || null;
 
@@ -156,35 +156,9 @@ export default function GlobalAiTutorDrawer() {
 
   return (
     <>
-      {/* Floating Trigger Button */}
-      <div className="fixed bottom-5 right-5 z-40">
-        <motion.button
-          onClick={() => setIsOpen((v) => !v)}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className={clsx(
-            'flex items-center gap-2 px-4 py-3 rounded-full font-bold text-sm shadow-xl transition-all border',
-            isOpen
-              ? 'bg-zinc-900 text-white border-zinc-700'
-              : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-purple-400/40 shadow-purple-500/25'
-          )}
-        >
-          <div className="relative">
-            <Bot size={20} />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse border-2 border-purple-600" />
-          </div>
-          <span>Profesor 42 IA</span>
-          {activeExercise && (
-            <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] bg-white/20 rounded-full font-mono font-normal">
-              {activeExercise.nombre}
-            </span>
-          )}
-        </motion.button>
-      </div>
-
       {/* Slide-over / Modal Chat Window */}
       <AnimatePresence>
-        {isOpen && (
+        {abierto && (
           <motion.div
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -234,7 +208,7 @@ export default function GlobalAiTutorDrawer() {
                   {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                 </button>
                 <button
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => onCerrar()}
                   title="Cerrar"
                   className="p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
                 >
