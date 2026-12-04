@@ -94,14 +94,6 @@ El orden de salida sigue el orden del primer string.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "padrino",
-      "modo": "buscar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -141,16 +133,6 @@ El orden de salida sigue el orden del primer string.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["padinton","paqefwtdjetyiytjneytjoeyjnejeyj"], salida: "padinto\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["ddf6vewg64f","gtwthgdwthdwfteewhrtag6h4ffdhsd"], salida: "df6ewg4\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["rien","cette phrase ne cache rien"], salida: "rien\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Oupsi","Oups"], salida: "Oups\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["Manger pour vivre","Vivre pour manger"], salida: "anger pouvi\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["Too","Many","Arguments"], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -409,12 +391,6 @@ write(1, "\\n", 1);`,
     },
   ],
 
-  bajoCelCapot: `iter() termina en '\\0' (no encontrado) o en match (encontrado).
-La diferencia con union: inter busca chars que estén en AMBOS; union combina ambos sin repetir.
-seen[256] usa el valor ASCII como índice — cubre todos los bytes posibles (0..255).
-El cast (unsigned char) evita índices negativos para chars > 127.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'inter es la combinación de iter() (búsqueda en string) + seen[256] (deduplicación). Ambos patrones aparecen en union, ft_strpbrk y otros ejercicios.',
   relacionados: ['union', 'ft_strpbrk', 'ft_strcspn'],
 }

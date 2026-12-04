@@ -86,14 +86,6 @@ Al terminar los 8 bits, devuelve el resultado.`,
     ],
   },
 
-  animacion: {
-    "tipo": "bits",
-    "config": {
-      "valor": 42,
-      "modo": "revertir"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -148,12 +140,6 @@ Al terminar los 8 bits, devuelve el resultado.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["a"], salida: "134", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["0"], salida: "12", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["P"], salida: "10", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -308,12 +294,6 @@ unsigned char bit = 0;`,
     },
   ],
 
-  bajoCelCapot: `bit = bit*2 + octet%2 es equivalente a (bit << 1) | (octet & 1).
-octet / 2 es equivalente a octet >> 1.
-Matemáticamente: si octet = b7b6b5b4b3b2b1b0, el resultado es b0b1b2b3b4b5b6b7.
-El LSB (bit menos significativo) de octet se extrae con %2 y se convierte en MSB del resultado al iterar.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula bit=bit*2+octet%2 y octet/=2 es contraintuitiva pero elegante. Hay que memorizarla porque es difícil de derivar bajo presión.',
   relacionados: ['swap_bits', 'print_bits', 'is_power_of_2'],
 }

@@ -99,14 +99,6 @@ Los símbolos, espacios y números no cambian.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "abz",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -151,26 +143,6 @@ Los símbolos, espacios y números no cambian.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "M'fTQsju oF qfVu qmVt qSphSftTfs t'Jm tubHof fu tJ qfStJtUfou WBoJuf fu bvup-kvtujgjdbujpo.\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "T'foUPvSfs eF tFDsfU fTu vO tJHoF Ef nBoRvF Ef dpOObjTTboDf.  \n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "3:21 Cb  uPvu  npVo lj Lb ej LF n'fo Lb gf gpu\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "BlkiA aMLJKa , 23z \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "GPS QPOZ\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "uijt        ...       jt tqbsub, uifo bhbjo, nbzcf    opu\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  mpsfn,jqtvn  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -409,12 +381,6 @@ write(1, &c, 1);`,
     },
   ],
 
-  bajoCelCapot: `ASCII: 'a'=97, 'z'=122, 'A'=65, 'Z'=90.
-'z'+1 = 123 = '{' — no es una letra.
-Por eso el wrap debe ser explícito: si c=='z' → c='a'.
-La versión con módulo: 'a' + (c-'a'+1)%26 evita el caso especial pero es menos legible.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El wrap circular del alfabeto aparece en rot_13, alpha_mirror, y cualquier cifrado de sustitución.',
   relacionados: ['rot_13', 'alpha_mirror'],
 }

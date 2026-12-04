@@ -93,19 +93,6 @@ Para cuando llega al final (next == NULL).`,
     ],
   },
 
-  animacion: {
-    "tipo": "linked-list",
-    "config": {
-      "valores": [
-        10,
-        20,
-        30,
-        40
-      ],
-      "modo": "mapear"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -150,10 +137,6 @@ Para cuando llega al final (next == NULL).`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "9876543210", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -241,11 +224,6 @@ advance → NULL`,
     },
   ],
 
-  bajoCelCapot: `ft_list_foreach es puro recorrido + callback.
-No altera la estructura, solo ejecuta una acción sobre cada data.
-Es una base perfecta para entender punteros a función antes de ejercicios más complejos.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'El objetivo es interiorizar el patrón “recorrer lista y ejecutar callback” antes de ejercicios que mutan o borran nodos.',
   relacionados: ['ft_list_remove_if', 'ft_list_size', 'sort_list'],
 }

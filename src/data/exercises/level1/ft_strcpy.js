@@ -70,14 +70,6 @@ El destino debe tener espacio suficiente para caber todo el original.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hola",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -137,24 +129,6 @@ El destino debe tener espacio suficiente para caber todo el original.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "ft_strcpy(\"L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.\", str) = L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "ft_strcpy(\"S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  \", str) = S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  \n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "ft_strcpy(\"3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot\", str) = 3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "ft_strcpy(\"Papache est un sabre\", str) = Papache est un sabre\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "ft_strcpy(\"zaz\", str) = zaz\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "ft_strcpy(\"zaz\", str) = zaz\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "ft_strcpy(\"jacob\", str) = jacob\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "ft_strcpy(\"ZoZ eT Dovid oiME le METol.\", str) = ZoZ eT Dovid oiME le METol.\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "ft_strcpy(\"wNcOre Un ExEmPle Pas Facilw a Ecrirw \", str) = wNcOre Un ExEmPle Pas Facilw a Ecrirw \n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "ft_strcpy(\"AkjhZ zLKIJz , 23y \", str) = AkjhZ zLKIJz , 23y \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "ft_strcpy(\"FOR PONY\", str) = FOR PONY\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "ft_strcpy(\"this        ...       is sparta, then again, maybe    not\", str) = this        ...       is sparta, then again, maybe    not\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "ft_strcpy(\"   \", str) =    \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "ft_strcpy(\"a\", str) = a\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "ft_strcpy(\"  lorem,ipsum  \", str) =   lorem,ipsum  \n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -382,12 +356,6 @@ ft_strcpy(dest, "hello"); // OK: 6 bytes en 100`,
     },
   ],
 
-  bajoCelCapot: `strcpy es una de las funciones más peligrosas de C por el buffer overflow.
-En producción se usa strncpy o strlcpy.
-En 42 el sujeto garantiza que dest tiene espacio suficiente.
-La versión compacta while((dest[i]=src[i])) aprovecha que '\\0'=0=falsy.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón base de copia de strings. Aparece en ft_strdup (con malloc), en manipulaciones de strings compuestos, etc.',
   relacionados: ['ft_strlen', 'ft_putstr', 'ft_strdup'],
 }

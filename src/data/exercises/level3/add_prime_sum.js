@@ -91,15 +91,6 @@ Si ninguno lo divide exactamente, es primo y lo suma al total.`,
     ],
   },
 
-  animacion: {
-    "tipo": "counter",
-    "config": {
-      "desde": 1,
-      "hasta": 12,
-      "condiciones": []
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -149,13 +140,6 @@ Si ninguno lo divide exactamente, es primo y lo suma al total.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["5"], salida: "10\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["Too","Many","Arguments"], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["7"], salida: "17\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -462,12 +446,6 @@ unsigned long sum = 0;  // o long long`,
     },
   ],
 
-  bajoCelCapot: `Un número n es primo si solo es divisible por 1 y por sí mismo.
-Si n = a*b con a<=b, entonces a<=sqrt(n). Basta probar hasta sqrt(n).
-Primos hasta 20: 2, 3, 5, 7, 11, 13, 17, 19 → suma=77.
-El 2 es el único primo par. Todos los demás son impares.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La función is_prime con i*i<=n es el patrón que hay que memorizar. También se usa en pgcd, lcm y fprime.',
   relacionados: ['pgcd', 'lcm', 'fprime', 'tab_mult'],
 }

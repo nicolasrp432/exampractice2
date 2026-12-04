@@ -76,21 +76,6 @@ Al terminar, el array está ordenado.`,
     ],
   },
 
-  animacion: {
-    "tipo": "sort",
-    "config": {
-      "array": [
-        5,
-        2,
-        8,
-        1,
-        9,
-        3
-      ],
-      "algoritmo": "bubble"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -130,10 +115,6 @@ Al terminar, el array está ordenado.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "1 2 3 4 5 ", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -263,11 +244,6 @@ tab = [1,2,3]`,
     },
   ],
 
-  bajoCelCapot: `sort_int_tab ordena el array en sitio: no devuelve nada.
-El intercambio es estable respecto a duplicados en el sentido de que los valores iguales no cambian de orden relativo por comparación estricta >.
-Es un ejercicio ideal para practicar bucles anidados y condiciones de parada.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Es un problema clásico de ordenación in-place. Entender el patrón de swap y reinicio ayuda más que memorizar una sola línea.',
   relacionados: ['max', 'ft_range', 'ft_list_size'],
 }

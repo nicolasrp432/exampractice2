@@ -92,15 +92,6 @@ Algoritmo de Euclides: mientras b != 0, hacemos a = b, b = a % b. El MCD es el a
     ],
   },
 
-  animacion: {
-    "tipo": "recursion",
-    "config": {
-      "fn": "lcm",
-      "a": 4,
-      "b": 6
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -140,14 +131,6 @@ Algoritmo de Euclides: mientras b != 0, hacemos a = b, b = a % b. El MCD es el a
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["2","8"], salida: "8", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["98"], salida: "", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["42","12"], salida: "84", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["42","10"], salida: "210", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -279,12 +262,6 @@ return (a / gcd(a, b) * b);`,
     },
   ],
 
-  bajoCelCapot: `lcm (Least Common Multiple) = mínimo múltiplo común.
-lcm(4,6)=12 porque 12 = 4*3 = 6*2 → divisible por ambos.
-La relación lcm(a,b) * gcd(a,b) = a * b es el fundamento matemático.
-El algoritmo de Euclides: gcd(a,b) = gcd(b, a%b). Se detiene cuando b=0.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula lcm=a/gcd*b y el algoritmo de Euclides son dos conceptos que hay que memorizar juntos. Son la base de pgcd, lcm y muchos algoritmos matemáticos.',
   relacionados: ['pgcd', 'add_prime_sum', 'fprime'],
 }

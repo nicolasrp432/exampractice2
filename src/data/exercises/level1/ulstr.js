@@ -88,14 +88,6 @@ Al final escribe un salto de línea.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "Hello",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -146,26 +138,6 @@ Al final escribe un salto de línea.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "l'EspRIT Ne PEuT PLuS PrOGrESsER S'iL STAgNE ET Si PErSiStENT vaNiTE ET AUTO-JUSTIFICATION.\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "s'ENtoUrER De SecREt EsT Un SigNe dE MaNqUe dE COnnAIssANcE.  \n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "3:21 bA  ToUT  MOuN KI kA DI ke M'EN kA FE FOT\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "aKJHz ZlkijZ , 23Y \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "for pony\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "THIS        ...       IS SPARTA, THEN AGAIN, MAYBE    NOT\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  LOREM,IPSUM  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -407,14 +379,6 @@ else if (c >= 'a' && c <= 'z')
     },
   ],
 
-  bajoCelCapot: `El alfabeto ASCII está organizado de forma que la diferencia entre
-una letra mayúscula y su minúscula es siempre 32:
-'a'-'A' = 97-65 = 32
-'z'-'Z' = 122-90 = 32
-El bit 5 (valor 32) es el bit de case: 0=mayúscula, 1=minúscula.
-Por eso XOR con 32 también haría el swap: c ^= 32 (si es letra).`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La constante 32 entre mayúscula/minúscula aparece en casi todos los ejercicios que manipulan letras: str_capitalizer, rstr_capitalizer, is_alpha.',
   relacionados: ['str_capitalizer', 'rotone', 'alpha_mirror'],
 }

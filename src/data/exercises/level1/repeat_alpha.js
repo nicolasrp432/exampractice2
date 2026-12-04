@@ -108,14 +108,6 @@ Al final escribe un salto de línea.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "abc",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -173,26 +165,6 @@ Al final escribe un salto de línea.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["abc"], salida: "abbccc\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: [" !abc "], salida: " !abbccc \n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["Alex."], salida: "Alllllllllllleeeeexxxxxxxxxxxxxxxxxxxxxxxx.\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["abacadaba 42!"], salida: "abbacccaddddabba 42!\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "AkkkkkkkkkkkjjjjjjjjjjhhhhhhhhZZZZZZZZZZZZZZZZZZZZZZZZZZ zzzzzzzzzzzzzzzzzzzzzzzzzzLLLLLLLLLLLLKKKKKKKKKKKIIIIIIIIIJJJJJJJJJJzzzzzzzzzzzzzzzzzzzzzzzzzz , 23yyyyyyyyyyyyyyyyyyyyyyyyy \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "FFFFFFOOOOOOOOOOOOOOORRRRRRRRRRRRRRRRRR PPPPPPPPPPPPPPPPOOOOOOOOOOOOOOONNNNNNNNNNNNNNYYYYYYYYYYYYYYYYYYYYYYYYY\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "tttttttttttttttttttthhhhhhhhiiiiiiiiisssssssssssssssssss        ...       iiiiiiiiisssssssssssssssssss ssssssssssssssssssspppppppppppppppparrrrrrrrrrrrrrrrrrtttttttttttttttttttta, tttttttttttttttttttthhhhhhhheeeeennnnnnnnnnnnnn agggggggaiiiiiiiiinnnnnnnnnnnnnn, mmmmmmmmmmmmmayyyyyyyyyyyyyyyyyyyyyyyyybbeeeee    nnnnnnnnnnnnnnoooooooooooooootttttttttttttttttttt\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  llllllllllllooooooooooooooorrrrrrrrrrrrrrrrrreeeeemmmmmmmmmmmmm,iiiiiiiiippppppppppppppppsssssssssssssssssssuuuuuuuuuuuuuuuuuuuuummmmmmmmmmmmm  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -592,27 +564,7 @@ while (argv[1][i])`,
     },
   ],
 
-  bajoCelCapot: `RAM: argv[1] es un puntero al string del argumento en el stack del proceso.
-Cada argv[1][i] accede a una dirección de memoria: argv[1] + i.
-
-CPU: El bucle externo (i) itera por el array de chars hasta encontrar \\0.
-El bucle interno (j) llama a write() N veces, donde N = posición en alfabeto.
-
-SYSCALL write(1, &c, 1):
-- fd=1 → stdout
-- &c → dirección de la variable local c en el stack
-- 1 → escribe exactamente 1 byte
-Cada write es una llamada al kernel (syscall número 1 en Linux x86-64).
-
-ARITMÉTICA ASCII:
-- 'a'=97, 'z'=122 (rango 97-122)
-- 'A'=65, 'Z'=90  (rango 65-90)
-- La diferencia entre mayúscula y minúscula es siempre 32
-- c-'a'+1 convierte el char a su posición (1-indexed)`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula c-"a"+1 hay que recordarla de memoria. El patrón if/else if/else también. No hay forma de deducirla bajo presión.',
-
   relacionados: ['rot_13', 'rotone', 'ulstr', 'alpha_mirror'],
 
   progreso: {

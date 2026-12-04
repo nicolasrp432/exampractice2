@@ -73,20 +73,6 @@ Devuelve el puntero a la copia nueva.`,
     ],
   },
 
-  animacion: {
-    "tipo": "malloc-array",
-    "config": {
-      "longitud": 4,
-      "tipo": "char",
-      "valores": [
-        "h",
-        "o",
-        "l",
-        "a"
-      ]
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -145,26 +131,6 @@ Devuelve el puntero a la copia nueva.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "ft_strdup(\"L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.\") = L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "ft_strdup(\"S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  \") = S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  \n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "ft_strdup(\"3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot\") = 3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "ft_strdup(\"Papache est un sabre\") = Papache est un sabre\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "ft_strdup(\"zaz\") = zaz\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "ft_strdup(\"zaz\") = zaz\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "ft_strdup(\"jacob\") = jacob\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "ft_strdup(\"ZoZ eT Dovid oiME le METol.\") = ZoZ eT Dovid oiME le METol.\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "ft_strdup(\"wNcOre Un ExEmPle Pas Facilw a Ecrirw \") = wNcOre Un ExEmPle Pas Facilw a Ecrirw \n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "ft_strdup(\"AkjhZ zLKIJz , 23y \") = AkjhZ zLKIJz , 23y \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "ft_strdup(\"FOR PONY\") = FOR PONY\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "ft_strdup(\"this        ...       is sparta, then again, maybe    not\") = this        ...       is sparta, then again, maybe    not\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "ft_strdup(\"   \") =    \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "ft_strdup(\"a\") = a\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "ft_strdup(\"  lorem,ipsum  \") =   lorem,ipsum  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "ft_strdup(\"\") = \n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "ft_strdup(\"\") = \n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -352,12 +318,6 @@ free(dup);  // ← siempre liberar`,
     },
   ],
 
-  bajoCelCapot: `malloc(n) reserva n bytes en el heap y devuelve un puntero al inicio.
-El \\0 no ocupa espacio en strlen pero sí en la memoria real del string.
-"hello" ocupa 6 bytes: h(1)+e(1)+l(1)+l(1)+o(1)+\\0(1).
-La copia es INDEPENDIENTE: modificar dest no afecta a s ni viceversa.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón malloc+strlen+1+strcpy+return es el prototipo de todas las funciones que retornan strings dinámicos.',
   relacionados: ['ft_strlen', 'ft_strcpy', 'ft_split'],
 }

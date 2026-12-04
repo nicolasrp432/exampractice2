@@ -79,14 +79,6 @@ Para cuando deja de haber dígitos.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "1234",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -145,14 +137,6 @@ Para cuando deja de haber dígitos.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["Ceci permet de decouvrir le fonctionnement de ton ft_atoi."], salida: "ft_atoi(\"Ceci permet de decouvrir le fonctionnement de ton ft_atoi.\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["OH ! 13268!"], salida: "ft_atoi(\"OH ! 13268!\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["13268!"], salida: "ft_atoi(\"13268!\") = 13268\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["-13268!"], salida: "ft_atoi(\"-13268!\") = -13268\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["+13268!"], salida: "ft_atoi(\"+13268!\") = 13268\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -380,12 +364,6 @@ if (*str == '-' || *str == '+') {
     },
   ],
 
-  bajoCelCapot: `El rango ASCII de whitespace: ' '(32), '\\t'(9), '\\n'(10), '\\v'(11), '\\f'(12), '\\r'(13).
-El truco \\t..\\r (9..13) captura todos excepto el espacio.
-result * 10 + dígito convierte "123" en 1*100+2*10+3=123.
-La función no maneja overflow — comportamiento definido por implementación.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'ft_atoi es un building block de ft_atoi_base, do_op, y cualquier parser numérico. Las 3 fases son el patrón universal.',
   relacionados: ['do_op', 'ft_atoi_base'],
 }

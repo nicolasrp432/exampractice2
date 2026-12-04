@@ -91,15 +91,6 @@ Imprime el resultado.`,
     ],
   },
 
-  animacion: {
-    "tipo": "recursion",
-    "config": {
-      "fn": "pgcd",
-      "a": 48,
-      "b": 18
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -144,14 +135,6 @@ Imprime el resultado.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["2","8"], salida: "2\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["98"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["42","12"], salida: "6\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["42","10"], salida: "2\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'iterativo',
@@ -303,12 +286,6 @@ while (b) {
     },
   ],
 
-  bajoCelCapot: `PGCD = "Plus Grand Commun Diviseur" (en francés) = GCD (Greatest Common Divisor).
-El algoritmo de Euclides se basa en: gcd(a,b) = gcd(b, a mod b).
-Demostración: si d divide a y b, también divide a-b, y por extensión a mod b.
-Se converge en O(log(min(a,b))) iteraciones — muy eficiente.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El algoritmo de Euclides con tmp es la pieza central. Memorizar: while(b){tmp=b;b=a%b;a=tmp;} return a. Se usa en lcm, criptografía RSA y muchos algoritmos.',
   relacionados: ['lcm', 'add_prime_sum', 'fprime'],
 }

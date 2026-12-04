@@ -157,34 +157,6 @@ Para cuando no queda ninguna casilla vecina con el carácter original.`,
     ],
   },
 
-  animacion: {
-    "tipo": "flood-fill",
-    "config": {
-      "grid": [
-        [
-          "1",
-          "1",
-          "0"
-        ],
-        [
-          "1",
-          "1",
-          "0"
-        ],
-        [
-          "0",
-          "0",
-          "0"
-        ]
-      ],
-      "start": [
-        0,
-        0
-      ],
-      "fill": "O"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -336,11 +308,6 @@ if (tab[cur.y][cur.x] == to_fill) ...`,
     },
   ],
 
-  bajoCelCapot: `flood_fill es una búsqueda en profundidad sobre una rejilla.
-Se guarda el carácter inicial y se expande en las 4 direcciones mientras la celda siga siendo el mismo carácter.
-Es un ejemplo clásico de recursión sobre matrices.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'La clave es visualizar la rejilla y la expansión en cuatro direcciones. Si se entiende eso, la recursión sale natural.',
   relacionados: ['sort_int_tab', 'ft_split', 'ft_list_remove_if'],
 }

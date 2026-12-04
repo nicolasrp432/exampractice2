@@ -92,19 +92,6 @@ El doble puntero permite eliminar el primer nodo sin caso especial.`,
     ],
   },
 
-  animacion: {
-    "tipo": "linked-list",
-    "config": {
-      "valores": [
-        10,
-        25,
-        30,
-        45
-      ],
-      "modo": "filtrar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -153,10 +140,6 @@ El doble puntero permite eliminar el primer nodo sin caso especial.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "String aa\nString bb\nString cc\nString dd\n----------\nString bb\nString cc\nString dd\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'recursiva',
@@ -296,11 +279,6 @@ cur = next;`,
     },
   ],
 
-  bajoCelCapot: `ft_list_remove_if combina recorrido, comparación y liberación.
-El patrón correcto es guardar el siguiente nodo antes de free y relinkear sin perder la cadena.
-Es uno de los ejercicios más importantes para entender mutación segura de listas enlazadas.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Obliga a controlar punteros previos, cabeza de lista y liberación. Entender la mutación segura evita bugs de memoria.',
   relacionados: ['ft_list_foreach', 'ft_list_size', 'sort_list'],
 }

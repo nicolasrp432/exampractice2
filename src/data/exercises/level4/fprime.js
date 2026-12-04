@@ -114,15 +114,6 @@ Al final, si el número que queda es mayor que 1, es un factor primo y lo imprim
     ],
   },
 
-  animacion: {
-    "tipo": "recursion",
-    "config": {
-      "fn": "fprime",
-      "a": 60,
-      "b": 0
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -172,17 +163,6 @@ Al final, si el número que queda es mayor que 1, es un factor primo y lo imprim
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["225225"], salida: "3*3*5*5*7*11*13\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["8333325"], salida: "3*3*5*5*7*11*13*37\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["9539","btarc"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["42"], salida: "2*3*7\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["mais non!","mais non!"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["-52"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["0"], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -492,13 +472,6 @@ first = 0;`,
     },
   ],
 
-  bajoCelCapot: `La factorización en primos divide repetidamente por el menor divisor posible.
-Solo necesitamos probar hasta √n porque si n tiene un factor mayor que √n,
-el cofactor correspondiente es menor que √n y ya lo habríamos encontrado.
-225 = 3² × 5². 42 = 2 × 3 × 7. 101 es primo (no tiene factores hasta √101≈10).
-El bucle while(n%d==0) extrae todas las potencias del divisor actual.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón d*d<=n + while(n%d==0){imprimir;n/=d} + al_final_n>1_es_primo es la estructura clave. Memorizar con 225=3*3*5*5 como ejemplo de referencia.',
   relacionados: ['add_prime_sum', 'pgcd', 'lcm'],
 }

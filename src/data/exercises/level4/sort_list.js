@@ -110,20 +110,6 @@ La función de comparación (cmp) dice si el primer elemento debe ir antes que e
     ],
   },
 
-  animacion: {
-    "tipo": "sort",
-    "config": {
-      "array": [
-        4,
-        2,
-        7,
-        1,
-        5
-      ],
-      "algoritmo": "bubble"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -163,10 +149,6 @@ La función de comparación (cmp) dice si el primer elemento debe ir antes que e
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "0\n10\n20\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'bubble_swap_data',
@@ -353,14 +335,6 @@ while (ptr->next) {
     },
   ],
 
-  bajoCelCapot: `Bubble sort: O(n²) en el peor caso, O(n) en el mejor (ya ordenado con flag).
-En listas enlazadas, no podemos indexar como en arrays, pero bubble sort es natural:
-solo necesitamos acceder a nodos adyacentes (ptr y ptr->next).
-Intercambiar data en vez de nodos es la clave: preserva la estructura de la lista,
-evita el re-enlazado complejo de nodos y es la forma esperada en 42.
-La función cmp es un puntero a función: cmp(a,b)<0 significa a<b.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón bubble sort con flag swapped + swap de data es la estructura completa. Memorizar: while(swapped){swapped=0; while(ptr->next){if(cmp>0){swap;swapped=1;} ptr=ptr->next;}}',
   relacionados: ['ft_list_size', 'ft_split', 'pgcd'],
 }

@@ -86,14 +86,6 @@ Devuelve el array de strings (array terminado en NULL).`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "  hola mundo foo ",
-      "modo": "todos"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -142,15 +134,6 @@ Devuelve el array de strings (array terminado en NULL).`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["three words apart"], salida: "three words apart (null)\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["  starting and ending   "], salida: "starting and ending (null)\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["t a b c "], salida: "t a b c (null)\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["    "], salida: "(null) (null)\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["    a  "], salida: "a (null)\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["    b"], salida: "b (null)\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -474,13 +457,6 @@ if (!result[j]) {
     },
   ],
 
-  bajoCelCapot: `ft_split es una función de biblioteca fundamental en C — equivalente a split() en Python/JS.
-La clave es que NO hay strings vacíos: separadores consecutivos o al inicio/fin se ignoran.
-La función hace dos pasadas: contar → allocar → llenar.
-El array de punteros más NULL final es el contrato estándar en C para arrays de strings.
-Alternativa: una sola pasada si se puede malloc el máximo posible y luego realloc — pero dos pasadas es más limpio.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Memorizar la estructura: count_words + malloc(n+1) + extract_word(con skip sep) + result[n]=NULL. Es el patrón más complejo del examen y aparece en proyectos reales.',
   relacionados: ['ft_strdup', 'ft_range', 'epur_str'],
 }

@@ -84,14 +84,6 @@ El OR los combina.`,
     ],
   },
 
-  animacion: {
-    "tipo": "bits",
-    "config": {
-      "valor": 210,
-      "modo": "swap"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -131,12 +123,6 @@ El OR los combina.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["a"], salida: "a\n\u0016\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["0"], salida: "0\n\u0003\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["P"], salida: "P\n\u0005\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'compacta',
@@ -269,14 +255,6 @@ return ((octet << 4) | (octet >> 4));`,
     },
   ],
 
-  bajoCelCapot: `Un nibble es la mitad de un byte (4 bits). Un byte tiene nibble alto (bits 4-7) y bajo (bits 0-3).
-0x0F = 00001111 (máscara nibble bajo)
-0xF0 = 11110000 (máscara nibble alto)
-(octet << 4) desplaza el nibble bajo a la posición alta (bits 4-7).
-(octet >> 4) desplaza el nibble alto a la posición baja (bits 0-3).
-OR combina las dos partes.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula (octet<<4)|(octet>>4) es corta pero no obvia. Hay que memorizarla junto con la visualización de nibbles.',
   relacionados: ['reverse_bits', 'print_bits', 'is_power_of_2'],
 }

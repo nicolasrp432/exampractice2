@@ -130,14 +130,6 @@ Si no hay exactamente 3 argumentos o el segundo argumento no está en el string,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "zaz",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -182,26 +174,6 @@ Si no hay exactamente 3 argumentos o el segundo argumento no está en el string,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "Popoche est un sobre\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "zaz\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "ZaZ eT David aiME le METal.\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "eNcOre Un ExEmPle Pas Facile a Ecrire \n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -457,12 +429,6 @@ return (0);`,
     },
   ],
 
-  bajoCelCapot: `argv[2][0] accede al primer byte del tercer argumento.
-Si argv[2] = "lll", solo se usa argv[2][0] = 'l'.
-La búsqueda es O(n): recorre el string una sola vez.
-Es una versión simplificada de sed s/old/new/g.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de transformación carácter a carácter. Base conceptual de ft_strchr, ft_strrchr, inter, union.',
   relacionados: ['inter', 'union', 'ft_strcspn'],
 }

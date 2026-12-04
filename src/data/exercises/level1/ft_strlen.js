@@ -70,14 +70,6 @@ Nunca cuenta al Fantasma Cero en la longitud.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hello",
-      "modo": "contar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -131,26 +123,6 @@ Nunca cuenta al Fantasma Cero en la longitud.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "ft_strlen(\"L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.\") = 91\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "ft_strlen(\"S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  \") = 62\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "ft_strlen(\"3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot\") = 46\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "ft_strlen(\"Papache est un sabre\") = 20\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "ft_strlen(\"zaz\") = 3\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "ft_strlen(\"zaz\") = 3\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "ft_strlen(\"jacob\") = 5\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "ft_strlen(\"ZoZ eT Dovid oiME le METol.\") = 27\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "ft_strlen(\"wNcOre Un ExEmPle Pas Facilw a Ecrirw \") = 38\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "ft_strlen(\"AkjhZ zLKIJz , 23y \") = 19\n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "ft_strlen(\"FOR PONY\") = 8\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "ft_strlen(\"this        ...       is sparta, then again, maybe    not\") = 57\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "ft_strlen(\"   \") = 3\n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "ft_strlen(\"a\") = 1\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "ft_strlen(\"  lorem,ipsum  \") = 15\n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "ft_strlen(\"\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "ft_strlen(\"\") = 0\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -360,12 +332,6 @@ while (str[i]) i++;`,
     },
   ],
 
-  bajoCelCapot: `La memoria de "hello" en C: [h][e][l][l][o][\\0]
-                                              ↑ str apunta aquí al inicio
-Cada char ocupa 1 byte. str[i] es equivalente a *(str + i).
-El while evalúa el valor del char: 0 (falsy) = \\0 = FIN.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón clásico de recorrido de string. Se usa en ft_strcpy, ft_strdup, ft_strcmp...',
   relacionados: ['ft_strcpy', 'ft_putstr', 'ft_strdup'],
 }

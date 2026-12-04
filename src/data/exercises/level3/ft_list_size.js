@@ -89,19 +89,6 @@ Devuelve el número de nodos contados.`,
     ],
   },
 
-  animacion: {
-    "tipo": "linked-list",
-    "config": {
-      "valores": [
-        10,
-        20,
-        30,
-        40
-      ],
-      "modo": "contar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -151,10 +138,6 @@ Devuelve el número de nodos contados.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "3\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -267,12 +250,6 @@ int ft_list_size(t_list *begin_list) { ... }`,
     },
   ],
 
-  bajoCelCapot: `Una lista enlazada simple: cada nodo tiene data (contenido) y next (puntero al siguiente).
-El último nodo apunta a NULL (centinela del fin).
-ft_list_size es O(n) — hay que visitar cada nodo.
-La versión recursiva es más elegante pero puede hacer stack overflow para listas muy largas.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'ft_list_size es el ejercicio introductorio a listas enlazadas. Su patrón while(node){count++;node=node->next} se repite en sort_list y otros ejercicios con t_list.',
   relacionados: ['sort_list', 'ft_range', 'ft_rrange'],
 }

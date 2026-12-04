@@ -95,15 +95,6 @@ Si la base es inválida (menos de 2 chars o con duplicados), devuelve 0.`,
     ],
   },
 
-  animacion: {
-    "tipo": "base-convert",
-    "config": {
-      "valor": 42,
-      "desdeBase": 10,
-      "hastaBase": 2
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -148,13 +139,6 @@ Si la base es inválida (menos de 2 chars o con duplicados), devuelve 0.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["Ceci permet de decouvrir le fonctionnement de ton ft_atoi_base.","16"], salida: "3308\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["13268!","16"], salida: "78440\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["-13268!","10"], salida: "-13268\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -394,13 +378,6 @@ result = result * base_len + digit;  // "ff" → 0*16+15=15, 15*16+15=255`,
     },
   ],
 
-  bajoCelCapot: `ft_atoi_base generaliza ft_atoi a cualquier base numérica.
-Con base="0123456789abcdef": base 16 (hexadecimal).
-Con base="01": base 2 (binario).
-Con base="0123456789": base 10 (igual que ft_atoi).
-El índice en el string base es el valor numérico del dígito en esa base.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'ft_atoi_base = ft_atoi pero la "tabla de dígitos" es el parámetro base. El patrón clave: ft_isin devuelve el ÍNDICE (no 0/1), y result=result*base_len+digit.',
   relacionados: ['ft_atoi', 'print_hex', 'reverse_bits'],
 }

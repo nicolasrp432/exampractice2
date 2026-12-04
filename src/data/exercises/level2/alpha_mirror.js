@@ -99,14 +99,6 @@ Los símbolos y números no cambian.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "abc",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -157,26 +149,6 @@ Los símbolos y números no cambian.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["abc"], salida: "zyx\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["My horse is Amazing."], salida: "Nb slihv rh Znzarmt.\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "3:21 Yz  gLfg  nlFm pr Pz wr PV n'vm Pz uv ulg\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "ZpqsA aOPRQa , 23b \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "ULI KLMB\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "gsrh        ...       rh hkzigz, gsvm ztzrm, nzbyv    mlg\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  olivn,rkhfn  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -339,12 +311,6 @@ c = 'z' - (c - 'a');`,
     },
   ],
 
-  bajoCelCapot: `Posición de 'a' = 0, 'b' = 1, ..., 'z' = 25.
-Espejo: posición_nueva = 25 - posición_original.
-Equivalencias: 'z' - (c - 'a') = 'a' + 'z' - c = 219 - c (para minúsculas).
-Es su propio inverso: aplicar dos veces da el original.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula de espejo "z-(c-a)" aparece también en cifrados simétricos y manipulaciones de rango alfabético.',
   relacionados: ['rot_13', 'rotone', 'ulstr'],
 }

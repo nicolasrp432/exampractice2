@@ -85,14 +85,6 @@ Al terminar escribe un salto de línea.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hola",
-      "modo": "revertir"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -137,26 +129,6 @@ Al terminar escribe un salto de línea.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["zaz"], salida: "zaz\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["dub0 a POIL"], salida: "LIOP a 0bud\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "tof ef aK ne'm EK id aK ik nUom  tuOt  aB 12:3\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: " y32 , zJIKLz ZhjkA\n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "YNOP ROF\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "ton    ebyam ,niaga neht ,atraps si       ...        siht\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  muspi,merol  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -382,12 +354,6 @@ while (i >= 0) {  // -1 >= 0 → FALSE → no entra ✓`,
     },
   ],
 
-  bajoCelCapot: `"abc" en memoria: [a][b][c][\\0]
-Índices:           0   1   2   3
-Recorrido inverso: 2→c, 1→b, 0→a
-El \\0 (índice 3) NO se imprime — queda excluido por la condición i>=0.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de índice descendente. Se reutiliza en rstr_capitalizer, reverse_bits (concepto), ft_strrev.',
   relacionados: ['ft_strlen', 'ft_strrev'],
 }

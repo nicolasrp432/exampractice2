@@ -101,14 +101,6 @@ Resultado: palabras separadas por exactamente un espacio, sin espacios al inicio
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "  hola   mundo  foo ",
-      "modo": "epur"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -153,17 +145,6 @@ Resultado: palabras separadas por exactamente un espacio, sin espacios al inicio
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["See? It's easy to print the same thing"], salida: "See? It's easy to print the same thing\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: [" this        time it      will     be    more complex  . "], salida: "this time it will be more complex .\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["No S*** Sherlock...","nAw S*** ShErLaWQ..."], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["comme c'est cocasse","vous avez entendu, Mathilde ?"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["5"], salida: "5\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["Too","Many","Arguments"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["7"], salida: "7\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -407,13 +388,6 @@ if (c == ' ' && started) k = 1;
     },
   ],
 
-  bajoCelCapot: `epur_str = "épurer la chaîne" (purificar el string) en francés.
-El flag k (o pending) es el corazón del algoritmo: retrasa la escritura del espacio.
-Espacios iniciales: k nunca se activa porque no hay char previo real (started=0).
-Espacios finales: k queda a 1 pero el bucle termina antes de escribirlo.
-Múltiples espacios: solo el primer espacio activa k=1, los siguientes son redundantes.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El truco del flag "espacio pendiente" es el patrón central. Sin haberlo visto, es difícil derivarlo. Con él, el algoritmo es elegante y corto.',
   relacionados: ['expand_str', 'str_capitalizer', 'rstr_capitalizer'],
 }

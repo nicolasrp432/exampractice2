@@ -61,14 +61,6 @@ Si recorre todo el string sin encontrar ninguno del conjunto, devuelve NULL.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hello",
-      "modo": "buscar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -268,13 +260,6 @@ if (!*s2) return s1;  // ← no, comportamiento incorrecto`,
     },
   ],
 
-  bajoCelCapot: `&s1[i] = s1 + i (aritmética de punteros).
-La diferencia con strcspn: strpbrk devuelve el PUNTERO al primer match.
-strcspn devuelve el ÍNDICE (entero) del primer match.
-Un puntero al interior de un string es un "substring view" — no hace malloc.
-NULL == 0 en C; printf("%s", NULL) imprime "(null)" en la mayoría de implementaciones.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La trampa &s1[i] vs s1[i] es la más frecuente en ejercicios con funciones que devuelven punteros a substrings.',
   relacionados: ['ft_strcspn', 'inter', 'union'],
 }

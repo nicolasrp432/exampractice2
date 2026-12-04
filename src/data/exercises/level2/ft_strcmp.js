@@ -72,15 +72,6 @@ Si ambos son iguales hasta el final, devuelve 0.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "abc",
-      "cadena2": "abd",
-      "modo": "comparar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -124,14 +115,6 @@ Si ambos son iguales hasta el final, devuelve 0.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["Ceci permet de decouvrir le fonctionnement de ton ft_atoi."], salida: "", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["OH ! 13268!"], salida: "", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["hello World","hello world"], salida: "ft_strcmp(\"hello World\", \"hello world\") = -32\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["hello World",""], salida: "ft_strcmp(\"hello World\", \"\") = 104\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["13268!","+13268!"], salida: "ft_strcmp(\"13268!\", \"+13268!\") = 6\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -266,12 +249,6 @@ return ((unsigned char)s1[i] - (unsigned char)s2[i]);`,
     },
   ],
 
-  bajoCelCapot: `strcmp compara byte a byte (no "string completo").
-El \\0 tiene valor 0, el más pequeño, por eso "abc" < "abcd" (\\0 < 'd').
-"abc" vs "abd": 'c'(99) - 'd'(100) = -1 (negativo → s1 < s2).
-El cast a unsigned char es crítico para chars > 127.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'ft_strcmp es la base de ft_strncmp, wdmatch conceptual, y cualquier comparación de strings. El patrón "avanza mientras igual y no-null" es universal.',
   relacionados: ['ft_strlen', 'ft_strcpy', 'wdmatch'],
 }

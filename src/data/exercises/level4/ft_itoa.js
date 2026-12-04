@@ -74,15 +74,6 @@ Devuelve el string resultante.`,
     ],
   },
 
-  animacion: {
-    "tipo": "base-convert",
-    "config": {
-      "valor": 42,
-      "desdeBase": 10,
-      "hastaBase": 10
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -131,13 +122,6 @@ Devuelve el string resultante.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["16"], salida: "16\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["13268"], salida: "13268\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["-13268"], salida: "-13268\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["0"], salida: "0\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -336,11 +320,6 @@ if (n < 0)
     },
   ],
 
-  bajoCelCapot: `ft_itoa convierte un entero en texto decimal.
-La estrategia robusta es contar dígitos primero y escribir de derecha a izquierda.
-El caso INT_MIN merece atención porque el opuesto no cabe en int.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Es un clásico de manipulación de números y memoria dinámica. Conviene entender la longitud y el signo antes de escribir.',
   relacionados: ['ft_atoi', 'max', 'print_hex'],
 }

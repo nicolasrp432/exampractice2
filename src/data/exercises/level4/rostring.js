@@ -95,14 +95,6 @@ Los espacios entre palabras se reducen a exactamente uno.`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "hola mundo foo",
-      "modo": "rotar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -147,13 +139,6 @@ Los espacios entre palabras se reducen a exactamente uno.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["abc   "], salida: "abc\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["Que la      lumiere soit et la lumiere fut"], salida: "la lumiere soit et la lumiere fut Que\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["     AkjhZ zLKIJz , 23y"], salida: "zLKIJz , 23y AkjhZ\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["first","2","11000000"], salida: "first\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -334,11 +319,6 @@ while (...) write(...);`,
     },
   ],
 
-  bajoCelCapot: `rostring es “rotar una frase una palabra”.
-Es un patrón complementario a rev_wstr: aquí cambias el orden hacia la izquierda, no al revés.
-Controlar el primer grupo y normalizar espacios es la clave.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Trabaja con inicio/fin de palabras y con la normalización de espacios; entender el flujo de impresión evita errores de formato.',
   relacionados: ['rev_wstr', 'epur_str', 'first_word'],
 }

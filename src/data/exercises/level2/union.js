@@ -99,14 +99,6 @@ El orden de salida sigue el orden del primer string, luego el del segundo.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "zpadinton",
-      "modo": "buscar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -146,16 +138,6 @@ El orden de salida sigue el orden del primer string, luego el del segundo.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["zpadinton","paqefwtdjetyiytjneytjoeyjnejeyj"], salida: "zpadintoqefwjy\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["ddf6vewg64f","gtwthgdwthdwfteewhrtag6h4ffdhsd"], salida: "df6vewg4thras\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["rien","cette phrase ne cache rien"], salida: "rienct phas\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["rien"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["a","b"], salida: "ab\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["  lorem,ipsum  ","oooo"], salida: " lorem,ipsu\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["this        ...       is sparta, then again, maybe    not","lol"], salida: "this .par,engmybol\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -398,12 +380,6 @@ if (!visto[(unsigned char)c]) {
     },
   ],
 
-  bajoCelCapot: `visto[256] indexado por (unsigned char) es el patrón estándar para "¿he visto este byte antes?".
-La diferencia con inter: union incluye todos los chars de ambos strings; inter solo los que están en ambos.
-El orden importa: primero s1 completo, luego s2 completo — los chars de s1 siempre van primero.
-Para strings vacíos: el while de recorrido no entra, simplemente se salta.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón visto[256]+(unsigned char) es universal para deduplicación de bytes. Aparece en union, inter, y cualquier problema de "chars únicos".',
   relacionados: ['inter', 'ft_strpbrk', 'ft_strcspn'],
 }

@@ -86,15 +86,6 @@ Si no hay argumentos, imprime "0".`,
     ],
   },
 
-  animacion: {
-    "tipo": "counter",
-    "config": {
-      "desde": 0,
-      "hasta": 5,
-      "condiciones": []
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -129,15 +120,6 @@ Si no hay argumentos, imprime "0".`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["fgex.;"], salida: "1\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["abc","2altrb53c.sse"], salida: "2\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["abc","btarc"], salida: "2\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["fgex.;","1","2 ","3","4","5","6"," 7","8","9","10"], salida: "11\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["mais non!","mais non!"], salida: "2\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -292,12 +274,6 @@ void put_nbr(int n) {
     },
   ],
 
-  bajoCelCapot: `argc (argument count) siempre incluye argv[0] (el nombre del programa).
-argc=1 significa que no se pasaron argumentos: solo el nombre del programa.
-"./paramsum a b c" → argc=4, argv={["./paramsum", "a", "b", "c"]}.
-El cast (void)argv evita el warning del compilador "unused parameter".`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La confusión argc vs argc-1 es la única trampa. Una vez clara, el ejercicio es el más simple del nivel 3.',
   relacionados: ['tab_mult', 'add_prime_sum'],
 }

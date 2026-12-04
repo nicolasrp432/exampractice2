@@ -88,14 +88,6 @@ Si no hay argumentos o la string está vacía, imprime solo un newline.`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "hola mundo foo",
-      "modo": "revertir"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -140,13 +132,6 @@ Si no hay argumentos o la string está vacía, imprime solo un newline.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["order in us put"], salida: "put us in order\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["done! well it, did You"], salida: "You did it, well done!\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["You hate people! But I love gatherings. Isn't it ironic?"], salida: "ironic? it Isn't gatherings. love I But people! hate You\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["abcdefghijklm"], salida: "abcdefghijklm\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -303,11 +288,6 @@ while (i >= 0) write(1, &av[1][i--], 1);`,
     },
   ],
 
-  bajoCelCapot: `rev_wstr suele resolverse con un scan hacia atrás.
-La trampa no es técnica, sino de interpretación: palabras al revés, letras intactas.
-Es el espejo de first_word/last_word y un buen ejercicio de índices.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Es un problema de delimitación de palabras y control de índices; entender los bordes evita duplicar espacios o invertir caracteres.',
   relacionados: ['rostring', 'first_word', 'last_word'],
 }

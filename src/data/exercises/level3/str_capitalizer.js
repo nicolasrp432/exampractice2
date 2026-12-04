@@ -96,14 +96,6 @@ El primer carácter de una nueva palabra va en mayúscula; los demás en minúsc
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hello world",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -143,14 +135,6 @@ El primer carácter de una nueva palabra va en mayúscula; los demás en minúsc
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["a FiRSt LiTTlE TESt"], salida: "A First Little Test\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["SecONd teST A LITtle BiT   Moar comPLEX","   But... This iS not THAT COMPLEX","     Okay, this is the last 1239809147801 but not    the least    t"], salida: "Second Test A Little Bit   Moar Complex\n   But... This Is Not That Complex\n     Okay, This Is The Last 1239809147801 But Not    The Least    T\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Okay i thing you got it!!! "], salida: "Okay I Thing You Got It!!! \n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["10"], salida: "10\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -359,12 +343,6 @@ write(1, &c, 1);  // siempre escribir c`,
     },
   ],
 
-  bajoCelCapot: `La capitalización de palabras requiere saber si estamos al inicio de una palabra.
-Un flag booleano "capitalize" que se activa tras cada espacio lo resuelve.
-El truco c-=32 y c+=32 es el bit 5 de ASCII: 'a'=97='A'+32, 'A'=65.
-Alternativamente: if(c>='a'&&c<='z') c-=32; if(c>='A'&&c<='Z') c+=32.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El flag capitalize es el patrón reutilizable. Memorizar: cap=1 al inicio; espacio→cap=1; primer no-espacio→upper+cap=0; resto→lower.',
   relacionados: ['rstr_capitalizer', 'epur_str', 'hidenp'],
 }

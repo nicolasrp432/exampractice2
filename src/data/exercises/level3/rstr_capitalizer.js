@@ -95,14 +95,6 @@ Es el inverso de str_capitalizer.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hello world",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -142,14 +134,6 @@ Es el inverso de str_capitalizer.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["a FiRSt LiTTlE TESt"], salida: "A firsT littlE tesT\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["SecONd teST A LITtle BiT   Moar comPLEX","   But... This iS not THAT COMPLEX","     Okay, this is the last 1239809147801 but not    the least    t"], salida: "seconD tesT A littlE biT   moaR compleX\n   but... thiS iS noT thaT compleX\n     okay, thiS iS thE lasT 1239809147801 buT noT    thE leasT    T\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Okay i thing you got it!!! "], salida: "okaY I thinG yoU goT it!!! \n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["10"], salida: "10\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -365,14 +349,6 @@ if (c != ' ') {
     },
   ],
 
-  bajoCelCapot: `rstr_capitalizer = "reverse str_capitalizer".
-La diferencia con str_capitalizer es conceptual: en vez de flag post-space,
-usamos lookahead para detectar el final de cada palabra.
-Útil para entender patrones de look-ahead en strings.
-El case 'a b c' → 'A B C' es interesante: cada palabra tiene 1 sola letra,
-que simultáneamente es primera Y última → resultado igual en ambas versiones.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón de lookahead: si(argv[i][j+1]==" "||!argv[i][j+1]) es la clave. Es el opuesto exacto de str_capitalizer. Memorizarlos juntos como un par.',
   relacionados: ['str_capitalizer', 'epur_str', 'hidenp'],
 }

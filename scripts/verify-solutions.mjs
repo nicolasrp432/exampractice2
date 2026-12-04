@@ -13,7 +13,7 @@
 //   node scripts/verify-solutions.mjs --only ft_strlen,repeat_alpha
 //
 import { execFile, execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, readFileSync} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,6 +30,15 @@ const MODE = argv.includes('--raw-join') ? 'raw-join'
   : 'array'
 const onlyArg = argv.find((a) => a.startsWith('--only'))
 const ONLY = onlyArg ? (onlyArg.split('=')[1] || argv[argv.indexOf(onlyArg) + 1] || '').split(',').filter(Boolean) : null
+
+const RANK02 = argv.includes('--rank02')
+
+// Los casos derivados del tester.sh oficial. Viven fuera de `src/` a propósito:
+// son 422 casos que solo sirven para verificar aquí, y dentro de `src/` se iban
+// al navegador del alumno sin que nada los leyera (146 KB).
+const testsRank02 = RANK02
+  ? JSON.parse(readFileSync(join(ROOT, 'scripts/data/testsRank02.json'), 'utf8'))
+  : {}
 
 const { buildFullCode } = await import(join(ROOT, 'src/utils/testHarnesses.js'))
 const { toShellArgString } = await import(join(ROOT, 'src/utils/shellArgs.js'))
@@ -71,7 +80,15 @@ for (const ex of selected) {
   }
 
   let exercisePassed = true
-  for (const test of ex.tests || []) {
+  // Para `funcion`, la salida esperada del tester.sh incluye el formato del
+  // main DEL TESTER (`ft_strlen("...") = 91`), no el de nuestro harness (`91`).
+  // Compararlos solo mide que los dos mains son distintos, que ya lo sabemos.
+  // Los de tipo `programa` sí son comparables: ahí el programa ES la salida.
+  const casos = RANK02
+    ? (ex.tipoEntrega === 'programa' ? testsRank02[ex.id] || [] : [])
+    : (ex.tests || [])
+  if (RANK02 && !casos.length) { exSkip++; continue }
+  for (const test of casos) {
     const args = (test.entrada || []).map(String)
     let stdout = ''
     try {
@@ -102,6 +119,7 @@ rmSync(dir, { recursive: true, force: true })
 
 // ── Informe ──────────────────────────────────────────────────────────────────
 const label = { 'array': 'argv como ARRAY (servidor local)', 'via-shell': 'argv por SHELL entrecomillado (Judge0, ya arreglado)', 'raw-join': 'argv UNIDO POR ESPACIOS (el bug original)' }[MODE]
+  + (RANK02 ? '  ·  casos del tester.sh oficial' : '')
 console.log(`\nModo: ${label}\n`)
 console.log(`Ejercicios  ✓ ${exOk}   ✗ ${exFail}   (sin solución: ${exSkip})`)
 console.log(`Tests       ✓ ${tOk}   ✗ ${tFail}   de ${tOk + tFail}`)

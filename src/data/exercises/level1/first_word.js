@@ -147,14 +147,6 @@ Si no hay exactamente 1 argumento o no hay ninguna letra, solo pone un salto de 
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "  hola   mundo foo ",
-      "modo": "primero"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -218,26 +210,6 @@ Si no hay exactamente 1 argumento o no hay ninguna letra, solo pone un salto de 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "L'eSPrit\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "S'enTOuRer\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "3:21\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "AkjhZ\n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "FOR\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "this\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "lorem,ipsum\n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -473,11 +445,6 @@ if (argc != 2) {
     },
   ],
 
-  bajoCelCapot: `"Palabra" en C = secuencia de bytes imprimibles hasta un espacio, tab o \\0.
-No hay función mágica: hay que iterar manualmente.
-El doble bucle (salta / imprime) es el patrón estándar para parsear tokens.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón "salta separadores → procesa token" se reutiliza en last_word, ft_split, ft_atoi, wdmatch.',
   relacionados: ['last_word', 'ft_atoi', 'ft_split'],
 }

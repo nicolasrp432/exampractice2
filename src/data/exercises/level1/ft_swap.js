@@ -72,15 +72,6 @@ Sin el vaso vacío perdería uno de los valores para siempre.`,
     ],
   },
 
-  animacion: {
-    "tipo": "swap",
-    "config": {
-      "a": 42,
-      "b": 17,
-      "modo": "swap"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -134,10 +125,6 @@ Sin el vaso vacío perdería uno de los valores para siempre.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "Value of n1 is: 9 and the value of n2 is: 6.\nNow the value of n1 is: 6 and the value of n2 is: 9.\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -352,12 +339,6 @@ void ft_swap(int *a, int *b) {
     },
   ],
 
-  bajoCelCapot: `Memoria: a y b son punteros (direcciones de memoria de 8 bytes en 64 bits).
-*a y *b acceden al entero (4 bytes) que vive en esas direcciones.
-tmp vive en el stack frame de ft_swap.
-Tras el return, tmp desaparece — el swap queda en memoria del caller.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de swap más fundamental. Aparece en sort, en ft_sort_int_tab, y en cualquier algoritmo de ordenación.',
   relacionados: ['ft_strcpy', 'ft_range'],
 }

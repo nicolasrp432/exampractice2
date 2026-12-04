@@ -96,14 +96,6 @@ Si no los encontró todos, imprime solo un salto de línea.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "faya",
-      "modo": "buscar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -153,16 +145,6 @@ Si no los encontró todos, imprime solo un salto de línea.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["zpadinton","paqefwtdjetyiytjneytjoeyjnejeyj"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["ddf6vewg64f","gtwthgdwthdwfteewhrtag6h4ffdhsd"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["rien","cette phrase ne cache rien"], salida: "rien\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["rien"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["  lorem,ipsum  ","oooo"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["this        ...       is sparta, then again, maybe    not","lol"], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -183,17 +165,14 @@ int\tmain(int argc, char **argv)
 \t\twhile (argv[1][i] && argv[2][j])
 \t\t{
 \t\t\tif (argv[1][i] == argv[2][j])
-\t\t\t\tj++;
-\t\t\ti++;
-\t\t}
-\t\tif (!argv[2][j])
-\t\t{
-\t\t\ti = 0;
-\t\t\twhile (argv[2][i])
-\t\t\t{
-\t\t\t\twrite(1, &argv[2][i], 1);
 \t\t\t\ti++;
-\t\t\t}
+\t\t\tj++;
+\t\t}
+\t\tif (!argv[1][i])
+\t\t{
+\t\t\tj = 0;
+\t\t\twhile (argv[1][j])
+\t\t\t\twrite(1, &argv[1][j++], 1);
 \t\t}
 \t}
 \twrite(1, "\\n", 1);
@@ -209,24 +188,24 @@ int\tmain(int argc, char **argv)
 
 int\tmain(int argc, char **argv)
 {
-\tchar\t*s1;
-\tchar\t*s2;
+\tint\ti;
+\tint\tj;
 
 \tif (argc == 3)
 \t{
-\t\ts1 = argv[1];
-\t\ts2 = argv[2];
-\t\twhile (*s1 && *s2)
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
 \t\t{
-\t\t\tif (*s1 == *s2)
-\t\t\t\ts2++;
-\t\t\ts1++;
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
 \t\t}
-\t\tif (!*s2)
+\t\tif (!argv[1][i])
 \t\t{
-\t\t\ts2 = argv[2];
-\t\t\twhile (*s2)
-\t\t\t\twrite(1, s2++, 1);
+\t\t\tj = 0;
+\t\t\twhile (argv[1][j])
+\t\t\t\twrite(1, &argv[1][j++], 1);
 \t\t}
 \t}
 \twrite(1, "\\n", 1);
@@ -242,53 +221,78 @@ int\tmain(int argc, char **argv)
       origen: 'rank02',
       codigo: `#include <unistd.h>
 
-void ft_putstr(char const *str)
+int\tmain(int argc, char **argv)
 {
-	int i = 0;
+\tint\ti;
+\tint\tj;
 
-	while (str[i])
-		write(1, &str[i++], 1);
-}
-
-int	main(int argc, char const *argv[])
-{
-	int i = 0;
-	int j = 0;
-
-	if (argc == 3)
-	{
-		while (argv[2][j])
-			if (argv[2][j++] == argv[1][i])
-				i += 1;
-		if (!argv[1][i])
-			ft_putstr(argv[1]);
-	}
-	write(1, "\\n", 1);
-	return (0);
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tif (!argv[1][i])
+\t\t{
+\t\t\tj = 0;
+\t\t\twhile (argv[1][j])
+\t\t\t\twrite(1, &argv[1][j++], 1);
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
 }`,
     },
   ],
 
   tests: [
-    { id: 'test_bar', descripcion: '"foobar","bar" → "bar" (subsecuencia válida)', entrada: ['foobar', 'bar'], salida: 'bar\n', tipo: 'normal' },
-    { id: 'test_rab', descripcion: '"foobar","rab" → "" (r antes de a pero no b a continuación)', entrada: ['foobar', 'rab'], salida: '\n', tipo: 'normal' },
-    { id: 'test_heo', descripcion: '"hello","heo" → "heo" (h,e,o en orden en "hello")', entrada: ['hello', 'heo'], salida: 'heo\n', tipo: 'normal' },
-    { id: 'test_oxe', descripcion: '"hello","oxe" → "" (no subsecuencia)', entrada: ['hello', 'oxe'], salida: '\n', tipo: 'normal' },
+    { id: 'test_subject_1', descripcion: 'Ejemplo literal del enunciado', entrada: ['faya', 'fgvvfdxcacpolhyghbreda'], salida: 'faya\n', tipo: 'normal' },
+    { id: 'test_subject_2', descripcion: 'Ejemplo literal del enunciado: no se puede', entrada: ['faya', 'fgvvfdxcacpolhyghbred'], salida: '\n', tipo: 'normal' },
+    { id: 'test_subject_3', descripcion: 'Ejemplo literal del enunciado, con espacios', entrada: ['quarante deux', 'qfqfsudf arzgsayns tsregfdgs sjytdekuoixq '], salida: 'quarante deux\n', tipo: 'normal' },
+    { id: 'test_bar', descripcion: '"bar" se puede escribir con letras de "foobar"', entrada: ['bar', 'foobar'], salida: 'bar\n', tipo: 'normal' },
+    { id: 'test_rab', descripcion: '"rab" no: en "foobar" la r va después de la a', entrada: ['rab', 'foobar'], salida: '\n', tipo: 'normal' },
+    { id: 'test_heo', descripcion: '"heo": h, e y o están en ese orden dentro de "hello"', entrada: ['heo', 'hello'], salida: 'heo\n', tipo: 'normal' },
+    { id: 'test_oxe', descripcion: '"oxe" no: la x no está en "hello"', entrada: ['oxe', 'hello'], salida: '\n', tipo: 'normal' },
     { id: 'test_igual', descripcion: '"hello","hello" → "hello" (idéntico)', entrada: ['hello', 'hello'], salida: 'hello\n', tipo: 'edge' },
-    { id: 'test_s2_mas_largo', descripcion: '"ab","abc" → "" (s2 más largo que s1)', entrada: ['ab', 'abc'], salida: '\n', tipo: 'edge' },
+    { id: 'test_s1_mas_largo', descripcion: 'Si s1 es más largo que s2 nunca cabe', entrada: ['abc', 'ab'], salida: '\n', tipo: 'edge' },
+    { id: 'test_s1_vacio', descripcion: 'La cadena vacía se escribe con cualquier cosa', entrada: ['', 'abc'], salida: '\n', tipo: 'edge' },
   ],
 
   gdbSteps: [
     {
       paso: 1,
       titulo: 's1="foobar", s2="bar" — bucle principal',
-      codigo: `i=0,j=0: s1[0]='f' != s2[0]='b' → i=1
-i=1,j=0: s1[1]='o' != 'b' → i=2
-i=2,j=0: s1[2]='o' != 'b' → i=3
-i=3,j=0: s1[3]='b' == 'b' → j=1, i=4
-i=4,j=1: s1[4]='a' == 'a' → j=2, i=5
-i=5,j=2: s1[5]='r' == 'r' → j=3, i=6
-s1[6]='\\0' → while FALSE`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tj;
+
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tif (!argv[1][i])
+\t\t{
+\t\t\tj = 0;
+\t\t\twhile (argv[1][j])
+\t\t\t\twrite(1, &argv[1][j++], 1);
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'j final', valor: '3', cambio: true, nota: '← avanzó 3 veces' },
         { nombre: 'argv[2][3]', valor: "'\\0'", cambio: false, nota: '← todos encontrados' },
@@ -297,10 +301,33 @@ s1[6]='\\0' → while FALSE`,
     {
       paso: 2,
       titulo: '!argv[2][j]: j=3, s2[3]=\\0 → TRUE → imprimir s2',
-      codigo: `argv[2][3] = '\\0'
-!('\\0') = !(0) = TRUE
-→ imprimir s2="bar":
-  write('b'), write('a'), write('r')`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tj;
+
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tif (!argv[1][i])
+\t\t{
+\t\t\tj = 0;
+\t\t\twhile (argv[1][j])
+\t\t\t\twrite(1, &argv[1][j++], 1);
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'condición', valor: '!s2[j] = TRUE', cambio: true, nota: '' },
         { nombre: 'salida', valor: '"bar"', cambio: true, nota: '✓' },
@@ -309,10 +336,33 @@ s1[6]='\\0' → while FALSE`,
     {
       paso: 3,
       titulo: 'Caso "foobar","rab" — r encontrado en pos 5 pero no hay a después',
-      codigo: `i=0..4: f,o,o,b,a → 'r' no encontrado aún (j=0)
-i=5: s1[5]='r' == s2[0]='r' → j=1, i=6
-s1[6]='\\0' → while FALSE
-s2[1]='a' ≠ '\\0' → !s2[j] = FALSE → no imprime`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tj;
+
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tif (!argv[1][i])
+\t\t{
+\t\t\tj = 0;
+\t\t\twhile (argv[1][j])
+\t\t\t\twrite(1, &argv[1][j++], 1);
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'j final', valor: '1', cambio: true, nota: '← solo r encontrado' },
         { nombre: 'condición', valor: '!s2[1]="a" = FALSE', cambio: true, nota: '← no subsecuencia' },
@@ -372,13 +422,6 @@ if (!s2[j]) {
     },
   ],
 
-  bajoCelCapot: `Una subsecuencia mantiene el ORDEN pero no la contigüidad.
-"abc" es subsecuencia de "axbxc" (a→b→c en orden, con x de por medio).
-"cba" NO es subsecuencia de "abc" (el orden está invertido).
-Este algoritmo es O(n+m) — óptimo para verificación de subsecuencias.
-Se usa en algoritmos de alineamiento de secuencias de ADN y LCS (Longest Common Subsequence).`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón "dos índices: i siempre avanza, j solo en match" es el algoritmo clásico de verificación de subsecuencia. Hay que conocerlo de memoria.',
   relacionados: ['inter', 'union', 'ft_strpbrk'],
 }

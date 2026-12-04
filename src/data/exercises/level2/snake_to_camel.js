@@ -81,14 +81,6 @@ Ejemplo: hello_world → helloWorld`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "go_pro_now",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -138,12 +130,6 @@ Ejemplo: hello_world → helloWorld`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["here_is_a_snake_case_string"], salida: "hereIsASnakeCaseString\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["hello_world"], salida: "helloWorld\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["test_with","multiple_arguments","aAa"], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -297,11 +283,6 @@ if (c == '_') i++;`,
     },
   ],
 
-  bajoCelCapot: `snake_to_camel no crea palabras nuevas: reescribe el mismo stream de caracteres.
-La única regla especial es que "_" desaparece y la siguiente letra sube a mayúscula.
-En el examen es frecuente resolverlo con un solo recorrido y write() byte a byte.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Es un ejercicio de transformación de strings muy mecánico: detectar "_" y capitalizar el siguiente carácter.',
   relacionados: ['camel_to_snake', 'ulstr', 'str_capitalizer'],
 }

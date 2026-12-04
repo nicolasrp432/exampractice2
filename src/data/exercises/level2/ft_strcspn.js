@@ -74,14 +74,6 @@ Si llega al final sin encontrar ningún prohibido, devuelve la longitud del stri
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hello",
-      "modo": "buscar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -131,13 +123,6 @@ Si llega al final sin encontrar ningún prohibido, devuelve la longitud del stri
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["hello World","hello world"], salida: "ft_strcspn(\"hello World\", \"hello world\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["test","es"], salida: "ft_strcspn(\"test\", \"es\") = 1\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["test","f"], salida: "ft_strcspn(\"test\", \"f\") = 4\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: [], salida: "", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -317,13 +302,6 @@ while (s1[i] && !ft_isin(s1[i], s2)) i++;
     },
   ],
 
-  bajoCelCapot: `strcspn = "string complement span" (span de complemento).
-Devuelve cuántos chars de s1 NO están en s2.
-strspn (la función hermana) devuelve cuántos chars de s1 SÍ están en s2.
-strcspn("hello","lo")=2, strspn("hello","hel")=4.
-Se usa como building block de strtok y parsers.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón "avanzar mientras char NO esté en un conjunto" es la base de strtok, ft_split y parsers de tokens.',
   relacionados: ['ft_strpbrk', 'ft_split', 'inter'],
 }

@@ -75,14 +75,6 @@ Devuelve el mismo puntero al string ya invertido.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hola",
-      "modo": "revertir"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -132,19 +124,6 @@ Devuelve el mismo puntero al string ya invertido.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["zaz"], salida: "zaz", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["dub0 a POIL"], salida: "LIOP a 0bud", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "tof ef aK ne'm EK id aK ik nUom  tuOt  aB 12:3", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["AkjhZ zLKIJz , 23y "], salida: " y32 , zJIKLz ZhjkA", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["FOR PONY"], salida: "YNOP ROF", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "ton    ebyam ,niaga neht ,atraps si       ...        siht", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["   "], salida: "   ", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["  lorem,ipsum  "], salida: "  muspi,merol  ", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: [""], salida: "", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: [], salida: "", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -326,12 +305,6 @@ j = len - 1;  // str[len-1] = último char real`,
     },
   ],
 
-  bajoCelCapot: `ft_strrev modifica el string directamente (in-place), sin malloc.
-El puntero str no cambia — devuelve la misma dirección.
-El intercambio a la mitad: para len=5, solo 2 intercambios (i=0,1); el char central (i=2) no se mueve.
-Para len=4: 2 intercambios (i=0,1); se cruzan en el medio.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón de inversión in-place con dos índices es la base de reverse_bits, ft_strrev, y cualquier algoritmo de inversión de array.',
   relacionados: ['reverse_bits', 'ft_strlen', 'ft_strcpy'],
 }

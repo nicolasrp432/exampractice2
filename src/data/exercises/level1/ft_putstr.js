@@ -72,14 +72,6 @@ No añade nada más — ni salto de línea, ni espacio.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "42",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -133,26 +125,6 @@ No añade nada más — ni salto de línea, ni espacio.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification."], salida: "L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.ft_putstr(\"L'eSPrit nE peUt plUs pRogResSer s'Il staGne et sI peRsIsTent VAnIte et auto-justification.\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  "], salida: "S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  ft_putstr(\"S'enTOuRer dE sECreT eSt uN sIGnE De mAnQuE De coNNaiSSanCe.  \")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot"], salida: "3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fotft_putstr(\"3:21 Ba  tOut  moUn ki Ka di KE m'en Ka fe fot\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "Papache est un sabreft_putstr(\"Papache est un sabre\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "zazft_putstr(\"zaz\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "zazft_putstr(\"zaz\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "jacobft_putstr(\"jacob\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "ZoZ eT Dovid oiME le METol.ft_putstr(\"ZoZ eT Dovid oiME le METol.\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "wNcOre Un ExEmPle Pas Facilw a Ecrirw ft_putstr(\"wNcOre Un ExEmPle Pas Facilw a Ecrirw \")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "AkjhZ zLKIJz , 23y ft_putstr(\"AkjhZ zLKIJz , 23y \")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "FOR PONYft_putstr(\"FOR PONY\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "this        ...       is sparta, then again, maybe    notft_putstr(\"this        ...       is sparta, then again, maybe    not\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   ft_putstr(\"   \")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "aft_putstr(\"a\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  lorem,ipsum  ft_putstr(\"  lorem,ipsum  \")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "ft_putstr(\"\")\n\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "ft_putstr(\"\")\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -387,13 +359,6 @@ void ft_putstr(char *str) {
     },
   ],
 
-  bajoCelCapot: `write(1, &str[i], 1):
-  - 1 = file descriptor: stdout
-  - &str[i] = dirección del byte a escribir
-  - 1 = número de bytes a escribir
-La llamada al sistema escribe directamente sin buffering (a diferencia de printf).`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Base de todas las funciones de output. ft_putstr + ft_putchar + ft_putnbr forman el kit básico de 42.',
   relacionados: ['ft_strlen', 'ft_strcpy'],
 }

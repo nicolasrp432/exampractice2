@@ -99,14 +99,6 @@ Los símbolos y números no cambian.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "hello",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -159,26 +151,6 @@ Los símbolos y números no cambian.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["abc"], salida: "nop\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["My horse is Amazing."], salida: "Zl ubefr vf Nznmvat.\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["AkjhZ zLKIJz , 23y "], salida: "NxwuM mYXVWm , 23l \n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["Papache est un sabre","a","o"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "NxwuM mYXVWm , 23l \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "SBE CBAL\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "guvf        ...       vf fcnegn, gura ntnva, znlor    abg\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  yberz,vcfhz  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -434,12 +406,6 @@ else if (c >= 'N' && c <= 'Z') c -= 13;`,
     },
   ],
 
-  bajoCelCapot: `ROT13 es un caso especial de cifrado César donde el desplazamiento es 13.
-26 letras ÷ 2 = 13: por eso ROT13 es simétrico (su propio inverso).
-El operador % 26 modela el abecedario como un anillo (círculo de 26 elementos).
-N→A: (N-A+13)%26 = (13+13)%26 = 26%26 = 0 → A+0 = A ✓`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula modular del ROT13 es el paradigma de todos los cifrados de sustitución. También aparece en alpha_mirror (26-pos-1).',
   relacionados: ['rotone', 'alpha_mirror'],
 }

@@ -92,14 +92,6 @@ Ejemplo: helloWorld → hello_world`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "goProNow",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -149,14 +141,6 @@ Ejemplo: helloWorld → hello_world`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["hereIsACamelCaseString"], salida: "here_is_a_camel_case_string\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["helloWorld"], salida: "hello_world\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["testWith","multipleArguments","aAaAaAaAaAaAa"], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -334,12 +318,6 @@ c = c + 32; // 'A'(65)+32=97='a' ✓`,
     },
   ],
 
-  bajoCelCapot: `lowerCamelCase → snake_case es una conversión de nombrado.
-Diferencia ASCII entre mayúsculas y minúsculas: siempre 32.
-El underscore ASCII = 95, entre 'Z'(90) y 'a'(97).
-Alternativa: usar tolower() si está permitida.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de transformación carácter a carácter con escritura condicional de prefijo. Aparece en str_capitalizer.',
   relacionados: ['ulstr', 'str_capitalizer'],
 }

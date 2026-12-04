@@ -80,15 +80,6 @@ Además, el 0 no es potencia de 2.`,
     ],
   },
 
-  animacion: {
-    "tipo": "recursion",
-    "config": {
-      "fn": "is_power_of_2",
-      "a": 16,
-      "b": 0
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -137,14 +128,6 @@ Además, el 0 no es potencia de 2.`,
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["1024"], salida: "is_power_of_2(\"1024\") = 1\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["1023"], salida: "is_power_of_2(\"1023\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["0"], salida: "is_power_of_2(\"0\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["1"], salida: "is_power_of_2(\"1\") = 1\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["-3"], salida: "is_power_of_2(\"-3\") = 0\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'bitwise',
@@ -284,12 +267,6 @@ return (n > 0 && (n & (n - 1)) == 0);  // == 0 da 0 o 1`,
     },
   ],
 
-  bajoCelCapot: `Las potencias de 2 en binario: 1=0001, 2=0010, 4=0100, 8=1000.
-Solo tienen UN bit en 1. n-1 pone todos los bits por debajo de ese 1 a 1 y lo apaga.
-AND bit a bit: n & (n-1) = 0 solo cuando n tiene exactamente un bit encendido.
-Este truco es la base de muchos algoritmos de optimización de bits.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La solución de una línea (n > 0 && (n & (n-1)) == 0) es contra-intuitiva. Sin haberla visto antes es casi imposible derivarla bajo presión.',
   relacionados: ['reverse_bits', 'swap_bits', 'print_bits'],
 }
