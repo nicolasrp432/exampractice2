@@ -11,6 +11,7 @@ import { runTests } from '@/utils/simulators/index'
 import { buildExamPlan, getExamNavigationItems, summarizeExamResults } from '@/utils/exam'
 import { useProgressStore } from '@/store/progressStore'
 import { useSettingsStore } from '@/store/settingsStore'
+import { getPlaceholder } from '@/utils/placeholder'
 
 const DURATIONS = [
   { value: 30, label: '30 min' },
@@ -22,10 +23,6 @@ const DEFAULT_CONFIG = {
   levels: [1, 2, 3, 4],
   durationMinutes: 30,
   showHints: false,
-}
-
-function getPlaceholder() {
-  return `#include <unistd.h>\n\nint main(int ac, char **av)\n{\n\t(void)ac;\n\t(void)av;\n\treturn (0);\n}\n`
 }
 
 function formatTime(seconds) {
@@ -276,7 +273,7 @@ export default function ExamSimulator() {
       plan,
       index: 0,
       currentExercise: initialExercise,
-      code: getPlaceholder(),
+      code: getPlaceholder(initialExercise),
       setCode: (value) => setSession((current) => current ? { ...current, code: value ?? '' } : current),
       currentRun: [],
       results: [],
@@ -297,7 +294,7 @@ export default function ExamSimulator() {
         ...current,
         index: nextIndex,
         currentExercise: nextExercise,
-        code: getPlaceholder(),
+        code: getPlaceholder(nextExercise),
         currentRun: [],
         results: nextResults,
       }

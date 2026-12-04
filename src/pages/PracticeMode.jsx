@@ -33,16 +33,7 @@ import TranslationUnit from '@/components/practice/TranslationUnit'
 import EditorToolbar from '@/components/editor/EditorToolbar'
 import InteractiveTerminal from '@/components/terminal/InteractiveTerminal'
 import { registerCustomMonacoThemes } from '@/components/editor/editorThemes'
-
-// ─── Default placeholder code ────────────────────────────────────────────────
-function getPlaceholder(exercise) {
-  if (!exercise) return '// Tu código aquí\n'
-  const fns = exercise.funcionesPermitidas?.join(', ') || 'write'
-  if (exercise.tipoEntrega === 'programa') {
-    return `#include <unistd.h>\n\n/*\n** ${exercise.nombre}\n** Funciones permitidas: ${fns}\n*/\n\nint main(int ac, char **av)\n{\n\t// Tu código aquí\n\t(void)ac;\n\t(void)av;\n\treturn (0);\n}\n`
-  }
-  return `#include <unistd.h>\n\n/*\n** ${exercise.nombre}\n** Funciones permitidas: ${fns}\n*/\n\n// Escribe tu función aquí\n// (El main de test se añade automáticamente al compilar)\n\n`
-}
+import { getPlaceholder } from '@/utils/placeholder'
 
 function countLines(text) {
   if (!text) return 0
