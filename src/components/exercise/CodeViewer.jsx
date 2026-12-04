@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Editor from '@monaco-editor/react'
+import '@/lib/monacoSetup'
 import { Copy, Check } from 'lucide-react'
 
 export default function CodeViewer({ codigo = '', titulo = 'Código', lenguaje = 'c', maxHeight = 500 }) {

@@ -1,21 +1,33 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from '@/components/layout/Layout'
 import Home from '@/pages/Home'
-import ExerciseList from '@/pages/ExerciseList'
-import ExerciseDetail from '@/pages/ExerciseDetail'
-import PracticeMode from '@/pages/PracticeMode'
-import ExamSimulator from '@/pages/ExamSimulator'
-import Tools from '@/pages/Tools'
-import Fundamentos from '@/pages/Fundamentos'
-import ProgressPage from '@/pages/ProgressPage'
-import MemoryPalace from '@/pages/MemoryPalace'
-import FlashcardsPage from '@/pages/FlashcardsPage'
-import LessonPage from '@/pages/LessonPage'
+
+// Cada página en su propio trozo: abrir la portada ya no descarga el editor,
+// el simulador de examen ni el palacio de memoria.
+const ExerciseList = lazy(() => import('@/pages/ExerciseList'))
+const ExerciseDetail = lazy(() => import('@/pages/ExerciseDetail'))
+const PracticeMode = lazy(() => import('@/pages/PracticeMode'))
+const ExamSimulator = lazy(() => import('@/pages/ExamSimulator'))
+const Tools = lazy(() => import('@/pages/Tools'))
+const Fundamentos = lazy(() => import('@/pages/Fundamentos'))
+const ProgressPage = lazy(() => import('@/pages/ProgressPage'))
+const MemoryPalace = lazy(() => import('@/pages/MemoryPalace'))
+const FlashcardsPage = lazy(() => import('@/pages/FlashcardsPage'))
+const LessonPage = lazy(() => import('@/pages/LessonPage'))
+
 import { auth, isConfigured } from '@/utils/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import { useProgressStore } from '@/store/progressStore'
 import { useFlashcardStore } from '@/store/flashcardStore'
+
+function Cargando() {
+  return (
+    <div className="flex h-[60vh] items-center justify-center">
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-accent" />
+    </div>
+  )
+}
 
 export default function App() {
   const setUser = useProgressStore(s => s.setUser)
@@ -39,6 +51,7 @@ export default function App() {
     return () => unsubscribe()
   }, [setUser, syncWithCloud])
   return (
+    <Suspense fallback={<Cargando />}>
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
@@ -59,5 +72,6 @@ export default function App() {
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   )
 }

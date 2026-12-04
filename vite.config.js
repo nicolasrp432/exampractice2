@@ -71,4 +71,27 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // Antes todo salía en un solo archivo de ~3,4 MB: la primera visita tenía
+    // que descargar Monaco, three.js y Firebase antes de pintar nada, incluso
+    // para abrir la portada. Separados, el navegador los cachea por separado y
+    // un cambio en el código de la app no invalida los 2 MB de dependencias.
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // El helper de precarga de Vite lo comparten todos los trozos. Si se
+          // queda dentro del de Monaco, el entry tiene que importar ese trozo
+          // para usarlo y la portada se descarga 2,3 MB de editor sin querer.
+          if (id.includes('vite/preload-helper')) return 'vite-helper'
+          if (!id.includes('node_modules')) return
+          if (id.includes('monaco-editor')) return 'monaco'
+          if (id.includes('three')) return 'three'
+          if (id.includes('firebase') || id.includes('@firebase')) return 'firebase'
+          if (id.includes('framer-motion') || id.includes('motion-dom') || id.includes('motion-utils')) return 'motion'
+          if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/')) return 'react'
+        },
+      },
+    },
+  },
 })

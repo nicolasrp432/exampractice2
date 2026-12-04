@@ -23,7 +23,7 @@ import GdbStepper from '@/components/gdb/GdbStepper'
 import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import Exercise3DDojo from '@/components/three/Exercise3DDojo'
-import MainTestingLab from '@/components/practice/MainTestingLab'
+import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ const TABS = [
   { id: 'subject',   icon: ClipboardList, label: 'Subject'                },
   { id: 'logica',    icon: Brain,         label: 'Lógica & 3D'            },
   { id: 'flashcards',icon: Zap,           label: 'Flashcards C'           },
-  { id: 'mainlab',   icon: Code2,         label: 'Main de Pruebas'        },
+  { id: 'mainlab',   icon: Code2,         label: 'Lo que compila gcc'     },
   { id: 'historia',  icon: Sparkles,      label: 'Mnemotecnia & Palacio'  },
   { id: 'dojo',      icon: Swords,        label: 'Dojo'                   },
   { id: 'simulador', icon: Gamepad2,      label: 'Simulador'              },
@@ -474,7 +474,14 @@ export default function ExerciseDetail() {
     subject:    <TabSubject exercise={exercise} />,
     logica:     <TabLogicaVisual exercise={exercise} />,
     flashcards: <AnkiFlashcardStudio initialExerciseId={exercise.id} />,
-    mainlab:    <MainTestingLab exercise={exercise} />,
+    mainlab: (
+      <TranslationUnit
+        exercise={exercise}
+        code={exercise.versiones?.[0]?.codigo || ''}
+        args={exercise.tests?.[0]?.entrada || []}
+        defaultOpen
+      />
+    ),
     historia:   <TabHistoria exercise={exercise} />,
     dojo:      <DojoLadder exercise={exercise} />,
     simulador: <TabSimulador exercise={exercise} />,
