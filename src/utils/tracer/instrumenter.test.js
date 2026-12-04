@@ -79,3 +79,52 @@ test('does not break a function without locals', () => {
   assert.ok(instrumented.includes('__tr_begin'))
   assert.ok(instrumented.includes('return;'))
 })
+
+/* ── Tipos que el sondeador no reconoce ──────────────────────────────────── */
+
+test('un struct pasado por valor no se sondea como entero', () => {
+  // Regresión: los parámetros tenían su propio clasificador, distinto del de
+  // las locales, que caía a `int` ante un tipo desconocido. Así `t_point size`
+  // salía como `__tr_int("size", (size))` —cuya firma es `long long`— y el
+  // archivo instrumentado NO COMPILABA: «ver ejecución paso a paso» estaba
+  // muerto en todo ejercicio con structs por valor, `flood_fill` entre ellos.
+  const { instrumented } = instrument(`
+typedef struct s_point { int x; int y; } t_point;
+
+void fill(char **tab, t_point size, t_point cur, char to_fill)
+{
+\tint i;
+
+\ti = 0;
+\ttab[cur.y][cur.x] = to_fill;
+}
+`)
+  assert.doesNotMatch(instrumented, /__tr_int\("size"/, 'size es un struct, no un entero')
+  assert.doesNotMatch(instrumented, /__tr_int\("cur"/, 'cur es un struct, no un entero')
+  assert.match(instrumented, /__tr_ptr\("tab"/)
+  assert.match(instrumented, /__tr_char\("to_fill"/)
+  assert.match(instrumented, /__tr_int\("i"/)
+})
+
+test('un array en los parámetros sigue siendo cadena, no puntero genérico', () => {
+  // `parseParams` ya suma el `[]` dentro de `pointers`; sumarlo otra vez en
+  // `classifyVar` convertía `char s[]` en puntero y el dibujo perdía su carril.
+  const { instrumented } = instrument(`
+void	muestra(char s[])
+{
+\tint	i;
+
+\ti = 0;
+}
+`)
+  assert.match(instrumented, /__tr_str\("s"/)
+})
+
+test('un char no imprimible se escapa como JSON válido', () => {
+  // El runtime emitía `"\\x00 (0)"`, que no es JSON: `JSON.parse` lanzaba y el
+  // parser descartaba EN SILENCIO todo paso con un char no imprimible. En
+  // `print_bits` eso era la mayoría de los pasos.
+  const { instrumented } = instrument('int main(void)\n{\n\tchar\tc;\n\n\tc = 0;\n\treturn (0);\n}\n')
+  assert.match(instrumented, /\\\\u%04x/, 'debe escapar con \\u00XX')
+  assert.doesNotMatch(instrumented, /\\\\x%02x/, '\\xXX no es JSON válido')
+})

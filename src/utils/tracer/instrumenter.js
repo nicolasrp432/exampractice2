@@ -53,7 +53,10 @@ static void __attribute__((unused)) __tr_char(const char *name, int v) {
     if (c >= 0x20 && c < 0x7f && c != '"' && c != '\\\\') {
         fprintf(stderr, "\\"%c (%d)\\"", c, (int)c);
     } else {
-        fprintf(stderr, "\\"\\\\x%02x (%d)\\"", c, (int)c);
+        /* u00XX y no xXX: JSON no admite la escapada \\x, asi que JSON.parse
+           lanzaba y el parser descartaba EN SILENCIO todo paso con un char no
+           imprimible (un cero, un salto de linea, un byte de bits). */
+        fprintf(stderr, "\\"\\\\u%04x (%d)\\"", c, (int)c);
     }
 }
 static void __attribute__((unused)) __tr_ptr(const char *name, const void *v) {
@@ -374,15 +377,22 @@ export function instrument(source) {
 
   for (const fn of functions) {
     const paramText = prepared.slice(fn.paramsStart, fn.paramsEnd)
-    const params = parseParams(paramText).map((p) => {
-      const ptr = (p.pointers || 0)
-      const looksStr = ptr === 1 && p.baseType === 'char'
-      const kind = ptr === 0
-        ? ((p.baseType.includes('unsigned')) ? 'uint'
-            : (p.baseType === 'char' ? 'char' : 'int'))
-        : (looksStr ? 'str' : 'ptr')
-      return { name: p.name, kind, expr: p.name, declEnd: fn.bodyStart + 1 }
-    })
+    // Los parámetros se clasifican con `classifyVar`, igual que las locales.
+    // Tenían su propia versión que, ante un tipo que no reconocía, caía a
+    // `int`: un `t_point` pasado por valor se sondeaba con `__tr_int(long long)`
+    // y el archivo instrumentado NO COMPILABA, así que «ver ejecución paso a
+    // paso» estaba muerto en todo ejercicio con structs por valor. La de las
+    // locales ya devolvía `null` ante lo desconocido, que es lo correcto.
+    const params = parseParams(paramText)
+      .map((p) => {
+        // `parseParams` ya sumó el `[]` dentro de `pointers`; `classifyVar`
+        // lo volvería a sumar, y entonces un `char s[]` deja de ser cadena y
+        // pasa a puntero genérico: se queda sin su carril en el dibujo.
+        const kind = classifyVar({ ...p, arraySuffix: '' })
+        if (!kind) return null
+        return { name: p.name, kind, expr: p.name, declEnd: fn.bodyStart + 1 }
+      })
+      .filter(Boolean)
 
     const localDecls = findLocalDeclarations(prepared, regions, fn)
     const locals = localDecls
