@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Play, SkipForward, CornerDownRight, LogOut, FastForward, Trash2, Circle, Eye, Terminal, CircleDot } from 'lucide-react'
 import clsx from 'clsx'
 import { createSession, runCommand, lineOf, varsOf, HELP } from '@/utils/gdbEngine'
+import { progresoTour } from '@/utils/gdbTour'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Laboratorio de depuración.
@@ -211,6 +212,112 @@ function Consola({ log, onSubmit }) {
   )
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   La primera sesión, guiada.
+
+   La chuleta sola no enseña a depurar: es referencia, sirve cuando ya sabes
+   qué buscar, y hasta entonces es texto que leer. Lo que falta no es la lista
+   de comandos, es el ORDEN —para el programa, mira dónde estás, pregunta por
+   un valor— y eso un listado no lo dice.
+
+   Seis misiones, una por comando, en el orden en que se usan de verdad. Se
+   completan igual pulsando los botones que escribiendo: el objetivo no es
+   teclear, es saber qué pedirle al depurador y cuándo. Cuando están las seis,
+   el panel se retira y deja la chuleta, que para entonces ya se entiende.
+   ──────────────────────────────────────────────────────────────────────────── */
+function Misiones({ session, onCmd }) {
+  const { misiones, hechas, total, actual } = progresoTour(session)
+
+  // Terminado el recorrido, seis líneas tachadas no enseñan nada y ocupan
+  // media columna: se recoge en una, y quien quiera repasarlas la abre.
+  if (!actual) {
+    return (
+      <details className="group rounded-xl border border-line bg-surface px-3.5 py-2.5">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-ink-faint outline-none">
+          <span>
+            Aprende a depurar
+            <span className="ml-1 inline-block transition-transform group-open:rotate-90">&rsaquo;</span>
+          </span>
+          <span className="font-mono text-[10px] normal-case tracking-normal text-accent">
+            {hechas}/{total} &#10003;
+          </span>
+        </summary>
+        <ul className="mt-2 space-y-0.5">
+          {misiones.map((m) => (
+            <li key={m.id} className="flex items-baseline gap-1.5 text-[11px] text-ink-faint">
+              <span className="font-mono text-accent" aria-hidden="true">&#10003;</span>
+              <span>{m.titulo}</span>
+              <code className="ml-auto text-[10px]" style={{ fontVariantLigatures: 'none' }}>{m.comando}</code>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )
+  }
+
+  return (
+    <Panel
+      titulo="Aprende a depurar"
+      accion={
+        <span className="font-mono text-[10px] tabular-nums text-ink-faint">
+          {hechas}/{total}
+        </span>
+      }
+    >
+      <ol className="space-y-1">
+        {misiones.map((m) => {
+          const activa = m.id === actual?.id
+          return (
+            <li
+              key={m.id}
+              className={clsx(
+                'rounded-lg px-2 py-1.5 transition-colors duration-200',
+                activa && 'bg-accent-soft'
+              )}
+            >
+              <div className="flex items-baseline gap-1.5">
+                <span
+                  className={clsx(
+                    'shrink-0 font-mono text-[11px]',
+                    m.hecha ? 'text-accent' : 'text-ink-faint'
+                  )}
+                  aria-hidden="true"
+                >
+                  {m.hecha ? '\u2713' : '\u00b7'}
+                </span>
+                <span
+                  className={clsx(
+                    'text-[12px] leading-snug',
+                    m.hecha ? 'text-ink-faint line-through' : activa ? 'font-semibold text-accent-ink' : 'text-ink-soft'
+                  )}
+                >
+                  {m.titulo}
+                </span>
+              </div>
+              {activa && (
+                <div className="mt-1 pl-[18px]">
+                  <p className="text-[11px] leading-snug text-accent-ink">{m.porque}</p>
+                  {/* El comando se ejecuta al pulsarlo: probar cuesta menos que
+                      copiar, y lo que se quiere es que lo vea funcionar. */}
+                  <button
+                    type="button"
+                    onClick={() => onCmd(m.comando)}
+                    title={`Ejecutar: ${m.comando}`}
+                    className="mt-1 rounded-md border border-accent-line bg-surface px-1.5 py-0.5 font-mono text-[11px] text-accent-ink transition-colors hover:bg-accent hover:text-white"
+                    style={{ fontVariantLigatures: 'none' }}
+                  >
+                    {m.comando}
+                  </button>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </Panel>
+  )
+}
+
 export default function DebugLab({ code = '', steps = [], file = 'programa.c', vacio = null }) {
   const [session, setSession] = useState(() => createSession(steps, { file }))
 
@@ -360,11 +467,19 @@ export default function DebugLab({ code = '', steps = [], file = 'programa.c', v
             )}
           </Panel>
 
-          <Panel titulo="Chuleta">
-            <pre className="whitespace-pre-wrap font-mono text-[10.5px] leading-relaxed text-ink-faint" style={{ fontVariantLigatures: 'none' }}>
+          <Misiones session={session} onCmd={cmd} />
+
+          {/* La chuleta sigue estando, plegada: es referencia, y la referencia
+              se consulta cuando hace falta, no se lee de arriba abajo. */}
+          <details className="group rounded-xl border border-line bg-surface px-3.5 py-2.5">
+            <summary className="cursor-pointer list-none text-[11px] font-semibold uppercase tracking-wide text-ink-faint outline-none">
+              Todos los comandos
+              <span className="ml-1 inline-block transition-transform group-open:rotate-90">&rsaquo;</span>
+            </summary>
+            <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] leading-relaxed text-ink-faint" style={{ fontVariantLigatures: 'none' }}>
               {HELP.split('\n').slice(1).join('\n').trim()}
             </pre>
-          </Panel>
+          </details>
         </div>
       </div>
     </div>

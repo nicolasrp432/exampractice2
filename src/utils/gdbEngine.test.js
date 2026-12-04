@@ -168,3 +168,21 @@ test('indexar una cadena real sí funciona', () => {
   assert.match(evalExpr(s, 's[0]'), /'a'/)
   assert.match(evalExpr(s, 's[3]'), /\\0/)
 })
+
+test('un breakpoint que nunca salta explica por qué, en vez de callarse', () => {
+  // La traza solo guarda las líneas donde pasó algo. Sin esta explicación el
+  // alumno ve «terminó normalmente» y concluye que el depurador está roto.
+  let s = createSession(steps, { file: 'ej.c' })
+  s = runCommand(s, 'break 999')
+  s = runCommand(s, 'run')
+  const texto = lastOut(s).text
+  assert.match(texto, /999 no llegó a ejecutarse/)
+  assert.match(texto, /Líneas que sí se ejecutaron/)
+})
+
+test('con el breakpoint en una línea real no se da esa explicación', () => {
+  let s = createSession(steps)
+  s = runCommand(s, 'break 18')
+  s = runCommand(s, 'run')
+  assert.doesNotMatch(lastOut(s).text, /no llegó a ejecutarse/)
+})

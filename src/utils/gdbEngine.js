@@ -101,7 +101,31 @@ function advance(session, stop) {
     }
   }
   s = { ...s, index: n - 1, finished: true }
-  return out(s, '[El programa terminó normalmente]')
+  return out(s, '[El programa terminó normalmente]' + porQueNoParo(s))
+}
+
+/**
+ * Por qué llegó al final teniendo breakpoints puestos.
+ *
+ * La traza solo guarda las líneas en las que pasó algo, así que un breakpoint
+ * en una línea que nunca se ejecutó —o que no quedó registrada— no salta nunca.
+ * Sin esta explicación el alumno ve «terminó normalmente», no entiende por qué
+ * su breakpoint no paró el programa y concluye que el depurador está roto.
+ */
+function porQueNoParo(session) {
+  const activos = session.breakpoints.filter((b) => b.enabled)
+  if (!activos.length) return ''
+  const recorridas = new Set(session.steps.map((_, i) => atLine(session, i)))
+  const huerfanos = activos.filter((b) => !recorridas.has(b.line))
+  if (!huerfanos.length) return ''
+
+  const cuales = huerfanos.map((b) => b.line).join(', ')
+  const sugeridas = [...recorridas].filter(Number.isInteger).sort((a, b) => a - b)
+  const ejemplo = sugeridas.length ? `\nLíneas que sí se ejecutaron: ${sugeridas.join(', ')}.` : ''
+  return (
+    `\n\nNingún breakpoint paró el programa: la línea ${cuales} no llegó a ejecutarse` +
+    ` en esta traza.${ejemplo}`
+  )
 }
 
 /* ── Comandos ───────────────────────────────────────────────────────────────*/
