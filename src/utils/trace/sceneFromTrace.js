@@ -35,16 +35,30 @@ function esCaracter(v) {
 }
 
 /**
- * Decide el reparto mirando la traza entera.
+ * La altura de referencia de las barras de un marco, fija para toda la traza.
  *
- * @param {Array} steps pasos del trazador
- * @param {object} [opts]
- * @param {boolean} [opts.bits] dibujar los enteros como bytes (ejercicios de bits)
- * @returns {{carriles:Array, indices:Array, contadores:Array, caracteres:Array, vacio:boolean}}
+ * Si cada paso recalcula su máximo, las barras se reescalan solas y dejan de
+ * ser comparables entre pasos. Ver a `i` subir hacia `n` es lo único que una
+ * barra enseña y una tabla no; con la escala móvil, `n` encogía al mismo ritmo
+ * que `i` crecía y no se veía acercarse a nada.
+ *
+ * El máximo a secas vale porque el instrumentador ya no sonda una variable
+ * antes de su primera escritura: lo que llega aquí son valores del programa,
+ * no la basura de una local sin inicializar.
  */
-export function planScene(steps, opts = {}) {
-  const pasos = Array.isArray(steps) ? steps : []
-  const visto = new Map() // nombre -> { tipos:Set, valores:Set, maxLen }
+function escalaDe(visto, contadores) {
+  let max = 1
+  for (const c of contadores) {
+    for (const valor of visto.get(c.nombre)?.valores || []) {
+      if (/^-?\d+$/.test(valor)) max = Math.max(max, Math.abs(Number(valor)))
+    }
+  }
+  return max
+}
+
+/** El reparto de UNA función, decidido con todos sus pasos. */
+function planDeMarco(pasos, opts) {
+  const visto = new Map() // nombre -> { tipos:Set, valores:Set, maxLen, ultima }
 
   for (const p of pasos) {
     for (const v of p.variables || []) {
@@ -68,6 +82,11 @@ export function planScene(steps, opts = {}) {
   const enteros = []
   for (const [nombre, r] of visto) {
     const v = r.ultima
+    // `argc` y `argv` son la fontanería del arranque, no el algoritmo. `argc`
+    // vale 2 de principio a fin y, dibujado como barra, compite por el sitio
+    // con los números que sí se mueven; `argv` es una dirección que no dice
+    // nada. Siguen en la tabla de Estado, que es el estado literal.
+    if (nombre === 'argc' || nombre === 'argv') continue
     if (esCadena(v)) carriles.push({ nombre, maxLen: r.maxLen })
     else if (esCaracter(v)) caracteres.push({ nombre })
     else if (esEntero(v)) enteros.push({ nombre, semueve: r.valores.size > 1 })
@@ -76,8 +95,29 @@ export function planScene(steps, opts = {}) {
   // El instrumentador captura `argv` como dirección, no como contenido: en un
   // ejercicio de tipo `programa` eso deja fuera del dibujo justo lo que el
   // bucle recorre. Como los argumentos los conocemos, se añaden como carril.
+  //
+  // Pero SOLO si hay algo que lo recorra. `pgcd 3 6` no camina por el texto
+  // "3": lo convierte a número y hace Euclides. Pintarle una fila de un solo
+  // carácter no es un apoyo visual, es ruido que además tapa lo único que de
+  // verdad cambia —los números— porque los escalares solo se dibujan cuando no
+  // hay carril. Sin índice que lo señale, no hay carril que inventar.
   const argv1 = String(opts.args?.[0] ?? '')
-  if (!carriles.length && argv1) carriles.push({ nombre: 'argv[1]', maxLen: argv1.length, fijo: argv1 })
+  const hayQuienLoRecorra = enteros.some((e) => e.semueve && NOMBRES_INDICE.test(e.nombre))
+  if (!carriles.length && argv1 && hayQuienLoRecorra) {
+    carriles.push({ nombre: 'argv[1]', maxLen: argv1.length, fijo: argv1 })
+  }
+
+  // Una fila de un solo carácter no es una fila: no hay recorrido que enseñar.
+  // `tab_mult 9` pintaba una celda con el "9" quieta mientras sus cursores
+  // iban del 1 al 9, fuera de ella: 222 pasos y el mismo dibujo en todos.
+  //
+  // Este descarte va ANTES de repartir los cursores, y el orden importa: al
+  // revés, `i` y `n` se marcaban como cursores del carril que luego se
+  // borraba, y acababan sin fila a la que apuntar Y sin barra propia, porque
+  // un cursor nunca se dibuja como escalar.
+  for (let i = carriles.length - 1; i >= 0; i--) {
+    if (carriles[i].maxLen < 2) carriles.splice(i, 1)
+  }
 
   // Segunda pasada: un entero es un índice si se llama como un índice, se mueve
   // y hay carril al que apuntar. Una constante llamada `n` no es un cursor.
@@ -94,8 +134,54 @@ export function planScene(steps, opts = {}) {
     indices,
     contadores,
     caracteres,
+    escala: escalaDe(visto, contadores),
     bits: Boolean(opts.bits),
     vacio: carriles.length === 0 && contadores.length === 0 && caracteres.length === 0,
+  }
+}
+
+/**
+ * Decide el reparto mirando la traza entera: UN reparto POR FUNCIÓN.
+ *
+ * Antes se agrupaba solo por nombre de variable, y eso junta cosas que no son
+ * la misma: en `tab_mult` la `n` de `main` vale 9 y el parámetro `n` de
+ * `ft_putnbr` llega a 81. Fundidas en una sola entrada, la escala de las
+ * barras salía 81 y las dos barras de `main` se dibujaban planas contra el
+ * suelo. Un marco de pila es un contexto distinto: tiene sus variables y su
+ * propia escala, y el dibujo sigue al marco en el que está la ejecución —que
+ * es además lo que ya hacía la tabla de Estado, así que ahora concuerdan.
+ *
+ * @param {Array} steps pasos del trazador
+ * @param {object} [opts]
+ * @param {boolean} [opts.bits] dibujar los enteros como bytes (ejercicios de bits)
+ */
+export function planScene(steps, opts = {}) {
+  const pasos = Array.isArray(steps) ? steps : []
+  const porFn = new Map()
+  for (const p of pasos) {
+    const fn = p.functionName || ''
+    if (!porFn.has(fn)) porFn.set(fn, [])
+    porFn.get(fn).push(p)
+  }
+
+  const marcos = new Map()
+  for (const [fn, suyos] of porFn) marcos.set(fn, planDeMarco(suyos, opts))
+
+  // El marco con más pasos representa al plan para quien solo pregunta si hay
+  // algo que dibujar, y da el reparto por defecto si un paso no dice función.
+  let principal = null
+  let masPasos = -1
+  for (const [fn, suyos] of porFn) {
+    if (suyos.length > masPasos) { masPasos = suyos.length; principal = fn }
+  }
+  const cabeza = marcos.get(principal) || planDeMarco([], opts)
+
+  return {
+    ...cabeza,
+    marcos,
+    principal,
+    bits: Boolean(opts.bits),
+    vacio: marcos.size === 0 || [...marcos.values()].every((m) => m.vacio),
   }
 }
 
@@ -105,8 +191,11 @@ const valorDe = (step, nombre) => (step?.variables || []).find((v) => v.name ===
  * La escena de UN paso, con el reparto ya fijado.
  * Devuelve `items` para <IsometricStage>.
  */
-export function sceneAt(plan, step) {
-  if (!plan || !step) return []
+export function sceneAt(planCompleto, step) {
+  if (!planCompleto || !step) return []
+  // El dibujo sigue al marco de pila: dentro de `ft_putnbr` se ven SUS
+  // variables, no las de `main`, igual que hace la tabla de Estado.
+  const plan = planCompleto.marcos?.get(step.functionName || '') ?? planCompleto
   const items = []
   let y = 0
 
@@ -174,7 +263,7 @@ export function sceneAt(plan, step) {
 
     items.push(
       ...valueBars(numeros.map((e) => Number(e.v.value)), {
-        x: 0, prefix: 'n_',
+        x: 0, prefix: 'n_', peak: plan.escala,
         toneOf: (_v, i) => (numeros[i].v.changed ? 'accent' : 'base'),
       }).map((it, i) => ({ ...it, sub: numeros[i].c.nombre }))
     )

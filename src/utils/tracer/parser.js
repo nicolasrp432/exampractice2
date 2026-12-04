@@ -333,6 +333,9 @@ export function findLocalDeclarations(src, regions, body) {
       decls.push({
         ...v,
         baseType,
+        // `declStart` permite releer la sentencia entera y saber si ESTA
+        // variable traía inicializador: en `int a, b = 2;` lo trae `b` y no `a`.
+        declStart: start,
         declEnd: k,
       })
     }

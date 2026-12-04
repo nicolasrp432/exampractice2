@@ -128,3 +128,33 @@ test('un char no imprimible se escapa como JSON válido', () => {
   assert.match(instrumented, /\\\\u%04x/, 'debe escapar con \\u00XX')
   assert.doesNotMatch(instrumented, /\\\\x%02x/, '\\xXX no es JSON válido')
 })
+
+test('una local sin inicializar no se sonda hasta que el código la escribe', () => {
+  // Leer una variable declarada y aún sin asignar es comportamiento indefinido
+  // en C: el número que sale no es estado del programa, es lo que hubiera en
+  // esa memoria. Sondearla desde la declaración metía esa basura en la traza,
+  // y de ahí al dibujo: en `tab_mult` fijaba la escala de las barras y dejaba
+  // `n = 9` aplastada contra el suelo durante 222 pasos.
+  const src = [
+    'int main(void)',
+    '{',
+    '\tint n;',
+    '\tint i = 0;',
+    '',
+    '\tn = 5;',
+    '\twhile (i < n)',
+    '\t\ti++;',
+    '\treturn (0);',
+    '}',
+    '',
+  ].join('\n')
+  const { instrumented } = instrument(src)
+  const sondas = instrumented.split('\n').filter((l) => l.includes('__tr_begin'))
+
+  const enLinea = (n) => sondas.find((l) => l.includes(`__tr_begin(${n},`)) || ''
+  // `i` trae inicializador: se sonda desde su propia línea.
+  assert.ok(enLinea(4).includes('"i"'), '`i = 0` debería verse ya en su declaración')
+  // `n` no: no aparece en la declaración (línea 3) y sí tras `n = 5` (línea 6).
+  assert.ok(!enLinea(3).includes('"n"'), '`int n;` no debería reportar un valor indeterminado')
+  assert.ok(enLinea(6).includes('"n"'), '`n` debería aparecer en cuanto se le asigna')
+})

@@ -112,3 +112,43 @@ test('si ya hay una cadena de verdad, no se inventa el carril de argv', () => {
   const plan = planScene(t, { args: ['otra'] })
   assert.deepEqual(plan.carriles.map((c) => c.nombre), ['s'])
 })
+
+test('cada función tiene su propio reparto y su propia escala', () => {
+  // En `tab_mult`, `main` tiene `n = 9` y `ft_putnbr` recibe un parámetro que
+  // también se llama `n` y llega a 81. Agrupadas por nombre, la escala de las
+  // barras salía 81 y las dos barras de `main` se dibujaban planas.
+  const mezcla = [
+    { line: 30, functionName: 'main', variables: [
+      { name: 'n', type: 'int', value: '9' }, { name: 'i', type: 'int', value: '2' }] },
+    { line: 31, functionName: 'main', variables: [
+      { name: 'n', type: 'int', value: '9' }, { name: 'i', type: 'int', value: '3' }] },
+    { line: 12, functionName: 'ft_putnbr', variables: [{ name: 'n', type: 'int', value: '81' }] },
+  ]
+  const plan = planScene(mezcla)
+  assert.equal(plan.marcos.get('main').escala, 9, 'main no debe heredar el 81 de ft_putnbr')
+  assert.equal(plan.marcos.get('ft_putnbr').escala, 81)
+
+  // Y el dibujo de un paso de `main` usa la escala de `main`: con 9 de tope,
+  // la barra del 9 llega arriba del todo en vez de quedarse en el suelo.
+  const alturas = sceneAt(plan, mezcla[0]).map((it) => it.h)
+  assert.equal(Math.max(...alturas), 6, 'el valor máximo del marco llena la barra')
+})
+
+test('dentro de una función solo se dibujan sus variables', () => {
+  const mezcla = [
+    { line: 30, functionName: 'main', variables: [{ name: 'total', type: 'int', value: '4' }] },
+    { line: 12, functionName: 'ayuda', variables: [{ name: 'k', type: 'int', value: '7' }] },
+  ]
+  const plan = planScene(mezcla)
+  assert.deepEqual(sceneAt(plan, mezcla[1]).map((it) => it.sub), ['k'])
+})
+
+test('argc y argv no se dibujan: son el arranque, no el algoritmo', () => {
+  const conArgs = [
+    { line: 10, functionName: 'main', variables: [
+      { name: 'argc', type: 'int', value: '2' },
+      { name: 'argv', type: 'char **', value: '0x7ffd1234' },
+      { name: 'total', type: 'int', value: '4' }] },
+  ]
+  assert.deepEqual(sceneAt(planScene(conArgs), conArgs[0]).map((it) => it.sub), ['total'])
+})

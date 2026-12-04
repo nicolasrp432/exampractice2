@@ -162,8 +162,25 @@ function BlockBody({ item, dimmed, hatchId }) {
  * pintaban junto a su bloque, el bloque de delante tapaba la etiqueta del de
  * detrás y el diagrama quedaba ilegible justo donde más importaba.
  */
+/**
+ * La celda de papel donde se escribe el pie de un bloque.
+ *
+ * Por defecto, una celda hacia delante (`y + 1`): es lo correcto para una fila
+ * de caracteres, que se extiende en `x` y deja ese hueco libre. Pero las
+ * barras se apilan precisamente en `y`, y ahí "una celda hacia delante" ES la
+ * barra siguiente: el nombre de cada barra se pintaba dentro de su vecina y
+ * desaparecía. `tab_mult` enseñaba dos barras y un solo nombre; `pgcd`
+ * amontonaba `tmp` y `b` en el mismo punto. Por eso la figura declara su
+ * dirección libre con `subCell` en vez de que el escenario la suponga.
+ */
+function subCellOf(item) {
+  const { x = 0, y = 0, subCell } = item
+  return { x: x + (subCell?.dx ?? 0), y: y + (subCell?.dy ?? 1) }
+}
+
 function BlockDecor({ item, dimmed }) {
   const { x = 0, y = 0, z = 0, h = 1, label, sub, tone = 'base', pips = 0 } = item
+  const pie = subCellOf(item)
   const { center } = facesOf(x, y, z, h)
   const accent = tone === 'accent'
   const ghost = tone === 'ghost'
@@ -194,8 +211,8 @@ function BlockDecor({ item, dimmed }) {
           encima de la cara en color no había contraste suficiente. */}
       {sub !== undefined && sub !== null && sub !== '' && (
         <text
-          x={project(x, y + 1).sx}
-          y={project(x, y + 1).sy + TILE_H * 0.7}
+          x={project(pie.x, pie.y).sx}
+          y={project(pie.x, pie.y).sy + TILE_H * 0.7}
           textAnchor="middle"
           fontSize="11"
           fontWeight="600"
@@ -313,7 +330,8 @@ export default function IsometricStage({
       const { topFace, leftFace, rightFace } = facesOf(it.x ?? 0, it.y ?? 0, it.z ?? 0, h)
       for (const face of [topFace, leftFace, rightFace]) for (const [a, b] of face) touch(a, b)
       if (it.sub) {
-        const f = project(it.x ?? 0, (it.y ?? 0) + 1)
+        const c = subCellOf(it)
+        const f = project(c.x, c.y)
         touch(f.sx - 34, f.sy + TILE_H + 6)
         touch(f.sx + 34, f.sy + TILE_H + 6)
       }

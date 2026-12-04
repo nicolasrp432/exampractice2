@@ -119,7 +119,12 @@ export function parseTraceStream(stderr, originalSource = '') {
   if (!stderr) return { steps: [], stdoutChunks: [] }
   const sourceLines = originalSource ? originalSource.split('\n') : []
   const steps = []
-  let prevVariables = null
+  // El estado anterior se guarda POR FUNCIÓN. Comparando contra el paso
+  // anterior a secas, al entrar en `ft_putnbr(i * n)` el parámetro `n` (hasta
+  // 81) se comparaba con la `n` de `main` (9) y salía resaltado como "acaba de
+  // cambiar", igual que al volver. Son dos variables distintas que comparten
+  // nombre: cada marco se compara consigo mismo.
+  const previoDe = new Map()
   let match
   PROBE_RE.lastIndex = 0
   while ((match = PROBE_RE.exec(stderr)) !== null) {
@@ -129,10 +134,11 @@ export function parseTraceStream(stderr, originalSource = '') {
     } catch {
       continue
     }
-    const step = buildStep(parsed, steps.length, null, originalSource, sourceLines, prevVariables)
+    const fn = parsed.fn ?? 'main'
+    const step = buildStep(parsed, steps.length, null, originalSource, sourceLines, previoDe.get(fn) ?? null)
     steps.push(step)
     if (!parsed.truncated) {
-      prevVariables = step.variables
+      previoDe.set(fn, step.variables)
     }
   }
   return { steps }

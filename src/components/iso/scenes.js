@@ -64,14 +64,20 @@ export function charRow(str, opts = {}) {
  * a la de detrás.
  */
 export function valueBars(values, opts = {}) {
-  const { x = 0, prefix = 'v', maxHeight = 6, toneOf = null } = opts
+  const { x = 0, prefix = 'v', maxHeight = 6, toneOf = null, peak: dada = null } = opts
   const nums = (values || []).map((v) => Number(v) || 0)
-  const peak = Math.max(1, ...nums.map(Math.abs))
+  // La escala puede venir dada desde fuera para que no cambie entre pasos.
+  const peak = dada && dada > 0 ? dada : Math.max(1, ...nums.map(Math.abs))
   return nums.map((v, i) => ({
     key: `${prefix}${i}`,
     // y creciente = más al fondo: las barras posteriores no ocultan a las previas
     x, y: nums.length - 1 - i,
-    h: Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight)),
+    // Con escala dada, un valor fuera de rango (basura sin inicializar) se
+    // recorta en vez de estirar el dibujo hasta reventarlo.
+    h: Math.min(maxHeight, Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight))),
+    // Las barras ocupan el eje `y`, así que su nombre sale por `x`: hacia
+    // delante caería dentro de la barra vecina y no se leería ninguno.
+    subCell: { dx: 1, dy: 0 },
     label: String(v),
     tone: toneOf ? toneOf(v, i) : 'base',
     hatch: toneOf ? toneOf(v, i) === 'accent' : false,

@@ -22,7 +22,7 @@ const SOLO = soloArg ? (soloArg.split('=')[1] || argv[argv.indexOf(soloArg) + 1]
 const { buildFullCode } = await import(join(ROOT, 'src/utils/testHarnesses.js'))
 const { instrument } = await import(join(ROOT, 'src/utils/tracer/instrumenter.js'))
 const { parseTraceStream, attachOutputToLastStep } = await import(join(ROOT, 'src/utils/tracer/traceParser.js'))
-const { planScene, pareceDeBits } = await import(join(ROOT, 'src/utils/trace/sceneFromTrace.js'))
+const { planScene, sceneAt, pareceDeBits } = await import(join(ROOT, 'src/utils/trace/sceneFromTrace.js'))
 
 const base = join(ROOT, 'src/data/exercises')
 const exercises = []
@@ -40,7 +40,13 @@ for (const ex of exercises.filter((e) => !SOLO || SOLO.includes(e.id))) {
   filas.push(fila)
   if (!v?.codigo) { fila.estado = 'sin-solucion'; continue }
 
-  const args = (ex.tests?.[0]?.entrada || []).map(String)
+  // Un caso 'normal' con salida, no el primero que haya: el primero puede ser
+  // un caso de error que sale del programa a las dos líneas, y entonces lo que
+  // se mide es ese atajo, no el ejercicio.
+  const caso = ex.tests?.find((t) => t.tipo === 'normal' && t.salida && t.salida.trim())
+    || ex.tests?.find((t) => t.salida && t.salida.trim())
+    || ex.tests?.[0]
+  const args = (caso?.entrada || []).map(String)
   let full
   try {
     // `instrument` devuelve {instrumented, lineMap, ...}, no una cadena.
@@ -83,21 +89,53 @@ for (const ex of exercises.filter((e) => !SOLO || SOLO.includes(e.id))) {
   fila.carriles = plan.carriles?.length || 0
   fila.cursores = plan.indices?.length || 0
   fila.barras = (plan.contadores?.length || 0) + (plan.caracteres?.length || 0)
-  // Un carril sin cursor es una fila de letras quieta: se ve, pero no enseña
-  // dónde está el programa. El cursor es el mecanismo, no el adorno.
-  fila.estado = plan.vacio ? 'VACIO'
-    : fila.carriles && fila.cursores ? 'ok'
-    : fila.carriles ? 'carril-sin-cursor'
-    : fila.barras ? 'solo-escalares' : 'nada-util'
+
+  // La pregunta no es si hay cursor, es si el dibujo CAMBIA. Para Euclides,
+  // dos números encogiendo son el dibujo correcto y no llevan cursor; en
+  // `ft_atoi` el carril se va acortando solo. Un dibujo que no se mueve entre
+  // pasos no enseña nada, lleve lo que lleve dentro.
+  const utiles = pasos.filter((x) => Number.isInteger(x.line))
+  const muestras = new Set()
+  for (let k = 0; k < 12 && k < utiles.length; k++) {
+    const paso = utiles[Math.floor((k * (utiles.length - 1)) / Math.max(1, Math.min(11, utiles.length - 1)))]
+    try { muestras.add(JSON.stringify(sceneAt(plan, paso))) } catch { /* se cuenta como igual */ }
+  }
+  fila.cuadros = muestras.size
+
+  // Un dibujo quieto solo es un fallo si el PROGRAMA se movía. `swap_bits` es
+  // `return ((octet << 4) | (octet >> 4));`: una expresion, ninguna variable
+  // cambia de valor en toda la traza. Ahi el dibujo quieto es fiel, y exigirle
+  // movimiento empujaria a inventarlo. Se mide aparte, no se aprueba colando.
+  const porNombre = new Map()
+  for (const paso of utiles) {
+    for (const v2 of paso.variables || []) {
+      if (!porNombre.has(v2.name)) porNombre.set(v2.name, new Set())
+      porNombre.get(v2.name).add(String(v2.value))
+    }
+  }
+  const dibujadas = [...(plan.carriles || []), ...(plan.indices || []), ...(plan.contadores || []), ...(plan.caracteres || [])]
+  fila.seMueveElEstado = dibujadas.some((d) => (porNombre.get(d.nombre)?.size || 0) > 1)
+
+  fila.estado = plan.vacio
+    ? 'VACIO'
+    : muestras.size > 1
+      ? 'ok'
+      : fila.seMueveElEstado
+        ? 'ESTATICO'
+        : 'quieto'
 }
 
-if (argv.includes('--json')) {
+export { filas }
+
+if (process.env.AUDIT_ESCENAS_SILENCIO) {
+  // Importado desde un test: ya están las filas, no hace falta imprimir nada.
+} else if (argv.includes('--json')) {
   console.log(JSON.stringify(filas, null, 1))
 } else {
   const ancho = Math.max(...filas.map((f) => f.id.length))
   for (const f of filas) {
-    const marca = f.estado === 'ok' ? ' ' : f.estado === 'carril-sin-cursor' ? '~' : '!'
-    console.log(`${marca} ${String(f.nivel)} ${f.id.padEnd(ancho)}  ${f.estado.padEnd(17)} carriles:${String(f.carriles).padStart(2)} cursores:${String(f.cursores).padStart(2)} barras:${String(f.barras).padStart(2)} pasos:${String(f.pasos).padStart(4)}  ${f.nota}`)
+    const marca = f.estado === 'ok' ? ' ' : '!'
+    console.log(`${marca} ${String(f.nivel)} ${f.id.padEnd(ancho)}  ${f.estado.padEnd(17)} carriles:${String(f.carriles).padStart(2)} cursores:${String(f.cursores).padStart(2)} barras:${String(f.barras).padStart(2)} cuadros:${String(f.cuadros ?? 0).padStart(2)} pasos:${String(f.pasos).padStart(4)}  ${f.nota}`)
   }
   const por = {}
   for (const f of filas) por[f.estado] = (por[f.estado] || 0) + 1

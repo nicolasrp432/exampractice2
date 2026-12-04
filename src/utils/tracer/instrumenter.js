@@ -101,7 +101,14 @@ static void __attribute__((unused)) __tr_end(void) {
 
 // Classifies a local declaration into one of the runtime helpers.
 function classifyVar(decl) {
-  const t = (decl.baseType || '').replace(/\s+/g, ' ').trim()
+  // `const char *str` es una cadena igual que `char *str`: sin quitar los
+  // cualificadores el tipo no casaba con 'char' y la cadena se sondeaba como
+  // puntero, es decir, como una dirección. El dibujo perdía su carril y el
+  // alumno de `ft_atoi` veía 0x7fff... en vez del texto que está leyendo.
+  const t = (decl.baseType || '')
+    .replace(/\b(const|volatile|register|restrict|__restrict__?)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   const ptr = (decl.pointers || 0) + (decl.arraySuffix ? 1 : 0)
 
   if (ptr === 0) {
@@ -371,7 +378,55 @@ export function instrument(source) {
     return { instrumented: prepared, lineMap: [], functions: [], runtime: false }
   }
 
-  // Pre-compute insertion edits. Each edit: { at, text }.
+  /* ─────────────────────────────────────────────────────────────────────────
+   Una variable declarada sin inicializar no tiene valor: tiene lo que hubiera
+   en esa memoria. Leerla es comportamiento indefinido en C, y el numero que
+   sale no es un dato del programa.
+
+   La sonda arrancaba en la DECLARACION, asi que esos bytes salian en la traza
+   como si fueran estado. En `tab_mult`, `int i;` se declara en la linea 26 y
+   se asigna en la 34: entremedias la traza daba `i = -1077454712`, ese valor
+   mandaba en la escala del dibujo y dejaba la barra de `n = 9` aplastada
+   contra el suelo durante los 222 pasos siguientes.
+
+   Ahora cada local sin inicializador se sonda desde que el codigo la escribe
+   por primera vez. Es textual, no semantica: si la unica escritura esta dentro
+   de un `if` que no se ejecuta, la variable aparecera igualmente a partir de
+   ahi. Y si no se encuentra ninguna escritura se deja la declaracion como
+   estaba: ensenar basura es malo, perder la variable del todo es peor.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/** El cuerpo con comentarios y cadenas en blanco: una regex no debe leerlos. */
+function cuerpoSinTexto(src, regions, fn) {
+  let out = ''
+  for (let i = fn.bodyStart; i < fn.bodyEnd; i++) out += isInsideSkip(regions, i) ? ' ' : src[i]
+  return out
+}
+
+/** `x =` (no `==`), `x[i] =`, `x +=`, `x++`, `++x`, `&x` (salida por puntero). */
+function reEscritura(nombre) {
+  return new RegExp(
+    `\\b${nombre}\\s*(?:\\[[^\\]]*\\])?\\s*(?:=(?!=)|\\+\\+|--|[+\\-*/%&|^]=|<<=|>>=)` +
+    `|(?:\\+\\+|--)\\s*${nombre}\\b` +
+    `|&\\s*${nombre}\\b`
+  )
+}
+
+/** ¿Esta variable traía `= algo` en su propia declaración? */
+function traeInicializador(texto, nombre) {
+  return new RegExp(`\\b${nombre}\\s*(?:\\[[^\\]]*\\])?\\s*=(?!=)`).test(texto)
+}
+
+/** El offset tras la primera sentencia que escribe `nombre`, o null. */
+function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
+  const trozo = cuerpo.slice(Math.max(0, desde - base))
+  const m = reEscritura(nombre).exec(trozo)
+  if (!m) return null
+  const pc = trozo.indexOf(';', m.index)
+  return pc === -1 ? null : desde + pc + 1
+}
+
+// Pre-compute insertion edits. Each edit: { at, text }.
   const edits = []
   const instrumentedFunctions = []
 
@@ -395,11 +450,19 @@ export function instrument(source) {
       .filter(Boolean)
 
     const localDecls = findLocalDeclarations(prepared, regions, fn)
+    const cuerpo = cuerpoSinTexto(prepared, regions, fn)
     const locals = localDecls
       .map((d) => {
         const kind = classifyVar(d)
         if (!kind) return null
-        return { name: d.name, kind, expr: d.name, declEnd: d.declEnd }
+        const sentencia = cuerpo.slice(
+          Math.max(0, (d.declStart ?? d.declEnd) - fn.bodyStart),
+          Math.max(0, d.declEnd - fn.bodyStart)
+        )
+        const desde = traeInicializador(sentencia, d.name)
+          ? d.declEnd
+          : (trasPrimeraEscritura(cuerpo, fn.bodyStart, d.name, d.declEnd) ?? d.declEnd)
+        return { name: d.name, kind, expr: d.name, declEnd: desde }
       })
       .filter(Boolean)
 
