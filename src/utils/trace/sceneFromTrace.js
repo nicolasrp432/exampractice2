@@ -1,0 +1,449 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   De la traza real a una escena isométrica.
+
+   El 3D que había elegía la escena por palabras clave del `id` del ejercicio:
+   56 ejercicios caían en 8 arquetipos, así que casi ninguno veía algo suyo.
+   Eso es lo que lo hacía "3D sin sentido".
+
+   Aquí la forma la deciden LOS DATOS del alumno: lo que el trazador capturó al
+   ejecutar su propio código. Una cadena se dibuja como fila de caracteres, un
+   entero que se usa como índice se dibuja como puntero sobre esa fila, los
+   demás enteros como contadores, y un entero sobre el que se opera a nivel de
+   bit se dibuja como byte. Ningún ejercicio necesita escribir una escena.
+
+   Regla que gobierna todo: **el reparto se decide UNA vez, con la traza
+   entera**. Si cada paso recalculara su escena, el dibujo cambiaría de forma a
+   cada paso y el movimiento dejaría de leerse como cambio.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+import { charRow, barRow, nodeRow, bitRow, valueBars, pointer, displayChar } from '../../components/iso/scenes.js'
+
+const ES_DIRECCION = (v) => /^0x[0-9a-f]+$/i.test(String(v ?? '').trim())
+const NOMBRES_INDICE = /^(i|j|k|n|pos|idx|index|start|end|left|right|l|r)$/
+
+/** ¿El valor de esta variable es una cadena legible y no una dirección? */
+function esCadena(v) {
+  return (v.type === 'char *' || v.type === 'string') && !ES_DIRECCION(v.value) && v.value !== 'NULL'
+}
+
+function esEntero(v) {
+  return (v.type === 'int' || v.type === 'long' || v.type === 'unsigned') && /^-?\d+$/.test(String(v.value))
+}
+
+function esCaracter(v) {
+  return v.type === 'char'
+}
+
+/** ¿Es el contenido de un array de enteros, `[3,2,1]`? */
+function esArray(v) {
+  return v.type === 'int[]' && v.value !== 'NULL'
+}
+
+/** ¿Es la carga de los nodos de una lista enlazada? */
+function esLista(v) {
+  return v.type === 'str[]'
+}
+
+/** La carga de cada nodo de una lista; el `…` final dice que la cadena seguía. */
+export function textosDe(valor) {
+  const trozos = String(valor ?? '').split('\u0001')
+  // El primer trozo es lo que hay ANTES del primer separador: siempre vacío en
+  // una lista bien formada. Si llega algo que no empieza por 0x01, no es una.
+  if (trozos.length < 2 || trozos[0] !== '') return { textos: [], hayMas: false }
+  const textos = trozos.slice(1)
+  const hayMas = textos[textos.length - 1] === '\u2026'
+  if (hayMas) textos.pop()
+  return { textos, hayMas }
+}
+
+/** Los enteros de un `[3,2,1]`; el `…` final marca que había más y no es uno. */
+export function valoresDe(texto) {
+  const dentro = String(texto ?? '').trim().replace(/^\[|\]$/g, '')
+  if (!dentro) return { valores: [], hayMas: false }
+  const trozos = dentro.split(',')
+  const hayMas = trozos[trozos.length - 1] === '\u2026'
+  return {
+    valores: (hayMas ? trozos.slice(0, -1) : trozos).map(Number).filter(Number.isFinite),
+    hayMas,
+  }
+}
+
+/**
+ * La altura de referencia de las barras de un marco, fija para toda la traza.
+ *
+ * Si cada paso recalcula su máximo, las barras se reescalan solas y dejan de
+ * ser comparables entre pasos. Ver a `i` subir hacia `n` es lo único que una
+ * barra enseña y una tabla no; con la escala móvil, `n` encogía al mismo ritmo
+ * que `i` crecía y no se veía acercarse a nada.
+ *
+ * El máximo a secas vale porque el instrumentador ya no sonda una variable
+ * antes de su primera escritura: lo que llega aquí son valores del programa,
+ * no la basura de una local sin inicializar.
+ */
+function escalaDe(visto, contadores) {
+  let max = 1
+  for (const c of contadores) {
+    for (const valor of visto.get(c.nombre)?.valores || []) {
+      if (/^-?\d+$/.test(valor)) max = Math.max(max, Math.abs(Number(valor)))
+    }
+  }
+  return max
+}
+
+/** El reparto de UNA función, decidido con todos sus pasos. */
+function planDeMarco(pasos, opts) {
+  const visto = new Map() // nombre -> { tipos:Set, valores:Set, maxLen, ultima }
+
+  for (const p of pasos) {
+    for (const v of p.variables || []) {
+      if (!visto.has(v.name)) visto.set(v.name, { tipos: new Set(), valores: new Set(), maxLen: 0, ultima: v })
+      const r = visto.get(v.name)
+      r.tipos.add(v.type)
+      r.valores.add(String(v.value))
+      r.ultima = v
+      // El reparto se decidía por el ÚLTIMO valor, y eso borraba del dibujo a
+      // quien acaba en NULL: `begin_list` recorre la lista hasta `NULL`, y en
+      // su último paso ya no parece una lista sino un puntero nulo, así que
+      // `ft_list_size` se quedaba con el contador y sin los nodos. Lo que
+      // decide es el último valor que dice ALGO: un nombre que alguna vez
+      // llevó una lista es una lista, aunque termine vacía.
+      if (v.type !== 'puntero' && String(v.value) !== 'NULL') r.rico = v
+      if (esCadena(v)) {
+        const t = String(v.value)
+        r.maxLen = Math.max(r.maxLen, t.length)
+        // La cadena más larga vista: si el puntero avanza, las siguientes son
+        // sufijos de esta, y con eso se sabe por dónde va sin inventar nada.
+        if (!r.base || t.length > r.base.length) r.base = t
+        ;(r.cadenas ||= []).push(t)
+      }
+      if (esLista(v)) {
+        const { textos } = textosDe(v.value)
+        r.maxLen = Math.max(r.maxLen, textos.length)
+      }
+      if (esArray(v)) {
+        const { valores } = valoresDe(v.value)
+        r.maxLen = Math.max(r.maxLen, valores.length)
+        // El pico se fija con TODOS los pasos: si cada paso reescala, las
+        // barras se mueven aunque el array no cambie y el dibujo miente.
+        for (const n of valores) r.pico = Math.max(r.pico || 1, Math.abs(n))
+      }
+    }
+  }
+
+  const carriles = []   // cadenas: una fila de caracteres cada una
+  const arrays = []     // arrays de enteros: una fila de barras cada uno
+  const nodos = []      // listas enlazadas con carga de texto: una fila de celdas
+  const indices = []    // enteros que apuntan a un carril o a un array
+  const contadores = [] // el resto de enteros
+  const caracteres = [] // chars sueltos
+
+  // Primera pasada: qué hay. Las cadenas y los chars se resuelven aquí; los
+  // enteros no, porque para saber si un entero es un cursor hay que saber
+  // antes si existe algún carril al que apuntar.
+  const enteros = []
+  for (const [nombre, r] of visto) {
+    const v = r.rico || r.ultima
+    // `argc` y `argv` son la fontanería del arranque, no el algoritmo. `argc`
+    // vale 2 de principio a fin y, dibujado como barra, compite por el sitio
+    // con los números que sí se mueven; `argv` es una dirección que no dice
+    // nada. Siguen en la tabla de Estado, que es el estado literal.
+    if (nombre === 'argc' || nombre === 'argv') continue
+    if (esLista(v)) nodos.push({ nombre, maxLen: r.maxLen })
+    else if (esArray(v)) arrays.push({ nombre, maxLen: r.maxLen, pico: r.pico || 1 })
+    else if (esCadena(v)) {
+      // ¿Es un puntero que camina?
+      //
+      // `ft_atoi` no lleva índice: avanza `str` con `str++`, que es el idioma
+      // de C de toda la vida. El carril entonces redibujaba una cadena más
+      // corta en cada paso —`-42`, `42`, `2`— y funcionaba, pero el alumno
+      // perdía de vista dónde empezó y cuánto lleva recorrido.
+      //
+      // Si cada valor es un sufijo del más largo, el puntero solo ha avanzado.
+      // Entonces se dibuja la cadena ENTERA, quieta, con un cursor en la
+      // posición: que es exactamente lo que el programador tiene en la cabeza.
+      // Si alguna no es sufijo, la cadena se modificó y se dibuja tal cual.
+      const camina =
+        r.base && r.base.length > 1 &&
+        (r.cadenas || []).every((t) => r.base.endsWith(t)) &&
+        new Set(r.cadenas).size > 1
+      carriles.push({ nombre, maxLen: r.maxLen, base: camina ? r.base : null })
+    }
+    else if (esCaracter(v)) caracteres.push({ nombre })
+    else if (esEntero(v)) enteros.push({ nombre, semueve: r.valores.size > 1 })
+  }
+
+  // El instrumentador captura `argv` como dirección, no como contenido: en un
+  // ejercicio de tipo `programa` eso deja fuera del dibujo justo lo que el
+  // bucle recorre. Como los argumentos los conocemos, se añaden como carril.
+  //
+  // Pero SOLO si hay algo que lo recorra. `pgcd 3 6` no camina por el texto
+  // "3": lo convierte a número y hace Euclides. Pintarle una fila de un solo
+  // carácter no es un apoyo visual, es ruido que además tapa lo único que de
+  // verdad cambia —los números— porque los escalares solo se dibujan cuando no
+  // hay carril. Sin índice que lo señale, no hay carril que inventar.
+  const argv1 = String(opts.args?.[0] ?? '')
+  const hayQuienLoRecorra = enteros.some((e) => e.semueve && NOMBRES_INDICE.test(e.nombre))
+  if (!carriles.length && argv1 && hayQuienLoRecorra) {
+    carriles.push({ nombre: 'argv[1]', maxLen: argv1.length, fijo: argv1 })
+  }
+
+  // Una fila de un solo carácter no es una fila: no hay recorrido que enseñar.
+  // `tab_mult 9` pintaba una celda con el "9" quieta mientras sus cursores
+  // iban del 1 al 9, fuera de ella: 222 pasos y el mismo dibujo en todos.
+  //
+  // Este descarte va ANTES de repartir los cursores, y el orden importa: al
+  // revés, `i` y `n` se marcaban como cursores del carril que luego se
+  // borraba, y acababan sin fila a la que apuntar Y sin barra propia, porque
+  // un cursor nunca se dibuja como escalar.
+  for (let i = carriles.length - 1; i >= 0; i--) {
+    if (carriles[i].maxLen < 2) carriles.splice(i, 1)
+  }
+
+  // Segunda pasada: un entero es un índice si se llama como un índice, se mueve
+  // y hay carril al que apuntar. Una constante llamada `n` no es un cursor.
+  // Un array de enteros también es algo a lo que apuntar: en `sort_int_tab`,
+  // `i` recorre `tab` igual que en `ft_strlen` recorre una cadena.
+  const hayFila = carriles.length > 0 || arrays.length > 0 || nodos.length > 0
+  for (const e of enteros) {
+    if (hayFila && e.semueve && NOMBRES_INDICE.test(e.nombre)) indices.push({ nombre: e.nombre })
+    else contadores.push({ nombre: e.nombre })
+  }
+
+  // Carril más largo primero: la fila principal arriba, las demás debajo.
+  carriles.sort((a, b) => b.maxLen - a.maxLen)
+
+  return {
+    carriles,
+    arrays,
+    nodos,
+    indices,
+    contadores,
+    caracteres,
+    escala: escalaDe(visto, contadores),
+    bits: Boolean(opts.bits),
+    vacio:
+      carriles.length === 0 && arrays.length === 0 && nodos.length === 0 &&
+      contadores.length === 0 && caracteres.length === 0,
+  }
+}
+
+/**
+ * Decide el reparto mirando la traza entera: UN reparto POR FUNCIÓN.
+ *
+ * Antes se agrupaba solo por nombre de variable, y eso junta cosas que no son
+ * la misma: en `tab_mult` la `n` de `main` vale 9 y el parámetro `n` de
+ * `ft_putnbr` llega a 81. Fundidas en una sola entrada, la escala de las
+ * barras salía 81 y las dos barras de `main` se dibujaban planas contra el
+ * suelo. Un marco de pila es un contexto distinto: tiene sus variables y su
+ * propia escala, y el dibujo sigue al marco en el que está la ejecución —que
+ * es además lo que ya hacía la tabla de Estado, así que ahora concuerdan.
+ *
+ * @param {Array} steps pasos del trazador
+ * @param {object} [opts]
+ * @param {boolean} [opts.bits] dibujar los enteros como bytes (ejercicios de bits)
+ */
+export function planScene(steps, opts = {}) {
+  const pasos = Array.isArray(steps) ? steps : []
+  const porFn = new Map()
+  for (const p of pasos) {
+    const fn = p.functionName || ''
+    if (!porFn.has(fn)) porFn.set(fn, [])
+    porFn.get(fn).push(p)
+  }
+
+  const marcos = new Map()
+  for (const [fn, suyos] of porFn) marcos.set(fn, planDeMarco(suyos, opts))
+
+  // El marco con más pasos representa al plan para quien solo pregunta si hay
+  // algo que dibujar, y da el reparto por defecto si un paso no dice función.
+  let principal = null
+  let masPasos = -1
+  for (const [fn, suyos] of porFn) {
+    if (suyos.length > masPasos) { masPasos = suyos.length; principal = fn }
+  }
+  const cabeza = marcos.get(principal) || planDeMarco([], opts)
+
+  return {
+    ...cabeza,
+    marcos,
+    principal,
+    bits: Boolean(opts.bits),
+    vacio: marcos.size === 0 || [...marcos.values()].every((m) => m.vacio),
+  }
+}
+
+const valorDe = (step, nombre) => (step?.variables || []).find((v) => v.name === nombre)
+
+/**
+ * La escena de UN paso, con el reparto ya fijado.
+ * Devuelve `items` para <IsometricStage>.
+ */
+export function sceneAt(planCompleto, step) {
+  if (!planCompleto || !step) return []
+  // El dibujo sigue al marco de pila: dentro de `ft_putnbr` se ven SUS
+  // variables, no las de `main`, igual que hace la tabla de Estado.
+  const plan = planCompleto.marcos?.get(step.functionName || '') ?? planCompleto
+  const items = []
+  let y = 0
+
+  // 0. Los arrays de enteros, arriba del todo: cuando hay uno, ES el
+  //    algoritmo. En `sort_int_tab` el cursor señala la celda que se está
+  //    comparando y las barras cambian de altura al intercambiarse, que es
+  //    exactamente lo que el alumno necesita ver y antes no veía: hasta ahora
+  //    `tab` era una dirección y lo que se animaba eran los contadores.
+  for (const arr of plan.arrays || []) {
+    const v = valorDe(step, arr.nombre)
+    const { valores, hayMas } = v && esArray(v) ? valoresDe(v.value) : { valores: [], hayMas: false }
+    const cursores = plan.indices
+      .map((ix) => ({ nombre: ix.nombre, n: Number(valorDe(step, ix.nombre)?.value) }))
+      .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n < valores.length)
+    const activos = new Set(cursores.map((c) => c.n))
+
+    items.push(
+      ...barRow(valores, {
+        y,
+        prefix: `a_${arr.nombre}_`,
+        peak: arr.pico,
+        hayMas,
+        toneOf: (_n, i) => (activos.has(i) ? 'accent' : 'base'),
+      })
+    )
+    items.push({
+      type: 'callout', key: `lbl_${arr.nombre}`, x: -1, y, z: 0,
+      text: arr.nombre, dx: -56, dy: 0, tone: 'base',
+    })
+    cursores.forEach((c, n) =>
+      items.push(pointer(`pa_${arr.nombre}_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
+    )
+    y += 2
+  }
+
+  // 0b. Las listas enlazadas con carga de texto: una fila de nodos que acaba
+  //     en el NULL donde para el `while (lst)`.
+  for (const lista of plan.nodos || []) {
+    const v = valorDe(step, lista.nombre)
+    const { textos, hayMas } = v && esLista(v)
+      ? textosDe(v.value)
+      : { textos: [], hayMas: false }
+
+    // Sin cursor de índice, a propósito. Una lista enlazada no se indexa: en C
+    // no existe `lst[2]`, se llega al tercer nodo siguiendo dos punteros. El
+    // dibujo le ponía encima el `i` del bucle de `main` —que cuenta argumentos,
+    // no nodos— y además lo repetía en cada fila, con la misma clave de React.
+    // La posición del puntero ya se ve: su fila arranca en el nodo al que
+    // apunta, así que la fila se acorta a medida que avanza.
+    items.push(...nodeRow(textos, { y, prefix: `nd_${lista.nombre}_`, hayMas }))
+    items.push({
+      type: 'callout', key: `lbl_${lista.nombre}`, x: -1, y, z: 0,
+      text: lista.nombre, dx: -56, dy: 0, tone: 'base',
+    })
+    y += 2
+  }
+
+  // 1. Las cadenas, una fila por carril. Los índices que apuntan a la primera
+  //    fila se dibujan como puntero debajo de su celda.
+  for (const carril of plan.carriles) {
+    const v = valorDe(step, carril.nombre)
+    const ahora = v && esCadena(v) ? String(v.value) : ''
+    // Un puntero que camina: se dibuja la cadena entera y el cursor marca
+    // cuánto lleva avanzado, en vez de redibujar una cadena más corta.
+    const camina = Boolean(carril.base) && carril.base.endsWith(ahora)
+    const texto = carril.fijo ?? (camina ? carril.base : ahora)
+
+    const cursores = y === 0 && !(plan.arrays || []).length
+      ? plan.indices
+          .map((ix) => ({ nombre: ix.nombre, n: Number(valorDe(step, ix.nombre)?.value) }))
+          .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n <= texto.length)
+      : []
+    if (camina) cursores.push({ nombre: carril.nombre, n: carril.base.length - ahora.length })
+    const activos = new Set(cursores.map((c) => c.n))
+
+    items.push(
+      ...charRow(texto, {
+        y,
+        prefix: `s_${carril.nombre}_`,
+        toneOf: (_c, i) => (activos.has(i) ? 'accent' : 'base'),
+      })
+    )
+    items.push({
+      type: 'callout', key: `lbl_${carril.nombre}`, x: -1, y, z: 0,
+      text: carril.nombre, dx: -56, dy: 0, tone: 'base',
+    })
+    cursores.forEach((c, n) =>
+      items.push(pointer(`p_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
+    )
+    y += 2
+  }
+
+  // 2. Un entero en modo bits se dibuja como byte: ahí el bit ES el significado.
+  if (plan.bits) {
+    for (const c of plan.contadores) {
+      const v = valorDe(step, c.nombre)
+      if (!v) continue
+      items.push(...bitRow(Number(v.value), { y, prefix: `b_${c.nombre}_` }))
+      items.push({
+        type: 'callout', key: `lblb_${c.nombre}`, x: -1, y, z: 0,
+        text: `${c.nombre} = ${v.value}`, dx: -14, dy: 0, tone: v.changed ? 'accent' : 'base',
+      })
+      y += 2
+    }
+    return items
+  }
+
+  // 3. Los escalares.
+  //
+  //    Si hay un carril, el carril ES el tema: los enteros sueltos ya salen en
+  //    la tabla de Estado, con su resaltado de cambio. Dibujarlos además como
+  //    cubos no añade nada que la tabla no diga y le quita sitio a lo único que
+  //    un diagrama puede enseñar y una tabla no: la estructura que se recorre.
+  //
+  //    Si NO hay carril (fizzbuzz, lcm, pgcd…), entonces los números son lo
+  //    único que hay, y ahí sí se dibujan: como barras, porque entre números lo
+  //    que se compara es la magnitud.
+  //
+  //    Un array de enteros es un carril igual que una cadena, y al principio
+  //    no estaba contemplado aquí: `size` y `temp` se dibujaban en x=0, y=0,
+  //    que es LA MISMA CELDA que el primer elemento de `tab`. Dos cubos en el
+  //    mismo sitio, uno tapando al otro.
+  if (!plan.carriles.length && !(plan.arrays || []).length && !(plan.nodos || []).length) {
+    const sueltos = [...plan.contadores, ...plan.caracteres]
+      .map((c) => ({ c, v: valorDe(step, c.nombre) }))
+      .filter((e) => e.v)
+
+    const numeros = sueltos.filter((e) => /^-?\d+$/.test(String(e.v.value)))
+    const otros = sueltos.filter((e) => !/^-?\d+$/.test(String(e.v.value)))
+
+    items.push(
+      ...valueBars(numeros.map((e) => Number(e.v.value)), {
+        x: 0, prefix: 'n_', peak: plan.escala,
+        toneOf: (_v, i) => (numeros[i].v.changed ? 'accent' : 'base'),
+      }).map((it, i) => ({ ...it, sub: numeros[i].c.nombre }))
+    )
+
+    otros.forEach((e, i) => {
+      const m = String(e.v.value).match(/^(.)\s*\((\d+)\)$/)
+      items.push({
+        key: `k_${e.c.nombre}`,
+        x: 3 + i, y: 0, h: 1,
+        label: m ? displayChar(m[1]) : String(e.v.value),
+        sub: e.c.nombre,
+        tone: e.v.changed ? 'accent' : 'base',
+        hatch: Boolean(e.v.changed),
+      })
+    })
+  }
+
+  return items
+}
+
+/** ¿Este ejercicio va de bits? Lo dice su código, no su nombre. */
+export function pareceDeBits(codigo) {
+  const src = String(codigo || '')
+  if (/<<|>>|&\s*1\b|\|\s*\(|\^\s*\(/.test(src) && /unsigned|char\s+octet|\bbit\b/i.test(src)) return true
+  // `reverse_bits` no lleva un solo operador de bits: hace `bit * 2 + octet % 2`
+  // y `octet / 2`, que es desplazar y leer el bit bajo escrito con aritmética.
+  // Sigue decidiéndolo el código —no el nombre del ejercicio—, solo que ahora
+  // también reconoce el idioma sin operadores. El `2` es lo que lo distingue de
+  // `print_hex`, que hace lo mismo en base 16 y no es un ejercicio de bits.
+  return /%\s*2\b/.test(src) && /[*/]\s*2\b/.test(src) && /unsigned|\bbit\b|\boctet\b/i.test(src)
+}

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
-import { exercisesByLevel } from '@/data/index'
+import { catalogoPorNivel } from '@/data/catalogo'
 
 const NAV_ITEMS = [
   { to: '/',            icon: Home,     label: 'Inicio'    },
@@ -104,7 +104,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
         </div>
 
         {LEVELS.map(({ nivel, emoji, room, total, to, color, activeBg, activeBar }) => {
-          const levelExs = exercisesByLevel[nivel] ?? []
+          const levelExs = catalogoPorNivel[nivel] ?? []
           const dominados = levelExs.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length
           const pct = Math.round((dominados / (levelExs.length || 1)) * 100)
 

@@ -89,19 +89,6 @@ Devuelve el número de nodos contados.`,
     ],
   },
 
-  animacion: {
-    "tipo": "linked-list",
-    "config": {
-      "valores": [
-        10,
-        20,
-        30,
-        40
-      ],
-      "modo": "contar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -149,41 +136,8 @@ Devuelve el número de nodos contados.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=ft_list_size.c
-file2=../../../../rendu/ft_list_size/ft_list_size.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-    
-    
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1
-    `,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "3\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -296,12 +250,6 @@ int ft_list_size(t_list *begin_list) { ... }`,
     },
   ],
 
-  bajoCelCapot: `Una lista enlazada simple: cada nodo tiene data (contenido) y next (puntero al siguiente).
-El último nodo apunta a NULL (centinela del fin).
-ft_list_size es O(n) — hay que visitar cada nodo.
-La versión recursiva es más elegante pero puede hacer stack overflow para listas muy largas.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'ft_list_size es el ejercicio introductorio a listas enlazadas. Su patrón while(node){count++;node=node->next} se repite en sort_list y otros ejercicios con t_list.',
   relacionados: ['sort_list', 'ft_range', 'ft_rrange'],
 }

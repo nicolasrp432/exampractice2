@@ -1,0 +1,315 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   El recorrido visual de la solución oficial, para CADA ejercicio.
+
+   POR QUÉ NO SE ESCRIBEN A MANO
+   -----------------------------
+   `repeat_alpha` tiene una lección escrita a mano: 209 líneas de prosa, escenas
+   y datos. Excelente, y hay 55 ejercicios más. Escribir 55 deprisa habría
+   repetido el error que este proyecto ya arrastraba en dos sitios —plantillas
+   genéricas disfrazadas de contenido propio—, y una explicación equivocada con
+   pinta de autoridad es peor que ninguna: el alumno no tiene cómo saber que le
+   están mintiendo.
+
+   EL INTENTO QUE FALLÓ, Y QUÉ ENSEÑÓ
+   ----------------------------------
+   El primer plan fue emparejar cada línea de `desglose` con su línea real del
+   código (vía `anotarTraza`) y guardar el estado en ese instante. Salieron
+   6 de 56. El motivo: `desglose.lineas[].codigo` a veces es prosa
+   —«cuenta cuántas palabras hay»— y no código literal, así que no hay nada con
+   qué emparejarla. Rellenar esos huecos por aproximación habría sido volver a
+   inventar, en menor escala.
+
+   LO QUE SÍ SE HACE
+   -----------------
+   Ejecutar de verdad la solución oficial de cada ejercicio con un caso de
+   prueba representativo y guardar su traza. Ni una palabra inventada: son los
+   valores que toma ESE código. En el navegador la pinta el mismo `TraceScene`
+   que ya usa el alumno sobre su propio código, así que:
+
+     · la explicación de cada línea sigue saliendo de `desglose` por el mismo
+       camino de siempre (`anotarTraza`/`notaPara`), y solo aparece donde de
+       verdad casa;
+     · el dibujo es el mismo que verá luego con su código;
+     · y funciona sin compilador, que es lo que permite ofrecerlo ANTES de
+       escribir nada y en un despliegue estático.
+
+   La traza se submuestrea: se prefieren los pasos en los que algo cambió, con
+   un tope por ejercicio. Y como el alumno ve una selección, el resaltado de
+   «esto acaba de cambiar» se recalcula sobre los pasos que SÍ se ven: si no,
+   señalaría cambios respecto a un paso que nadie llegó a mirar.
+
+   Uso:  node scripts/gen-lecciones.mjs [--check] [--solo id1,id2]
+   ──────────────────────────────────────────────────────────────────────────── */
+import { readdirSync, writeFileSync, readFileSync, mkdtempSync, mkdirSync, existsSync, rmSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const argv = process.argv.slice(2)
+const CHECK = argv.includes('--check')
+const soloArg = argv.find((a) => a.startsWith('--solo'))
+const SOLO = soloArg
+  ? (soloArg.split('=')[1] || argv[argv.indexOf(soloArg) + 1] || '').split(',').filter(Boolean)
+  : null
+
+/** Tope de pasos por ejercicio: por encima, ni se lee ni cabe en el bundle. */
+const TOPE = 48
+/** Por debajo de esto el recorrido no enseña nada y no se emite. */
+const MINIMO = 4
+/** Largo cómodo de recorrer con el deslizador, para desempatar casos. */
+const LEGIBLE = 24
+
+const { buildFullCode } = await import(join(ROOT, 'src/utils/testHarnesses.js'))
+const { instrument } = await import(join(ROOT, 'src/utils/tracer/instrumenter.js'))
+const { parseTraceStream } = await import(join(ROOT, 'src/utils/tracer/traceParser.js'))
+
+const base = join(ROOT, 'src/data/exercises')
+const exercises = []
+for (const lvl of readdirSync(base)) {
+  for (const f of readdirSync(join(base, lvl))) exercises.push((await import(join(base, lvl, f))).default)
+}
+exercises.sort((a, b) => a.nivel - b.nivel || a.id.localeCompare(b.id))
+
+const SALIDA = join(ROOT, 'src/data/lecciones')
+const dir = mkdtempSync(join(tmpdir(), 'lecciones-'))
+
+/**
+ * Ejecutar el binario con unos argumentos y devolver su traza.
+ *
+ * El entrecomillado POSIX importa: sin él, un argumento con espacios
+ * —`"hola mundo"`, que es media docena de tests— llega al programa partido en
+ * dos, y es exactamente el fallo que el alumno veía al compilar `strobe`.
+ */
+function correr(bin, dir, id, args, full) {
+  const errFile = join(dir, `${id}.err`)
+  const outFile = join(dir, `${id}.out`)
+  const cmd = [JSON.stringify(bin), ...args.map((a) => `'${a.replace(/'/g, "'\\''")}'`)].join(' ')
+  try {
+    execFileSync('bash', ['-c', `${cmd} 2>${JSON.stringify(errFile)} >${JSON.stringify(outFile)}`], { stdio: 'pipe' })
+  } catch { /* un código de salida distinto de 0 no invalida la traza */ }
+  const stderr = existsSync(errFile) ? readFileSync(errFile, 'utf8') : ''
+  const stdout = existsSync(outFile) ? readFileSync(outFile, 'utf8') : ''
+  const pasos = (parseTraceStream(stderr, full).steps || []).filter((p) => Number.isInteger(p.line))
+  return { stdout, pasos }
+}
+
+/**
+ * Elegir el caso de prueba MIDIENDO cuánto del algoritmo recorre.
+ *
+ * Antes se cogía el primer test de tipo `normal` con salida. Para
+ * `sort_int_tab` eso era `1 2 3` → `1 2 3`: una ordenación que no intercambia
+ * nada, porque la entrada ya venía ordenada. No es falso, pero como ejemplo no
+ * sirve de nada —el alumno ve el bucle girar y el `if` del intercambio no
+ * entra nunca—, y la heurística no tenía forma de saberlo.
+ *
+ * Ahora se ejecutan todos los casos y gana el que toca más líneas distintas
+ * del código: un caso que se salta la rama interesante pierde por definición.
+ * A igualdad de cobertura gana el más corto, que se lee mejor.
+ */
+function mejorCaso(ex, bin, dir, full) {
+  const casos = (ex.tests || []).filter((t) => t && Array.isArray(t.entrada))
+
+  const ejecutados = casos.map((t) => {
+    const args = t.entrada.map(String)
+    const { stdout, pasos } = correr(bin, dir, ex.id, args, full)
+    return {
+      args,
+      stdout,
+      pasos,
+      cobertura: new Set(pasos.map((p) => `${p.functionName}:${p.line}`)).size,
+      // Salió sin encontrar nada: `(null)`, vacío. Recorre mucho y enseña poco.
+      fallido: !stdout.trim() || stdout.trim() === '(null)',
+      // Un argumento vacío o cero suele saltarse el algoritmo por la puerta de
+      // atrás: `pgcd 0 5` devuelve 5 sin aplicar Euclides ni una vez.
+      degenerado: args.length === 0 || args.some((a) => a === '' || a === '0'),
+    }
+  })
+
+  // La cobertura sola tiene un punto ciego: un caso que encuentra lo que busca
+  // y sale pronto toca MENOS líneas que uno que recorre todo y no encuentra
+  // nada, así que `ft_strpbrk` elegía el que imprime `(null)`. Se descartan
+  // primero los casos que no llegan a un resultado, y solo entre los que
+  // quedan se mide. Es un orden de preferencias, no una demostración: si todos
+  // los casos de un ejercicio son del tipo descartado, se usan igualmente.
+  const filtros = [(c) => !c.fallido && !c.degenerado, (c) => !c.fallido, () => true]
+  let candidatos = []
+  for (const filtro of filtros) {
+    candidatos = ejecutados.filter(filtro)
+    if (candidatos.length) break
+  }
+
+  // Con la misma cobertura gana el que mejor se lee. Antes ganaba el más
+  // corto, y para `ft_strlen` eso elegía `"a"` teniendo `"hello world"` a
+  // mano: una sola iteración no deja ver que haya un bucle. Cincuenta
+  // tampoco, así que no gana el más largo: gana el más cercano a LEGIBLE.
+  const distancia = (c) => Math.abs(c.pasos.length - LEGIBLE)
+
+  let mejor = null
+  for (const c of candidatos) {
+    if (
+      !mejor ||
+      c.cobertura > mejor.cobertura ||
+      (c.cobertura === mejor.cobertura && distancia(c) < distancia(mejor))
+    ) {
+      mejor = c
+    }
+  }
+  return mejor
+}
+
+/**
+ * Elegir qué pasos se enseñan.
+ *
+ * Se guardan siempre el primero y el último, y se prefieren los pasos en los
+ * que alguna variable cambió: un paso que no cambia nada repite el dibujo
+ * anterior y gasta un hueco. Si aun así sobran, se reparten uniformemente para
+ * no quedarse con el principio y perder el final.
+ */
+function elegir(pasos, tope) {
+  if (pasos.length <= tope) return pasos.slice()
+
+  const interesantes = []
+  for (let i = 1; i < pasos.length - 1; i++) {
+    if ((pasos[i].variables || []).some((v) => v.changed)) interesantes.push(i)
+  }
+  const candidatos = interesantes.length >= tope - 2
+    ? interesantes
+    : [...new Set([...interesantes, ...pasos.map((_, i) => i)])].sort((a, b) => a - b).slice(1, -1)
+
+  const hueco = (tope - 2) / candidatos.length
+  const elegidos = new Set([0, pasos.length - 1])
+  for (let k = 0; k < tope - 2 && k < candidatos.length; k++) {
+    elegidos.add(candidatos[Math.min(candidatos.length - 1, Math.floor(k / hueco))])
+  }
+  // Si el reparto proporcional repitió índices, se rellena linealmente.
+  for (let k = 0; elegidos.size < tope && k < candidatos.length; k++) elegidos.add(candidatos[k])
+
+  return [...elegidos].sort((a, b) => a - b).map((i) => pasos[i])
+}
+
+/**
+ * Recalcular «esto acaba de cambiar» sobre los pasos que se ven.
+ *
+ * El parser lo marca comparando con el paso inmediatamente anterior de la misma
+ * función. Al submuestrear, ese paso puede no enseñarse nunca, y entonces el
+ * resaltado señalaría un cambio invisible —o se perdería uno visible—. Se
+ * recalcula contra el paso anterior MOSTRADO, que es lo que el alumno compara.
+ */
+function remarcarCambios(pasos) {
+  const previo = new Map()
+  return pasos.map((p) => {
+    const fn = p.functionName || 'main'
+    const antes = previo.get(fn)
+    const variables = (p.variables || []).map((v) => ({
+      ...v,
+      changed: antes ? antes.get(v.name) !== v.value : true,
+    }))
+    previo.set(fn, new Map(variables.map((v) => [v.name, v.value])))
+    return { ...p, variables }
+  })
+}
+
+/**
+ * Anonimizar las direcciones de memoria.
+ *
+ * Una dirección real (`0x7ffd0fe65198`) cambia en cada ejecución por ASLR, así
+ * que el recorrido guardado nunca coincidiría consigo mismo y `--check` no
+ * podría detectar una desviación de verdad. Y al alumno tampoco le dice nada:
+ * lo único que importa de un puntero aquí es si es el MISMO que otro o no.
+ *
+ * Se sustituye cada dirección distinta por `0xa1`, `0xa2`… conservando esa
+ * identidad. Siguen pareciendo direcciones a `ES_DIRECCION`, que es lo que
+ * distingue un puntero de una cadena al decidir el dibujo, y son lo bastante
+ * cortas como para que nadie las confunda con una real. `NULL` se queda NULL.
+ */
+function anonimizarDirecciones(pasos) {
+  const vistas = new Map()
+  const mapa = (valor) => {
+    if (!/^0x[0-9a-f]+$/i.test(valor)) return valor
+    if (!vistas.has(valor)) vistas.set(valor, `0xa${vistas.size + 1}`)
+    return vistas.get(valor)
+  }
+  return pasos.map((p) => ({
+    ...p,
+    variables: (p.variables || []).map((v) => ({ ...v, value: mapa(String(v.value)) })),
+  }))
+}
+
+const resultados = []
+
+for (const ex of exercises.filter((e) => !SOLO || SOLO.includes(e.id))) {
+  const fila = { id: ex.id, nivel: ex.nivel, pasos: 0, deOriginales: 0, motivo: '' }
+  resultados.push(fila)
+
+  const v = ex.versiones?.find((x) => x.recomendada) || ex.versiones?.[0]
+  if (!v?.codigo) { fila.motivo = 'sin solución'; continue }
+
+  const fuente = buildFullCode(ex.id, ex.tipoEntrega, v.codigo)
+
+  let full
+  try {
+    full = instrument(fuente).instrumented
+  } catch (e) {
+    fila.motivo = 'no se instrumenta: ' + e.message
+    continue
+  }
+
+  const cFile = join(dir, `${ex.id}.c`)
+  const bin = join(dir, ex.id)
+  writeFileSync(cFile, full)
+  try {
+    execFileSync('cc', ['-w', '-o', bin, cFile], { stdio: 'pipe' })
+  } catch {
+    fila.motivo = 'no compila instrumentado'
+    continue
+  }
+
+  const elegido = mejorCaso(ex, bin, dir, full)
+  if (!elegido) { fila.motivo = 'sin casos de prueba'; continue }
+  const { args, stdout, pasos: todos } = elegido
+  fila.deOriginales = todos.length
+  fila.cobertura = elegido.cobertura
+  if (todos.length < MINIMO) { fila.motivo = `solo ${todos.length} pasos trazados`; continue }
+
+  const pasos = anonimizarDirecciones(remarcarCambios(elegir(todos, TOPE))).map((p) => ({
+    line: p.line,
+    fn: p.functionName || 'main',
+    vars: (p.variables || []).map((x) => [x.name, x.type, String(x.value), x.changed ? 1 : 0]),
+  }))
+
+  fila.pasos = pasos.length
+
+  const leccion = { id: ex.id, args, fuente, stdout, pasos }
+  const destino = join(SALIDA, `${ex.id}.json`)
+  const texto = JSON.stringify(leccion) + '\n'
+
+  if (CHECK) {
+    // Comparar contra lo commiteado, no solo comprobar que se puede generar:
+    // si alguien toca una solución o el instrumentador, el recorrido guardado
+    // deja de corresponderse con el código y nadie se entera.
+    const guardado = existsSync(destino) ? readFileSync(destino, 'utf8') : null
+    if (guardado === null) fila.motivo = 'falta el archivo generado'
+    else if (guardado !== texto) fila.motivo = 'el recorrido guardado ya no coincide'
+  } else {
+    if (!existsSync(SALIDA)) mkdirSync(SALIDA, { recursive: true })
+    writeFileSync(destino, texto)
+  }
+}
+
+rmSync(dir, { recursive: true, force: true })
+
+const hechos = resultados.filter((r) => r.pasos >= MINIMO && !r.motivo)
+const fallos = resultados.filter((r) => r.pasos < MINIMO || r.motivo)
+
+for (const f of fallos) console.error(`!  ${f.id.padEnd(20)} ${f.motivo}`)
+console.log(`\nrecorridos: ${hechos.length}/${resultados.length}`)
+if (CHECK && fallos.length) process.exitCode = 1
+if (!CHECK && hechos.length) {
+  const total = hechos.reduce((a, r) => a + r.pasos, 0)
+  const crudos = hechos.reduce((a, r) => a + r.deOriginales, 0)
+  console.log(`${total} pasos guardados de ${crudos} ejecutados · ${(total / hechos.length).toFixed(1)} por ejercicio`)
+}
+
+export { resultados }

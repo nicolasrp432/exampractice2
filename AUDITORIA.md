@@ -1,0 +1,934 @@
+# Auditoría profunda — 42 Exam Prep
+
+Fecha: 2026-12-04 · 62.918 líneas · 56 ejercicios · bundle 3,45 MB (860 KB gzip)
+
+Todo lo que sigue está **verificado ejecutando el código**, no leído por encima.
+Cada hallazgo lleva la evidencia que lo demuestra.
+
+---
+
+## Resumen sin anestesia
+
+El proyecto tiene una cantidad de trabajo enorme detrás y una base de contenido
+valiosa. Pero ahora mismo tiene tres problemas que no son de pulido, son de fondo:
+
+1. **La plataforma suspende código correcto.** En producción, el 39% de los tests
+   fallan aunque el ejercicio esté perfecto. No es percepción tuya: es un bug.
+2. **Y aprueba código roto.** Cuando los compiladores no responden, un simulador
+   en JavaScript devuelve la respuesta correcta ignorando lo que escribiste.
+3. **El contenido está escrito como un libro, no como una herramienta.** 1 MB de
+   texto por 56 ejercicios. El usuario no lee eso. Lo salta.
+
+Los tres se refuerzan: como los tests fallan sin motivo, no te fías del veredicto;
+como no te fías, lees el texto; como el texto es inmenso, abandonas.
+
+---
+
+## 1. BUG CRÍTICO — los argumentos se rompen al compilar
+
+**Esto es exactamente lo que notaste.** Tu diagnóstico ("parece que recibiera dos
+argumentos pero es solo uno") era correcto.
+
+### La causa
+
+`src/utils/compiler.js:160`
+
+```js
+const judge0Args = Array.isArray(args) ? args.map(String).join(' ') : String(args || '')
+```
+
+Los argumentos se **unen con espacios** en un único string. Judge0 lo vuelve a
+trocear por espacios al ejecutar. Por tanto:
+
+| Lo que define el test | Lo que recibe tu programa | argc |
+|---|---|---|
+| `['abacadaba 42!']` → 1 argumento | `abacadaba` + `42!` → 2 argumentos | 3 en vez de 2 |
+| `['']` → 1 argumento vacío | *(nada)* | 1 en vez de 2 |
+
+Como casi todos los ejercicios empiezan con `if (argc != 2) return (write(1,"\n",1), 0);`,
+el programa imprime un salto de línea y el test falla.
+
+### Prueba ejecutada
+
+Compilé un `repeat_alpha.c` de referencia **correcto** con `gcc -Wall -Wextra -Werror`:
+
+```
+--- argv como ARRAY (lo que hace el servidor local, bien) ---
+./ra "abacadaba 42!"   →  abbacccaddddabba 42!$     ✓ correcto
+./ra ""                →  $                          ✓ correcto
+
+--- argv unido por espacios (lo que hace la capa Judge0, mal) ---
+./ra abacadaba 42!     →  $                          ✗ FALLA
+```
+
+El mismo código correcto pasa o falla según cómo se le pasen los argumentos.
+
+### Alcance medido
+
+Recorriendo los 726 tests de los 56 ejercicios:
+
+| | |
+|---|---|
+| Tests con un argumento que contiene **espacios** | **246** (rotos en Judge0) |
+| Tests con un argumento **vacío** `''` | **38** (rotos en Judge0 **y** Wandbox) |
+| **Total de tests que fallan con código correcto** | **284 / 726 = 39%** |
+| Ejercicios afectados | **34 / 56** |
+
+Y los peor parados son **justo los primeros**, como dijiste:
+
+```
+level1  first_word          15 con espacio + 2 vacíos
+level1  ft_strlen           12 + 2
+level1  ulstr               12 + 2
+level1  ft_putstr           11 + 2
+level1  ft_strcpy           12 + 1
+level1  rev_print           11 + 2
+level1  repeat_alpha         9 + 2
+```
+
+### Por qué solo pasa en producción
+
+Hay 4 capas de compilación en cascada (`src/utils/compiler.js`):
+
+1. `/api/compile-local` → `spawn(binario, args)` — **pasa el array bien**
+2. Judge0 → **une con espacios: roto**
+3. Wandbox → separa por `\n`, aguanta espacios pero **pierde los vacíos**
+4. Simulador JS → ver problema 2
+
+En local funciona la capa 1 y no ves el bug. En Vercel/Firebase,
+`api/compile-local.js` devuelve `compilerUnavailable: true` a propósito
+(no hay gcc en serverless), así que **siempre** se usa la capa 2. De ahí que
+falle desplegado y no en tu máquina.
+
+---
+
+## 2. BUG CRÍTICO — el simulador aprueba código roto
+
+`src/utils/compiler.js`, capa 4:
+
+```js
+if (exerciseId && simulators[exerciseId]) {
+  const stdout = simulators[exerciseId](args)   // <-- `code` no se usa
+  return { compileError: null, stdout, exitCode: 0, mode: 'mock' }
+}
+```
+
+El simulador recibe **solo los argumentos**. Nunca mira el código del usuario.
+Devuelve la salida correcta del ejercicio. Resultado: si los compiladores no
+responden, **todos los tests pasan en verde aunque el editor esté vacío o lleno
+de errores**.
+
+En una herramienta de estudio esto es peor que un fallo técnico: enseña confianza
+falsa justo antes de un examen. El badge naranja "modo simulación" no basta
+—el usuario ve ✓ verde en todos los tests.
+
+El simulador tiene valor como *previsualización offline*. No puede tener valor
+como *veredicto*.
+
+---
+
+## 3. Está sin desarrollar lo que más falta hace: el debug
+
+Lo que hay hoy:
+
+| Fichero | Líneas | Qué es realmente |
+|---|---|---|
+| `components/gdb/GdbStepper.jsx` | 376 | Reproductor de una traza ya calculada |
+| `components/gdb/ManualDebugGuide.jsx` | 484 | **Texto estático** explicando gdb |
+| `utils/tracer/instrumenter.js` | 447 | Inyecta `fprintf(stderr,...)` en el código |
+| `data/exercises/*` → `gdbSteps` | ~70 KB | Trazas **escritas a mano**, ejercicio por ejercicio |
+
+El problema de diseño: **no hay un depurador, hay una película**. El usuario ve
+pasos precalculados y lee un tutorial de gdb aparte. Nunca pone un breakpoint,
+nunca escribe `print`, nunca se equivoca y lo descubre.
+
+Además `gdbSteps` son 1.243 bytes por ejercicio de traza manual que **ya sabe
+generar** el instrumentador automático. Es contenido duplicado y además puede
+contradecir al código real del usuario.
+
+Lo que falta: una consola de depuración donde se escriben comandos de verdad
+(`break`, `next`, `print x`, `watch`) sobre **el código del propio usuario**, con
+la traza real, y que enseñe el comando mientras lo usas.
+
+---
+
+## 4. Datos muertos y bundle desproporcionado
+
+### 400 KB de bash que nunca se ejecutan
+
+| Campo | Peso | % del total | Dónde se usa |
+|---|---|---|---|
+| **`testerReal`** | **400 KB** | **39,6 %** | **En ningún sitio** |
+| `versiones` | 109 KB | 10,8 % | sí |
+| `trampas` | 77 KB | 7,7 % | sí |
+| `gdbSteps` | 68 KB | 6,7 % | sí (sustituible) |
+| `campayoMetodo` | 59 KB | 5,8 % | sí |
+| `desglose` | 52 KB | 5,1 % | sí |
+
+`testerReal` son scripts `tester.sh` del repo rank02 incrustados en cada
+ejercicio. Solo aparecen citados en `exerciseSchema.js` como validación de tipo.
+**Se descargan en el navegador y no se usan jamás.**
+
+### Bundle
+
+```
+dist/assets/index-*.js   3.446,86 kB │ gzip: 860,42 kB
+```
+
+Un único chunk de 3,45 MB. Sin `manualChunks`, sin `lazy()`, sin rutas diferidas.
+Three.js, Firebase, Monaco, framer-motion y los 56 ejercicios completos se
+descargan antes de pintar la primera pantalla. En móvil con 4G eso son varios
+segundos de pantalla en blanco.
+
+---
+
+## 5. Cuatro subsistemas de visualización que hacen lo mismo
+
+```
+src/components/three/      11 ficheros  4.314 líneas   three.js
+src/components/animation/  13 ficheros  ~1.800 líneas  engines + player
+src/components/simulator/   6 ficheros  ~1.500 líneas  visualizadores
+src/components/viz/         4 ficheros  ~800 líneas    stack/punteros
+```
+
+Cuatro familias para el mismo trabajo: *mostrar cómo avanza un algoritmo*.
+Y la lógica de reproducción (play / pausa / velocidad / paso / reset) está
+reescrita al menos **4 veces**:
+
+- `GdbStepper.jsx` — 24 referencias a estado de paso
+- `LogicAnimator.jsx` — 15
+- `animation/useAnimationPlayer.js` — su propia versión
+- `three/*3D.jsx` — 6 componentes con su bucle propio
+
+Cualquier mejora (p. ej. atajos de teclado, scrubbing) hay que hacerla 4 veces.
+
+---
+
+## 6. El 3D no explica nada
+
+`Exercise3DDojo.jsx` + `exerciseThinkingRegistry.js` mapean los **56 ejercicios a
+solo 9 arquetipos** genéricos:
+
+```
+string_mutator · voxel · bitwise · linked_list · ascii_table
+math_reactor · array_bars · word_scanner · memory_cells
+```
+
+Es decir: `ft_strlen`, `rot_13`, `repeat_alpha`, `ulstr`, `ft_strcpy`,
+`alpha_mirror`, `ft_strrev`, `ft_strcmp` y `ft_putstr` comparten **exactamente la
+misma escena 3D**. Pero `ft_strlen` *cuenta*, `rot_13` *desplaza el alfabeto*,
+`repeat_alpha` *multiplica*, `ulstr` *cambia mayúsculas*. Son cuatro ideas
+distintas con un solo dibujo.
+
+El 3D con `OrbitControls` además **cuesta atención**: el usuario gira la cámara en
+vez de leer el algoritmo. Y son 4.314 líneas + three.js (el paquete más pesado del
+bundle) para algo que no distingue un ejercicio de otro.
+
+> Tu instinto aquí es correcto, y la referencia que elegiste lo confirma.
+
+---
+
+## 7. Qué hace bien Algo Lab (y qué copiar exactamente)
+
+Analicé `byte-sized-algorithms.vercel.app` renderizándolo. Lo importante:
+
+### No usa 3D. Usa SVG isométrico.
+
+```
+svgCount: 138   canvasCount: 0
+```
+
+**Cero canvas, cero three.js.** Todo son SVG en proyección isométrica, con caras
+crema, caras negras y tramado diagonal en terracota. Parece 3D, pesa nada, es
+nítido a cualquier zoom, y **la cámara no se puede mover** — así que el usuario
+mira lo que tiene que mirar.
+
+### Una escena, N pasos, resaltado coordinado
+
+El mecanismo central, visto comparando el paso 1 y el paso 4 de la misma lección:
+
+- Paso 1: los 4 bloques se ven iguales, todos en negro+terracota.
+- Paso 4 ("O(1): constant"): **todo se vuelve gris menos el bloque O(1)**.
+  Simultáneamente se resalta la línea 1-2 del pseudocódigo y la fila `O(1)` de la
+  tabla de datos.
+
+Tres representaciones del mismo concepto, resaltadas a la vez. Eso es lo que
+hace que se entienda sin leer.
+
+### Texto mínimo
+
+Por paso: **2 párrafos de ~40 palabras** + un aviso `NOTICE` de 2 líneas.
+Nada más. El diagrama explica; el texto solo nombra.
+
+### Anatomía de pantalla (medida)
+
+```
+1440px
+├── topbar 76px — marca · Learn/Practice/Cheatsheets/Challenges/Progress · buscador · idioma · tema
+├── rail izquierdo 270px — índice del curso, 14 secciones numeradas, progreso 0/4 por sección
+├── tarjeta central 728px
+│     ├── título + badge "01 Foundations / LESSON 1 OF 4"
+│     ├── ESCENA isométrica 680×572 sobre rejilla isométrica tenue
+│     └── riel de pasos: círculos 1..7 con título debajo, activo en terracota, ← →
+└── rail derecho 416px
+      ├── "STEP 1 / 7" + etiqueta CONCEPT
+      ├── título del paso + 2 párrafos
+      ├── callout NOTICE
+      ├── Back / "Next: <título del siguiente paso>"
+      ├── Pseudocódigo (panel oscuro, líneas numeradas, línea activa resaltada)
+      └── Panel de datos ("Steps taken") con la fila activa resaltada
+```
+
+### Tokens
+
+```
+--paper  #f7f4ee   fondo crema cálido
+--ink    #2a2b2f   texto
+--line   #dfdbd2   bordes
+accent   #e2705a   terracota
+fuente   Inter Variable
+```
+
+Tema claro/oscuro resuelto **antes del primer pintado** (script inline en `<head>`),
+así no hay parpadeo.
+
+### Detalle que importa
+
+El botón "siguiente" dice **"Next: Double the input"** — el título del paso
+siguiente, no "Siguiente". El usuario sabe a dónde va antes de pulsar.
+
+---
+
+## 8. Otros defectos verificados
+
+- **`vite.compiler.js` ignora `stdin`.** Recibe el campo y nunca lo escribe al
+  proceso hijo. Los ejercicios con entrada estándar no se pueden probar en local.
+  Tampoco devuelve `signal` ni `isTimeout`, que el cliente sí espera.
+- **El tab "main" ya existe** (`MainTestingLab.jsx`) pero está enterrado como la
+  cuarta pestaña y solo muestra el main para ejercicios de tipo `funcion`. Para
+  `programa` muestra el código del usuario sin más. Tu petición de "ver el main
+  para compilar manual" está medio hecha y mal colocada.
+- **7 pestañas en PracticeMode** (`enunciado · dojo3d · moulinette · main · run ·
+  mnemotecnia · tutor`) en un fichero de **1.997 líneas**. Esa página es el
+  corazón de la app y es la más difícil de tocar.
+- **Doble enunciado por ejercicio** (`subject` + `subjectReal`, 76 KB juntos)
+  cuando el examen real solo tiene uno.
+
+---
+
+## Plan de trabajo propuesto
+
+Ordenado por *daño que elimina*, no por vistosidad.
+
+### Fase 1 — Que el veredicto sea verdad
+1. Escapar correctamente los argumentos en la capa Judge0 y preservar los vacíos.
+2. Que el simulador mock no pueda marcar un test como aprobado.
+3. `vite.compiler.js`: soportar stdin, devolver `signal` e `isTimeout`.
+4. Test de regresión que falle si alguien vuelve a unir argumentos con espacios.
+
+### Fase 2 — Quitar peso muerto
+5. Sacar `testerReal` del bundle (−400 KB).
+6. Un solo `useStepPlayer` para los 4 reproductores.
+7. Code-splitting por ruta + `manualChunks` (three, firebase, monaco).
+
+### Fase 3 — El sistema visual
+8. Tokens de diseño claro/oscuro sin parpadeo.
+9. Primitiva `IsometricStage` en SVG (sustituye a three.js).
+10. Layout lección: escena + pasos + resaltado coordinado (diagrama ↔ código ↔ datos).
+11. Escenas **por ejercicio**, no por arquetipo.
+
+### Fase 4 — El depurador de verdad
+12. Consola con comandos reales de gdb sobre el código del usuario.
+13. Breakpoints en el editor, `print`/`watch` de variables, traza real.
+
+### Fase 5 — Menos texto
+14. Recortar a ~40 palabras por paso; lo demás, plegado o fuera.
+15. El main siempre visible y copiable, para `programa` y para `funcion`.
+
+---
+
+# Addendum — hallazgos aparecidos durante el trabajo
+
+Lo que sigue no estaba en la auditoría inicial: apareció al arreglar lo anterior.
+Lo dejo por escrito porque dos de ellos son más graves que casi todo lo de arriba.
+
+## A. Validación circular — seis ejercicios enseñaban la solución equivocada
+
+**El más grave de todos los hallazgos.**
+
+Había 146 KB de `testsRank02` en los datos de ejercicio: 422 casos derivados del
+`tester.sh` oficial de 42, que viajaban al navegador sin que ninguna vista los
+leyera. Antes de borrarlos por muertos, los puse a correr.
+
+De los 28 ejercicios de tipo `programa` (los únicos comparables: en los de tipo
+`funcion` la salida esperada lleva el formato del main *del tester*), fallaban 8
+casos. Seis eran bugs reales:
+
+| ejercicio | lo que hacía | lo que dice el enunciado |
+|---|---|---|
+| `fizzbuzz` | `Fizz` / `Buzz` / `FizzBuzz` | `fizz` / `buzz` / `fizzbuzz` |
+| `hidenp` | índices invertidos; fallaba **los dos ejemplos del propio enunciado** | 1 cuando s1 se agota recorriendo s2 |
+| `wdmatch` | mismo error, y además imprimía `argv[2]` | muestra la **primera** cadena |
+| `expand_str` | 3 espacios antes de la primera palabra; ignoraba tabuladores | "no spaces or tabs at the beginning" |
+| `do_op` | `Error` sin argumentos | "just displays a newline" |
+| `tab_mult` | rechazaba todo lo que no fuera un dígito 1–9 | "a strictly positive number that fits in an int" |
+
+La causa de que nadie lo notara importa más que los bugs: **la misma lógica
+equivocada estaba en tres sitios y los tres coincidían** — el código de las
+versiones, el simulador JS de respaldo y los datos de test. Los tests no se
+escribieron desde el enunciado: se escribieron para que el código pasara.
+
+La prueba está en las propias descripciones de los tests:
+
+```js
+{ id: 'test_bar', descripcion: '"bar" es subsecuencia', entrada: ['foobar', 'bar'], salida: 'bar\n' }
+```
+
+La descripción dice una cosa y la `entrada` exactamente la contraria.
+
+**La lección, para que no vuelva a pasar:** un test que se escribe mirando al
+código no prueba nada; prueba que el código es igual a sí mismo. Ahora los
+ejemplos literales de cada enunciado son tests, y `--rank02` compara contra el
+tester oficial. Si vuelven a discrepar, gana el enunciado.
+
+## B. El editor se cargaba desde un CDN
+
+`@monaco-editor/react` carga Monaco de jsdelivr en tiempo de ejecución, y
+`monaco-editor` no estaba en las dependencias. El editor — el centro de la
+aplicación — no arrancaba sin internet, detrás de un firewall o con el CDN caído,
+por mucho que esto sea una PWA que dice funcionar offline. Ahora va en el bundle.
+
+## C. 275 KB de datos que nadie leía
+
+Cuatro campos marcados como **obligatorios** en `exerciseSchema.js` sin que
+ninguna vista los mostrara: `testsRank02` (146 KB), `bajoCelCapot` (17 KB),
+`razonEstrategia` (8 KB), `animacion` (8 KB), más 245 KB de `testerReal`
+(scripts bash). No solo pesaban: obligaban a escribirlos en cada ejercicio nuevo.
+Ahí es donde se institucionaliza la saturación de la que hablabas.
+
+## D. Un subsistema entero de animación, muerto
+
+`ExerciseAnimation`, once motores y sus controles: no los importaba nadie. Con
+`BitVisualizer`, `StepTracer`, `FormulaVisualizer`, `FlagVisualizer` y
+`testRunner`, 96 KB de componentes inalcanzables desde la app.
+
+## E. Por qué el 3D no tenía sentido
+
+No era el 3D: era cómo elegía qué dibujar. `Exercise3DDojo` deducía el arquetipo
+por palabras clave del `id` del ejercicio, así que los 56 caían en 8 escenas y
+solo 7 tenían una escrita a mano. Los otros 49 heredaban la que les tocara.
+
+La sustitución no es "2D en vez de 3D": es que **el dibujo ahora sale de la traza
+real del código del alumno**, y la forma la deciden los datos capturados, no el
+nombre del ejercicio. Un 3D genérico sigue estando bien para un concepto genérico
+(memoria, bits, pila, lista) y por eso los cuatro de Fundamentos se quedan.
+
+## F. Dos mentiras en el esqueleto del editor
+
+`exercise.funcionesPermitidas?.join(', ') || 'write'`: una lista vacía se une en
+`''`, que es falsy. Los **19 ejercicios que no autorizan ninguna función**
+anunciaban `write` y arrancaban con un `#include <unistd.h>` que sobra. Quien se
+fiara del esqueleto suspendía la moulinette.
+
+Peor: el simulador de examen tenía su **propia copia** de la función, que
+ignoraba el ejercicio y siempre plantaba un `int main(...)`. Como la plataforma
+añade su main de pruebas al compilar, los **28 ejercicios de tipo `funcion`**
+fallaban ahí con `redefinition of 'main'` aunque estuvieran bien hechos. Esto
+explica literalmente «los primeros ejercicios al compilar no funcionan aunque
+estén bien hechos».
+
+→ `src/utils/placeholder.js`, uno solo para las dos páginas.
+
+## G. Dos pestañas del panel eran inalcanzables
+
+Seis etiquetas de texto en un panel de ~420 px se salían del contenedor unos
+135 px **a cualquier anchura** (medido a 1280, 1500 y 1920). `Campayo` y
+`Tutor AI` quedaban fuera de la vista, accesibles solo arrastrando una barra de
+scroll que en escritorio no se dibuja. Y las seis pestañas estaban escritas dos
+veces, 165 líneas, con los colores ya divergidos entre escritorio y móvil.
+
+## H. Texto invisible en el método Campayo
+
+En «datos puros», `<code className="shrink-0">` dentro de un flex se negaba a
+encoger, empujaba la nota fuera del panel y dejaba un recuadro de 200 px de alto
+con todo su contenido invisible a la derecha.
+
+## I. El depurador no enseñaba a usarse
+
+Tenía la herramienta entera y una chuleta de veinte comandos como única puerta
+de entrada. Una chuleta es referencia: sirve cuando ya sabes qué buscar. Lo que
+faltaba no era la lista de comandos sino el **orden** en que se usan.
+
+Y un fallo del motor: un breakpoint en una línea que la traza nunca recorrió no
+saltaba, y el programa decía «[El programa terminó normalmente]» sin más. El
+alumno concluye que el depurador está roto.
+
+## J. Los 590 KB de datos, con tres causas distintas
+
+1. La barra lateral y la portada importaban `@/data/index` estáticamente.
+2. El cajón del tutor también, y estaba montado en el Layout. Envolverlo en
+   `lazy()` **no arregla nada**: `lazy()` descarga cuando el componente se
+   renderiza, y se renderizaba en toda página aunque estuviera cerrado.
+3. Aun con el grafo de arranque limpio, Rollup sube un módulo compartido entre
+   varias rutas perezosas al chunk de **entrada**.
+
+Las tres hacen falta. Arreglar una sola no mueve el número.
+
+Medido en el navegador sobre el build: portada 1,83 → 1,16 MB; lista por nivel
+1,86 → 1,20 MB; palacio 1,71 → 1,23 MB. `/practicar` sigue en 4,40 MB, y es
+correcto: ahí sí hace falta el ejercicio entero.
+
+## K. Lo que la auditoría de escenas midió (en vez de suponer)
+
+Suponer que «la escena sale de la traza real, así que cada ejercicio tiene la
+suya» era cómodo y falso. `scripts/audit-escenas.mjs` compila la solución
+oficial de los 56, la ejecuta, y le pregunta al planificador qué dibujaría.
+Medirlo sacó cinco defectos invisibles desde fuera:
+
+1. **`argc` y `argv` se dibujaban como el algoritmo.** `argc` vale 2 de
+   principio a fin y competía por el sitio con los números que sí se mueven.
+2. **El filtro de carriles cortos corría después de repartir los cursores**, así
+   que `i` y `n` se marcaban como cursores de un carril que luego se borraba y
+   acababan sin fila Y sin barra. `tab_mult` dibujaba una sola barra: `argc`.
+3. **El pie de cada bloque caía dentro del bloque vecino.** `pgcd` amontonaba
+   `tmp` y `b` en el mismo punto; `tab_mult` enseñaba dos barras y un nombre.
+4. **La sonda arrancaba en la declaración**, así que una local sin inicializar
+   entraba en la traza con lo que hubiera en esa memoria —leerla es
+   comportamiento indefinido en C—. Ese `i = -1077454712` fijaba la escala y
+   dejaba `n = 9` aplastada 222 pasos.
+5. **El reparto agrupaba por nombre sin mirar la función**: la `n` de `main` (9)
+   y el parámetro `n` de `ft_putnbr` (hasta 81) eran la misma entrada.
+
+El criterio también cambió a medias: de «¿tiene carril y cursor?» —que suspendía
+injustamente a la aritmética tipo Euclides— a **«¿cambia el dibujo entre
+pasos?»**, muestreando 12 escenas y contando cuántas salen distintas. Y se
+separó «dibujo quieto» de «programa quieto»: `swap_bits` es una sola expresión y
+ninguna variable cambia en toda la traza, así que ahí el dibujo quieto es fiel y
+exigirle movimiento empujaría a inventarlo.
+
+Resultado: **55 de 56 con dibujo que cambia, 1 justificadamente quieto**, fijado
+por `src/utils/trace/escenas.test.js`.
+
+## L. Contenido inventado con pinta de autoridad
+
+Dos sitios enseñaban cosas falsas con cara de verdad. No es lo mismo que una
+pantalla fea: el alumno no tiene cómo saber que le están mintiendo.
+
+- **El terminal de gdb** de «Aprende a Debugear» se inventaba la salida.
+  `break` contestaba siempre «Breakpoint 1 at 0x11e9: file X.c, line 14»,
+  `print` siempre «$1 = 42», `info locals` cuatro variables fijas. Lo mismo en
+  los 56, sin mirar el código del alumno. Entrena la expectativa de que gdb
+  responde igual pase lo que pase. **Borrado**; la guía lleva al depurador real.
+- **La pestaña Lógica** daba a 48 de 56 una plantilla genérica presentada como
+  análisis propio, con `while (str[i] != '\0')` como «su» bucle principal —a
+  `pgcd`, que no toca una cadena—. **Reconstruida** con `formulaClave`,
+  `desglose` y `trampas`, que los 56 ya tenían escritos a mano y sin usar.
+
+Y uno que resultó NO ser mentira: los `gdbSteps` son ejemplos resueltos
+correctos y propios de cada ejercicio. Lo que fallaba era el nombre —«traza de
+ejecución», «pasos simulados»—, que hacía creer que el depurador había corrido.
+
+## M. Pestañas que no caben (medido dos veces)
+
+Las dos tiras de la app se salían de su contenedor y lo tapaban con
+`overflow-x-auto` sin barra visible:
+
+| Tira | Ancho real | Hueco | Fuera |
+|---|---|---|---|
+| Panel de práctica (6) | 555 px | 420 px | 135 px |
+| Ficha del ejercicio (10) | 1245 px | 848 px | **397 px** |
+
+En la ficha eran tres pestañas siempre ocultas, y cuáles dependía de dónde
+hubiera parado un scroll que no se ve. La solución no es encoger la letra: la
+etiqueta solo hace falta en la pestaña abierta; las demás se reconocen por el
+icono y conservan su nombre en `title` y `aria-label`. Ahora ambas usan
+`TabStrip`. Medido otra vez a 1280, 1440, 1680 y 1920: **0 px fuera**.
+
+## N. El recorrido visual de los 56, y los cuatro defectos que destapó
+
+El pedido pedía apoyo visual propio por ejercicio, al estilo de
+byte-sized-algorithms. Había una lección escrita a mano (`repeat_alpha`, 209
+líneas) y faltaban 55. Escribirlas deprisa habría repetido el error que este
+mismo documento señala en las secciones L y M: plantilla genérica con pinta de
+contenido propio.
+
+Así que no se escribe: se ejecuta. `scripts/gen-lecciones.mjs` compila la
+solución oficial de cada ejercicio, la corre y guarda la traza; el navegador la
+pinta con el mismo `TraceScene` que el alumno usa sobre su propio código.
+
+**Medir eso encontró cuatro defectos que llevaban ahí desde siempre**, tres de
+ellos en el trazador que el alumno usa con SU código:
+
+| Defecto | Qué veía el alumno |
+|---|---|
+| El parser perdía el `[]` de un array | `tab = 140732949456368`, la dirección en decimal. Un `char buf[64]`: un byte de basura |
+| Se sondeaba un puntero tras `free` | En `ft_itoa`, su cadena convertida en basura. La herramienta hacía uso después de liberar |
+| El sondeo arrancaba en la primera escritura del *texto* | En `sort_int_tab`, `temp = 22020`: memoria sin inicializar, distinta en cada ejecución |
+| El caso de prueba era «el primero de tipo normal» | `sort_int_tab` con `1 2 3` → `1 2 3`: una ordenación que no intercambia nada |
+
+El tercero enseña algo general: **una posición en el código no dice cuándo se
+ejecuta**. Lo que sí dice, y se puede comprobar sin ejecutar nada, es en qué
+bloque está. El sondeo vive del `;` de la escritura al `}` que la encierra.
+
+### Lo que el recorrido destapó en el contenido
+
+Poner el plan y la ejecución lado a lado hizo visible que en `sort_int_tab` el
+desglose describía un **algoritmo distinto** del de la solución (dos bucles
+anidados con `j`, cuando la solución usa un índice y lo reinicia). Se reescribió
+contra el código real y se añadió `scripts/audit-desglose.mjs`, que mide una
+sola cosa comprobable: entradas del desglose que nombran una variable que la
+solución no tiene. Da **14 de 56**, y deliberadamente *no* dice «error»: de los
+cuatro verificados a mano, dos eran nombre distinto (`ft_swap` explica `temp`,
+la solución usa `tmp`), uno era abstracción legítima (`wdmatch` llama `s1`/`s2`
+a `argv[1]`/`argv[2]`) y uno era el defecto real. Un informe que clasificara
+solo acertaría dos de cada tres presentándolos con la misma autoridad, que es
+justo el problema que este documento describe en L.
+
+### Dos fallos de pintado que solo se ven con datos reales
+
+- **Dos entradas con el mismo texto se encendían a la vez.** El panel indexaba
+  las anclas por el texto del código, y `sort_int_tab` escribe `i = 0;` dos
+  veces. Ahora se indexa por la entrada.
+- **El plan hablaba de código que no se estaba ejecutando.** «Heredar la última
+  nota anterior» encendía la explicación de la última línea de la solución
+  mientras el programa corría el `main` del arnés. Acotarlo por número de línea
+  no valía —el `main` empieza tres líneas después—; se acota por función.
+
+Ese segundo arreglo falló en silencio en su primera versión: una llamada mal
+hecha al analizador, un `catch` que se la tragaba, y los 126 tests pasando con
+el filtro convertido en un no-op. Hay un test que lo fija precisamente por eso.
+
+### Los arrays de enteros: el hueco que quedaba, y que ya no está
+
+Durante un rato esta sección decía que los arrays de enteros no se podían
+dibujar sin marcar la inicialización en tiempo de ejecución. Era pesimista de
+más, y conviene dejar escrito por qué, porque el razonamiento que lo
+desbloqueó sirve para otras cosas.
+
+El problema es real: de un `int tab[1024]` solo hay escritos los primeros
+elementos y los otros 1021 son basura de la pila, distinta en cada ejecución.
+Lo que faltaba no era una técnica nueva, era darse cuenta de que **el dato ya
+está en el programa**: C no lleva la longitud dentro del array, la lleva al
+lado, y los ejercicios de examen siguen esa convención sin excepción.
+
+Así que se enseña el contenido cuando hay una longitud que lo acote, con tres
+puertas que se cerraron por fallos reales durante la implementación:
+
+| Puerta | El fallo que la justifica |
+|---|---|
+| Un solo nivel de indirección | `char **tab` se leyó como array de bytes: direcciones disfrazadas de datos |
+| La longitud tiene que ser entera | El `t_point size` de `flood_fill` pasó por longitud y el archivo dejó de compilar |
+| El array tiene que indexarse en el cuerpo | Un `int *` que nadie recorre es un escalar por referencia, no un array |
+
+Y un tope duro de 16 elementos: si la longitud mintiera, el daño está acotado,
+y aun entonces no se inventa nada —son los bytes que ese mismo programa está a
+punto de leer—. En un array LOCAL sale aún más barato, porque el tamaño
+declarado se conoce estáticamente y se corta con `min(largo, N)`: ahí es
+imposible salirse.
+
+Dos defectos más cayeron al probarlo con datos de verdad: la longitud se leía
+antes de su primera escritura (misma clase de error que el de `temp`), y los
+escalares se dibujaban en `x=0, y=0`, que es la misma celda que el primer
+elemento del array: dos cubos en el mismo sitio, uno tapando al otro.
+
+**Cobertura real: 2 de 56.** No es poco, es todo lo que hay. De los 11
+ejercicios con punteros a entero, `ft_swap` son dos escalares por referencia,
+`inter` y `union` son tablas de 256 banderas —dibujar 16 de 256 sería ruido—,
+`ft_list_*` y `sort_list` son valores sueltos de nodo, y `ft_range`/`ft_rrange`
+devuelven memoria reservada cuyo tamaño no viaja al lado. Los arrays de datos
+de verdad son `max` y `sort_int_tab`, y los dos se dibujan.
+
+En `sort_int_tab` eso hace visible algo que antes no se veía de ninguna
+manera: `[3,2,1]` → `[2,2,1]` → `[2,3,1]`. Ese estado intermedio con el 2
+duplicado es exactamente **por qué** hace falta la variable `temp`.
+
+## O. Qué dibuja cada uno de los 56, contado
+
+«Apoyo visual para todos los ejercicios» no es una casilla que se marque: es
+una distribución. Medida sobre los 56 recorridos, preguntándole al
+planificador qué pintaría en el marco de pila con más contenido:
+
+| Lo que se dibuja | Cuántos |
+|---|---|
+| Cadena con cursor | 34 |
+| Solo contadores (barras de magnitud) | 10 |
+| Lista enlazada (nodos encadenados hasta NULL) | 4 |
+| Bits | 3 |
+| Array de enteros con cursor | 2 |
+| Cadena con puntero que avanza | 2 |
+| Nada | 1 |
+
+De los 10 «solo contadores» está bien en todos: `pgcd`, `lcm`, `fizzbuzz`,
+`do_op`, `is_power_of_2`, `tab_mult`, `add_prime_sum`, `ft_swap`, `ft_range` y
+`ft_rrange` SON aritmética, y entre números lo que se compara es la magnitud.
+
+El único «nada» es `paramsum`, y es honesto: su `main` tiene tres líneas
+(`put_nbr(argc - 1)`), `argc` no cambia en toda la ejecución y la traza entera
+son 9 pasos. Inventarle un dibujo sería ruido con pinta de apoyo.
+
+### Las listas enlazadas
+
+Eran los cuatro que solo dibujaban contadores, y la estructura más visual que
+hay en todo el conjunto. Ya se recorren. Lo que costó no fue recorrerlas:
+
+1. **La carga no tiene tipo.** `void *data` guarda `char *` en `ft_list_size`
+   y `int *` en los otros tres. Adivinarlo en ejecución —«si los bytes parecen
+   imprimibles, es texto»— sería volver a inventar con pinta de autoridad. Se
+   lee del cast que el propio ejercicio hace (`*(int *)node->data`), y de los
+   campos de su `typedef`, que tampoco se dan por supuestos: se buscan el que
+   apunta a sí mismo y el `void *`, y su posición se calcula con `offsetof`.
+
+2. **Anidar JSON dentro de JSON no funciona.** La primera versión metía los
+   textos como un array JSON dentro del valor JSON del paso. Tres niveles de
+   escapado y una comilla sin escapar rompía el paso entero: salía
+   `"head":"["`. Ahora los nodos van separados por un byte `0x01`, que no
+   aparece en texto, y ese separador delante del primero es lo que marca que
+   el valor es una lista.
+
+3. **Una lista no se indexa.** El primer dibujo reaprovechaba el carril de
+   barras de los arrays, y con él venía el cursor: le ponía un `i = 2` encima
+   al `i` que contaba argumentos en `main`. En C no existe `lst[2]`; al tercer
+   nodo se llega siguiendo dos punteros, y ese es justo el modelo mental que
+   el ejercicio tiene que corregir. Las listas tienen carril propio, sin
+   cursor, y acaban en la celda `NULL` que es la condición de parada del
+   `while (lst)`. La posición del puntero ya se ve: su fila empieza en el nodo
+   al que apunta.
+
+4. **Un bloque que libera deja de dibujar.** El arnés termina con
+   `free(cur->data); free(cur);`. Después de eso `cur` apunta a un nodo vivo
+   con carga muerta, y `tail` —que pasa por el mismo nodo— lee lo mismo:
+   salían enteros como `-1463779232` disfrazados de datos del alumno. No hay
+   forma de saber desde el texto qué nombre es alias de qué nodo, y una
+   posición en el código no dice en qué iteración vamos: el `free` de la
+   primera vuelta ya había ensuciado la línea de arriba en la segunda. Así que
+   la regla es de bloque, no de variable: si un bloque libera, en ese bloque
+   no se dibuja ninguna lista. Se pierde el desmontaje del arnés, que no
+   enseña nada.
+
+En `sort_list` el resultado es el mismo hallazgo que en `sort_int_tab` con
+`temp`: en el paso 34 se ven los dos nodos con un `3` cada uno, justo después
+de `ptr->data = ptr->next->data;`. El `5` ya no está en ningún sitio salvo en
+`tmp`, y ahí se entiende de una vez por qué hace falta.
+
+### Dos defectos que solo salen en el navegador
+
+Ninguno de los 138 tests los habría visto, porque los dos viven en el render:
+
+- **Claves de React repetidas.** Tres filas de nodos empujaban cada una un
+  cursor con la clave `pn_i`. React avisa y puede omitir elementos. La clave
+  ahora lleva el nombre de la fila.
+- **La tabla de Estado pintaba el separador.** `lst` salía como `␁3␁3`. Ahora
+  se lee `3 → 3 → NULL`, igual que se dice en voz alta.
+
+### Un ejercicio de bits sin un solo operador de bits
+
+`reverse_bits` no usa `<<` ni `&`: hace `bit = bit * 2 + octet % 2` y
+`octet = octet / 2`, que es desplazar y leer el bit bajo escrito con
+aritmética. Se quedaba sin dibujo. Lo sigue decidiendo el código y no el
+nombre del ejercicio —`print_hex` hace lo mismo en base 16 y no es de bits—;
+el `2` es lo que los distingue.
+
+### Quien acaba en NULL no perdía su fila por casualidad
+
+El reparto se decidía por el **último** valor de cada variable. `begin_list`
+recorre la lista hasta `NULL`, así que en su último paso ya no parecía una
+lista sino un puntero nulo, y `ft_list_size` se quedaba dibujando solo el
+contador. Ahora decide el último valor que dice algo: un nombre que alguna vez
+llevó una lista es una lista, aunque termine vacía. El mismo fallo afectaba a
+cualquier `char *` que terminase en `NULL`.
+
+### El puntero que avanza
+
+`ft_atoi` no lleva índice: recorre con `str++`. El carril redibujaba una
+cadena más corta en cada paso —`-42`, `42`, `2`— y funcionaba, pero el alumno
+perdía de vista dónde empezó. Si cada valor es un sufijo del más largo, el
+puntero solo ha avanzado, así que se dibuja la cadena entera y quieta con un
+cursor en la posición. Si alguno no es sufijo, la cadena se modificó (`ulstr`:
+`Hello` → `hEllo`) y se dibuja la de ahora.
+
+### Las analogías y los cuestionarios de los 8
+
+Estaban escritos a mano y sin pintar. El argumento para dejarlos ocultos era
+que enseñárselos solo a 8 dejaría a los otros 48 en segunda. Es un mal
+argumento, y por eso ya no está: la respuesta a que falte contenido en 48
+sitios no es esconder el bueno de los otros 8. Se pintan, y donde no hay no se
+pone nada —ni hueco, ni «próximamente», ni versión genérica—. El cuestionario
+es interactivo y la explicación solo aparece **después** de contestar: puesta
+antes, es otro párrafo que se salta.
+
+## P. Lo que solo se ve midiendo el build
+
+Hasta aquí la auditoría miraba el contenido. Esto mira lo que el navegador
+descarga de verdad, medido sobre `npm run build` y servido con `vite preview`,
+contando el peso transferido por ruta:
+
+| Ruta | Antes | Después |
+|---|---|---|
+| `/ejercicio/<id>` | 4021 KB | **1727 KB** |
+| `/practicar/<id>` | 4061 KB | 4061 KB |
+| `/fundamentos` | 2174 KB | 2174 KB |
+| `/` | 1038 KB | 1038 KB |
+
+Mi sospecha antes de medir era three.js y Firebase, que es lo que la auditoría
+llevaba apuntado como pendiente. Los dos estaban muy por debajo del verdadero
+culpable: **Monaco, 2,2 MB, en todas las páginas de ejercicio, también en
+móvil**. Lo metían dos cosas:
+
+- `CodeViewer`, que mostraba las soluciones con Monaco en **modo solo-lectura**:
+  un editor completo para pintar de colores veinte líneas que nadie puede
+  tocar. Ahora reutiliza el mismo `CodePanel` que ya usaban la lección y el
+  recorrido generado desde la traza, con un resaltador de C de 120 líneas
+  escrito aquí. Un solo renderizador de código en toda la aplicación.
+- `DojoLadder`, el único sitio de la página donde el alumno SÍ escribe, que
+  estaba importado de forma normal y por tanto entraba en la carga aunque no
+  se abriera nunca su pestaña. Ahora es `lazy()`.
+
+Monaco sigue en `/practicar` y en el simulador, que es donde se escribe.
+
+El resaltador prefiere no colorear a colorear mal: reconoce comentario,
+cadena, preprocesador, palabra reservada y número, y deja lo demás en el color
+del texto. Un `ft_strlen` sin color solo es sobrio; pintado como palabra del
+lenguaje enseñaría C que no existe. El test que importa no es el de los
+colores, es el que comprueba que el texto se reconstruye carácter a carácter
+en las 56 soluciones: un resaltador que se come un `*` enseña código que no
+compila, y nadie lo mira dos veces porque los colores distraen.
+
+### El código de las soluciones era invisible
+
+Al enchufar el panel compartido salió un fallo que llevaba tiempo ahí y que
+ningún test podía ver. Los colores del tema están declarados en
+`tailwind.config.js` como `'var(--code-ink)'`. Con esa forma, **Tailwind no
+genera la clase cuando se le pide opacidad**: ante un `text-code-ink/75` no
+emite nada, sin aviso y sin error de build. El elemento se queda con el color
+que herede, que en el panel de código era `rgb(24,24,27)` sobre un fondo
+`rgb(27,29,33)`: contraste 1,01:1.
+
+No era un sitio: eran **13 clases en 8 ficheros**. Las de fondo simplemente no
+hacían nada; las de texto son las peligrosas, porque dejan el texto del color
+equivocado y parece una decisión de diseño.
+
+El arreglo es de raíz, no de parche: los 24 tokens se declaran ahora como
+función, que devuelve el `var()` de siempre sin modificador y un `color-mix`
+con él. Dos tests lo vigilan —uno comprueba que cada token responde a la
+opacidad, otro que no quede ninguna clase pidiéndosela a un token que no la
+admita—, porque el modo de fallar de este error es ser silencioso.
+
+### Dónde está el texto, contado
+
+497 KB de datos para 56 ejercicios: 9 KB de prosa por ejercicio. Repartido:
+
+| Campo | Peso | % |
+|---|---|---|
+| `versiones` (código) | 107,5 KB | 21% |
+| `trampas` | 71,5 KB | 14% |
+| `gdbSteps` | 61,4 KB | 12% |
+| `campayoMetodo` | 54,9 KB | 11% |
+| `tests` | 38,6 KB | 8% |
+| `desglose` | 38,0 KB | 7% |
+| `subjectReal` | 37,5 KB | 7% |
+| `palacio` | 35,9 KB | 7% |
+| `subject` | 30,3 KB | 6% |
+
+`subject` y `subjectReal` conviven: 68 KB entre los dos. Al medirlos di por
+hecho que uno era paráfrasis del otro y los apunté como el candidato más claro
+a recortar. **Me equivoqué, y lo dejo escrito porque el error es instructivo**:
+al leerlos se ve que hacen cosas distintas. El real de `ft_strcmp` dice
+«Reproduce the behavior of the function strcmp (man strcmp)», que es lo que el
+examen pone de verdad; el otro explica qué significa devolver menor, igual o
+mayor que cero. Uno es el enunciado y el otro es el enunciado entendido. Dos
+campos con contenido parecido no son duplicación hasta que los lees.
+
+Lo que sí había era algo peor que duplicación: **se contradecían**.
+
+## Q. Cuando el mismo dato vive en tres sitios
+
+### Las funciones permitidas no coincidían
+
+Cada ejercicio lleva la lista de funciones autorizadas escrita **tres veces**:
+en `subject`, en `subjectReal` y en `funcionesPermitidas`, que es la que la
+plataforma aplica al compilar. Discrepaban en cuatro, y siempre en el mismo
+sentido: el enunciado que se ve por defecto era el restrictivo.
+
+| Ejercicio | Lo que se veía | Lo que el examen permite |
+|---|---|---|
+| `pgcd` | ninguna | `printf, atoi, malloc, free` |
+| `camel_to_snake` | `write` | `malloc, free, realloc, write` |
+| `fprime` | `write` | `printf, atoi` |
+| `add_prime_sum` | `write` | `write, exit` |
+
+Usar una función prohibida es un cero en el examen; creer que una permitida
+está prohibida cuesta tiempo que no hay. En `pgcd` el alumno se ponía a leer
+argv a mano sin necesidad, y en `camel_to_snake` se ocultaba `malloc`, que
+cambia la solución entera. Corregidas contra el enunciado real y el campo que
+se aplica, que coincidían entre sí en los cuatro casos, y con un test que los
+mantiene de acuerdo mientras el dato siga viviendo en tres sitios.
+
+### «argc = 2» para los veintiocho programas
+
+La ficha «Las 5 preguntas clave» respondía `argc = 2 (programa + 1 arg)` para
+todos los programas, escrito a mano. Es **falso en 11 de los 28**:
+
+| Argumentos | Ejercicios |
+|---|---|
+| 0 | `fizzbuzz` |
+| 2 | `inter`, `union`, `wdmatch`, `hidenp` |
+| 3 | `do_op`, `search_and_replace` |
+| variable | `paramsum` |
+
+Esto no es cosmética: **es exactamente el fallo de «compilo el ejercicio, está
+bien hecho y no funciona»**. Con la guarda `if (argc != 2)` copiada de la
+ficha, `do_op 3 + 5` rechaza la única forma correcta de llamarlo. Ahora el
+número sale de los casos de prueba, que son los que de verdad se ejecutan, y
+los casos de cero argumentos se reconocen como la prueba de la guarda y no
+como uso normal.
+
+### `pgcd` se practicaba como lo que no es
+
+Su enunciado dice «Write a program», sus funciones autorizadas son las de un
+programa (`printf`, `atoi`) y **su propia solución de referencia rank02 es un
+programa con `main`**. Pero `tipoEntrega` decía `funcion` y las dos versiones
+que el alumno estudia eran funciones puras: en el examen habría tenido que
+escribir el `main`, leer argv con `atoi` e imprimir, que es justo lo que no
+había practicado nunca.
+
+Convertido a programa, con Euclides dentro, que es lo que se aprende. Sus seis
+casos de prueba ya tenían forma de programa (`entrada: ["3","6"]`,
+`salida: "3\n"`) y siguen pasando. Comprobado que es el único de los 56:
+cruzar «Write a program / Write a function» del enunciado con `tipoEntrega`
+da un solo desalineado.
+
+Verificado con `scripts/verify-solutions.mjs`: **56/56 ejercicios, 314/314
+casos**, compilando y ejecutando de verdad.
+
+### La etiqueta decía lo contrario de lo que pasa
+
+El selector de enunciado ofrecía «Vigente» y «Examen real (rank02)». «Vigente»
+da a entender que el del examen está caducado, y es al revés: el de rank02 es
+el texto literal del examen. Ahora son «Explicado» y «Como en el examen», que
+es lo que son.
+
+## Lo que queda pendiente
+
+- **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
+  arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
+  primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
+  tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
+- **Los 56 ejercicios en un solo trozo**: `ejercicios-*.js` pesa 497 KB y se
+  descarga entero para ver uno. Partirlo pide una API asíncrona y tocar los 23
+  sitios que usan `allExercises`; varios de ellos (catálogo, buscador,
+  simulador de examen) los necesitan todos de verdad, así que el ahorro real
+  es menor de lo que parece.
+- **Triar los 14 de `audit-desglose`**: el informe los señala, clasificarlos
+  pide leer cada uno. Dos clases son cosméticas y una es un defecto real.
+- **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
+  generado desde la traza cubre los 56, pero una lección redactada enseña el
+  *porqué*, no solo el *qué*.
+- **Firebase**: 674 KB medidos, en TODAS las rutas, incluida la portada. Hacerlo perezoso toca la lógica de
+  sincronización, que no se puede probar aquí sin una cuenta.
+- **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
+  pero no en portátil, donde el visor del pilar 1 cae en el pliegue. Medido,
+  `/fundamentos` pasa de 1651 KB en móvil a 2174 KB en portátil. Es real, pero
+  es el tercer problema de peso, no el primero: ver la sección P.
+- **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
+  diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
+  ahí es donde está el control real.

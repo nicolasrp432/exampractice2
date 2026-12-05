@@ -5,6 +5,7 @@ import {
   ArrowRight, CheckCircle2, BookOpen, Layers, Lightbulb, Zap, Code2, AlertTriangle
 } from 'lucide-react'
 import Editor from '@monaco-editor/react'
+import '@/lib/monacoSetup'
 import clsx from 'clsx'
 import { decodeSubject, getToolById } from '@/utils/tools'
 import { allExercises } from '@/data/index.js'

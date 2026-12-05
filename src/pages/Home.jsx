@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { Flame, Shuffle, BookOpen, Map, Wrench, BarChart2, Clock, ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
-import { allExercises, exercisesByLevel } from '@/data/index'
+import { catalogo, catalogoPorNivel } from '@/data/catalogo'
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 const ROOMS = [
@@ -101,7 +101,7 @@ function ExerciseCell({ exercise, estado }) {
         'hover:bg-white hover:border-zinc-200 hover:shadow-card'
       )}
     >
-      <span className="text-xl leading-none">{exercise.palacio.emoji}</span>
+      <span className="text-xl leading-none">{exercise.emoji}</span>
       <span className="text-[10px] text-zinc-500 text-center leading-tight truncate w-full text-center">
         {exercise.nombre.replace('ft_', '').replace('_', ' ')}
       </span>
@@ -120,7 +120,7 @@ function ReviewCard({ exercise, progreso }) {
       to={`/practicar/${exercise.id}`}
       className="flex items-center gap-3 p-3 rounded-lg hover:bg-zinc-50 transition-colors group"
     >
-      <span className="text-2xl">{exercise.palacio.emoji}</span>
+      <span className="text-2xl">{exercise.emoji}</span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-zinc-800 truncate">{exercise.nombre}</p>
         <p className="text-xs text-zinc-400">
@@ -147,7 +147,7 @@ export default function Home() {
 
   const dominadosPorNivel = useMemo(() => {
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0 }
-    allExercises.forEach(ex => {
+    catalogo.forEach(ex => {
       const p = ejercicios[ex.id]
       if (p?.estado === 'dominado') counts[ex.nivel]++
     })
@@ -156,7 +156,7 @@ export default function Home() {
 
   const paraRepasar = useMemo(() => {
     const hoy = new Date()
-    return allExercises
+    return catalogo
       .filter(ex => {
         const p = ejercicios[ex.id]
         return p?.proximaRepasion && new Date(p.proximaRepasion) <= hoy
@@ -165,7 +165,7 @@ export default function Home() {
   }, [ejercicios])
 
   function examAleatorio() {
-    const id = allExercises[Math.floor(Math.random() * allExercises.length)].id
+    const id = catalogo[Math.floor(Math.random() * catalogo.length)].id
     navigate(`/practicar/${id}`)
   }
 
@@ -287,7 +287,7 @@ export default function Home() {
                 whileInView="visible"
                 viewport={{ once: true, margin: '-40px' }}
               >
-                {(exercisesByLevel[room.nivel] ?? []).map(ex => (
+                {(catalogoPorNivel[room.nivel] ?? []).map(ex => (
                   <motion.div key={ex.id} variants={cellVariants}>
                     <ExerciseCell
                       exercise={ex}

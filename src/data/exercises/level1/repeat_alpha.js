@@ -108,14 +108,6 @@ Al final escribe un salto de línea.`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "abc",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -171,331 +163,8 @@ Al final escribe un salto de línea.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=repeat_alpha.c
-file2=../../../../rendu/repeat_alpha/repeat_alpha.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 "abc" > out1.txt 2>/dev/null
-    ./out2 "abc" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 " !abc " > out1.txt 2>/dev/null
-    ./out2 " !abc " > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "Alex." > out1.txt 2>/dev/null
-    ./out2 "Alex." > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "abacadaba 42!" > out1.txt 2>/dev/null
-    ./out2 "abacadaba 42!" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "zaz" "art" "zul" > out1.txt 2>/dev/null
-    ./out2 "zaz" "art" "zul" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 6. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "zaz" "r" "u" > out1.txt 2>/dev/null
-    ./out2 "zaz" "r" "u" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 7. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "jacob" "a" "b" "c" "e" > out1.txt 2>/dev/null
-    ./out2 "jacob" "a" "b" "c" "e" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 8. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "ZoZ eT Dovid oiME le METol." "o" "a" > out1.txt 2>/dev/null
-    ./out2 "ZoZ eT Dovid oiME le METol." "o" "a" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 9. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "wNcOre Un ExEmPle Pas Facilw a Ecrirw " "w" "e" > out1.txt 2>/dev/null
-    ./out2 "wNcOre Un ExEmPle Pas Facilw a Ecrirw " "w" "e" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 10. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "AkjhZ zLKIJz , 23y " > out1.txt 2>/dev/null
-    ./out2 "AkjhZ zLKIJz , 23y " > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    # 11. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "FOR PONY" > out1.txt 2>/dev/null
-    ./out2 "FOR PONY" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    # 12. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "this        ...       is sparta, then again, maybe    not" > out1.txt 2>/dev/null
-    ./out2 "this        ...       is sparta, then again, maybe    not" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    # 13. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "   " > out1.txt 2>/dev/null
-    ./out2 "   " > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    # 14. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "a" "b" > out1.txt 2>/dev/null
-    ./out2 "a" "b" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    # 15. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "  lorem,ipsum  " > out1.txt 2>/dev/null
-    ./out2 "  lorem,ipsum  " > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    # 16. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "" > out1.txt 2>/dev/null
-    ./out2 "" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-    
-     # 17. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1
-`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["abc"], salida: "abbccc\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: [" !abc "], salida: " !abbccc \n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["Alex."], salida: "Alllllllllllleeeeexxxxxxxxxxxxxxxxxxxxxxxx.\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["abacadaba 42!"], salida: "abbacccaddddabba 42!\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["zaz","art","zul"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["zaz","r","u"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["jacob","a","b","c","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["ZoZ eT Dovid oiME le METol.","o","a"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_9', entrada: ["wNcOre Un ExEmPle Pas Facilw a Ecrirw ","w","e"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_10', entrada: ["AkjhZ zLKIJz , 23y "], salida: "AkkkkkkkkkkkjjjjjjjjjjhhhhhhhhZZZZZZZZZZZZZZZZZZZZZZZZZZ zzzzzzzzzzzzzzzzzzzzzzzzzzLLLLLLLLLLLLKKKKKKKKKKKIIIIIIIIIJJJJJJJJJJzzzzzzzzzzzzzzzzzzzzzzzzzz , 23yyyyyyyyyyyyyyyyyyyyyyyyy \n", fuente: 'tester.sh' },
-    { id: 'tester_11', entrada: ["FOR PONY"], salida: "FFFFFFOOOOOOOOOOOOOOORRRRRRRRRRRRRRRRRR PPPPPPPPPPPPPPPPOOOOOOOOOOOOOOONNNNNNNNNNNNNNYYYYYYYYYYYYYYYYYYYYYYYYY\n", fuente: 'tester.sh' },
-    { id: 'tester_12', entrada: ["this        ...       is sparta, then again, maybe    not"], salida: "tttttttttttttttttttthhhhhhhhiiiiiiiiisssssssssssssssssss        ...       iiiiiiiiisssssssssssssssssss ssssssssssssssssssspppppppppppppppparrrrrrrrrrrrrrrrrrtttttttttttttttttttta, tttttttttttttttttttthhhhhhhheeeeennnnnnnnnnnnnn agggggggaiiiiiiiiinnnnnnnnnnnnnn, mmmmmmmmmmmmmayyyyyyyyyyyyyyyyyyyyyyyyybbeeeee    nnnnnnnnnnnnnnoooooooooooooootttttttttttttttttttt\n", fuente: 'tester.sh' },
-    { id: 'tester_13', entrada: ["   "], salida: "   \n", fuente: 'tester.sh' },
-    { id: 'tester_14', entrada: ["a","b"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_15', entrada: ["  lorem,ipsum  "], salida: "  llllllllllllooooooooooooooorrrrrrrrrrrrrrrrrreeeeemmmmmmmmmmmmm,iiiiiiiiippppppppppppppppsssssssssssssssssssuuuuuuuuuuuuuuuuuuuuummmmmmmmmmmmm  \n", fuente: 'tester.sh' },
-    { id: 'tester_16', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_17', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -730,9 +399,9 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 2,
       titulo: 'i = 0, inicia el bucle',
       codigo: `(gdb) next
-11\t\ti = 0;
+15\t\ti = 0;
 (gdb) next
-12\t\twhile (argv[1][i])  → argv[1][0] = 'a' ≠ '\\0', ENTRA`,
+16\t\twhile (argv[1][i])  → argv[1][0] = 'a' ≠ '\\0', ENTRA`,
       variables: [
         { nombre: 'i', valor: '0', cambio: true, nota: '→ apunta a "a"' },
         { nombre: 'argv[1][0]', valor: "'a' (97)", cambio: false, nota: 'Primer char ≠ \\0' },
@@ -742,10 +411,10 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 3,
       titulo: 'c = "a" → calcula repeat = 1',
       codigo: `(gdb) next
-13\t\tc = argv[1][i];           // c = 'a'
+18\t\tc = argv[1][i];           // c = 'a'
 (gdb) next
-15\t\tif (c >= 'a' && c <= 'z') // 97>=97 && 97<=122 → TRUE
-16\t\t\trepeat = c - 'a' + 1; // 97 - 97 + 1 = 1`,
+19\t\tif (c >= 'a' && c <= 'z') // 97>=97 && 97<=122 → TRUE
+20\t\t\trepeat = c - 'a' + 1; // 97 - 97 + 1 = 1`,
       variables: [
         { nombre: 'c', valor: "'a' (97)", cambio: true, nota: 'Minúscula detectada' },
         { nombre: 'repeat', valor: '97 - 97 + 1 = 1', cambio: true, nota: '← posición 1 en alfabeto' },
@@ -755,14 +424,14 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 4,
       titulo: 'Bucle j: escribe "a" × 1',
       codigo: `(gdb) next
-20\t\tj = 0;
+25\t\tj = 0;
 (gdb) next
-21\t\twhile (j < repeat)  // 0 < 1 → TRUE
-22\t\t\twrite(1, &c, 1);  // output: "a"
+26\t\twhile (j < repeat)  // 0 < 1 → TRUE
+28\t\t\twrite(1, &c, 1);  // output: "a"
 (gdb) next
-23\t\t\tj++;              // j=1
+29\t\t\tj++;              // j=1
 (gdb) next
-21\t\twhile (j < repeat)  // 1 < 1 → FALSE, sale`,
+26\t\twhile (j < repeat)  // 1 < 1 → FALSE, sale`,
       variables: [
         { nombre: 'j', valor: '0 → 1', cambio: true, nota: '' },
         { nombre: 'output', valor: '"a"', cambio: true, nota: '1 carácter escrito' },
@@ -772,12 +441,12 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 5,
       titulo: 'i++ → i=1, c="b" → calcula repeat = 2',
       codigo: `(gdb) next
-24\t\ti++;              // i=1
+31\t\ti++;              // i=1
 (gdb) next
-12\t\twhile (argv[1][i])  // argv[1][1]='b' ≠ '\\0', ENTRA
+16\t\twhile (argv[1][i])  // argv[1][1]='b' ≠ '\\0', ENTRA
 (gdb) next
-13\t\tc = argv[1][i];           // c = 'b'
-16\t\t\trepeat = c - 'a' + 1; // 98 - 97 + 1 = 2`,
+18\t\tc = argv[1][i];           // c = 'b'
+20\t\t\trepeat = c - 'a' + 1; // 98 - 97 + 1 = 2`,
       variables: [
         { nombre: 'i', valor: '1', cambio: true, nota: '' },
         { nombre: 'c', valor: "'b' (98)", cambio: true, nota: '' },
@@ -895,27 +564,7 @@ while (argv[1][i])`,
     },
   ],
 
-  bajoCelCapot: `RAM: argv[1] es un puntero al string del argumento en el stack del proceso.
-Cada argv[1][i] accede a una dirección de memoria: argv[1] + i.
-
-CPU: El bucle externo (i) itera por el array de chars hasta encontrar \\0.
-El bucle interno (j) llama a write() N veces, donde N = posición en alfabeto.
-
-SYSCALL write(1, &c, 1):
-- fd=1 → stdout
-- &c → dirección de la variable local c en el stack
-- 1 → escribe exactamente 1 byte
-Cada write es una llamada al kernel (syscall número 1 en Linux x86-64).
-
-ARITMÉTICA ASCII:
-- 'a'=97, 'z'=122 (rango 97-122)
-- 'A'=65, 'Z'=90  (rango 65-90)
-- La diferencia entre mayúscula y minúscula es siempre 32
-- c-'a'+1 convierte el char a su posición (1-indexed)`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula c-"a"+1 hay que recordarla de memoria. El patrón if/else if/else también. No hay forma de deducirla bajo presión.',
-
   relacionados: ['rot_13', 'rotone', 'ulstr', 'alpha_mirror'],
 
   progreso: {

@@ -5,13 +5,28 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f7f4ee" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="42 Prep" />
     <meta name="description" content="Plataforma de preparación para el examen de programación C de la escuela 42" />
     <title>42 Prep — Plataforma de Estudio</title>
+    <script>
+      // Resolver el tema ANTES del primer pintado: la elección guardada si la
+      // hay, el ajuste del sistema si no. Sin esto, la página parpadea en claro
+      // antes de aplicar el oscuro.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('42prep:theme'); } catch (e) {}
+        if (t !== 'dark' && t !== 'light') {
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = t === 'dark' ? '#0f1012' : '#f7f4ee';
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

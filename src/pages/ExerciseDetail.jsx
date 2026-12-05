@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { getExercise, getPrevExercise, getNextExercise } from '@/data/index'
+import { argumentosDe } from '@/utils/argumentosDe'
 import { useProgressStore } from '@/store/progressStore'
 import { useUserVariants } from '@/hooks/useUserVariants'
 import LevelBadge from '@/components/layout/LevelBadge'
@@ -20,24 +21,29 @@ import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
 import InputPlayground from '@/components/simulator/InputPlayground'
 import LogicAnimator from '@/components/simulator/LogicAnimator'
 import GdbStepper from '@/components/gdb/GdbStepper'
-import DojoLadder from '@/components/dojo/DojoLadder'
+// El Dojo es lo único de esta página donde el alumno ESCRIBE, así que es lo
+// único que necesita Monaco. Importado de forma normal metía sus 2,2 MB en la
+// carga de cualquier ejercicio —también en móvil, también si nunca se abre la
+// pestaña—: medido sobre el build, era más de la mitad de los 4 MB que
+// costaba abrir un ejercicio.
+const DojoLadder = lazy(() => import('@/components/dojo/DojoLadder'))
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
-import Exercise3DDojo from '@/components/three/Exercise3DDojo'
-import MainTestingLab from '@/components/practice/MainTestingLab'
+import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
+import TabStrip from '@/components/common/TabStrip'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
 const TABS = [
-  { id: 'subject',   icon: ClipboardList, label: 'Subject'                },
-  { id: 'logica',    icon: Brain,         label: 'Lógica & 3D'            },
-  { id: 'flashcards',icon: Zap,           label: 'Flashcards C'           },
-  { id: 'mainlab',   icon: Code2,         label: 'Main de Pruebas'        },
-  { id: 'historia',  icon: Sparkles,      label: 'Mnemotecnia & Palacio'  },
-  { id: 'dojo',      icon: Swords,        label: 'Dojo'                   },
-  { id: 'simulador', icon: Gamepad2,      label: 'Simulador'              },
-  { id: 'gdb',       icon: Microscope,    label: 'GDB'                    },
-  { id: 'variantes', icon: Shuffle,       label: 'Soluciones'             },
-  { id: 'pruebate',  icon: Trophy,        label: 'Pruébate'               },
+  { id: 'subject',   icono: ClipboardList, label: 'Subject'               },
+  { id: 'logica',    icono: Brain,         label: 'Lógica'                },
+  { id: 'flashcards',icono: Zap,           label: 'Flashcards C'          },
+  { id: 'mainlab',   icono: Code2,         label: 'Lo que compila gcc'    },
+  { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia & Palacio' },
+  { id: 'dojo',      icono: Swords,        label: 'Dojo'                  },
+  { id: 'simulador', icono: Gamepad2,      label: 'Simulador'             },
+  { id: 'gdb',       icono: Microscope,    label: 'GDB'                   },
+  { id: 'variantes', icono: Shuffle,       label: 'Soluciones'            },
+  { id: 'pruebate',  icono: Trophy,        label: 'Pruébate'              },
 ]
 
 const STATUS_CONFIG = {
@@ -75,7 +81,7 @@ function TabSubject({ exercise }) {
                 : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
             }`}
           >
-            Vigente
+            Explicado
           </button>
           {hasReal && (
             <button
@@ -85,9 +91,9 @@ function TabSubject({ exercise }) {
                   ? 'bg-blue-600 text-white border-blue-600'
                   : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'
               }`}
-              title="Subject literal del repo rank02 (sub.txt)"
+              title="El enunciado tal cual lo da el examen (repo rank02, sub.txt)"
             >
-              Examen real (rank02)
+              Como en el examen
             </button>
           )}
           {hasAlt && (
@@ -117,10 +123,15 @@ function TabSubject({ exercise }) {
         <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Las 5 preguntas clave</p>
         {[
           ['¿Main o función?',  exercise.tipoEntrega === 'programa' ? 'main() — programa completo' : 'función — sin main'],
-          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa' ? 'argc = 2 (programa + 1 arg)' : 'recibe parámetros de función'],
+          // Escrito a mano decía `argc = 2` para TODOS los programas, y es
+          // falso en 11 de los 28: `do_op` recibe tres, `inter` dos,
+          // `fizzbuzz` ninguno. Es justo el fallo de «está bien hecho y no
+          // funciona»: con la guarda `if (argc != 2)` copiada de la ficha,
+          // el programa rechaza la única forma correcta de llamarlo.
+          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa' ? argumentosDe(exercise).texto : 'recibe parámetros de función'],
           ['¿Qué recibe?',      exercise.archivosEsperados?.[0]?.replace('.c', '') ?? '—'],
           ['¿Qué transforma?',  exercise.descripcion?.split('.')[0] ?? '—'],
-          ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver tab Variantes'],
+          ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver la pestaña Soluciones'],
         ].map(([q, a]) => (
           <div key={q} className="flex gap-2 text-sm">
             <span className="text-zinc-300 shrink-0">→</span>
@@ -133,18 +144,11 @@ function TabSubject({ exercise }) {
   )
 }
 
+// El laboratorio 3D que vivía aquí se fue; quedó su `<div>` vacío pintando una
+// tarjeta blanca de 90 px al final de la pestaña. El recorrido visual de verdad
+// está en «Ver ejecución paso a paso», sobre el código del alumno.
 function TabLogicaVisual({ exercise }) {
-  return (
-    <div className="space-y-6">
-      {/* Visual Thinking Guide */}
-      <AlgorithmThinkingGuide exercise={exercise} />
-
-      {/* Laboratorio 3D Dedicado al Ejercicio */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-        <Exercise3DDojo exercise={exercise} />
-      </div>
-    </div>
-  )
+  return <AlgorithmThinkingGuide exercise={exercise} />
 }
 
 function TabHistoria({ exercise }) {
@@ -311,7 +315,6 @@ function TabVariantes({ exercise }) {
               <CodeViewer
                 codigo={version.codigo}
                 titulo={exercise.archivosEsperados?.[0] ?? 'solution.c'}
-                lenguaje="c"
               />
             </>
           )}
@@ -349,7 +352,7 @@ function TabVariantes({ exercise }) {
                   </button>
                 </div>
               </div>
-              <CodeViewer codigo={v.codigo} titulo="mi_variante.c" lenguaje="c" />
+              <CodeViewer codigo={v.codigo} titulo="mi_variante.c" />
             </div>
           ))}
         </div>
@@ -474,9 +477,20 @@ export default function ExerciseDetail() {
     subject:    <TabSubject exercise={exercise} />,
     logica:     <TabLogicaVisual exercise={exercise} />,
     flashcards: <AnkiFlashcardStudio initialExerciseId={exercise.id} />,
-    mainlab:    <MainTestingLab exercise={exercise} />,
+    mainlab: (
+      <TranslationUnit
+        exercise={exercise}
+        code={exercise.versiones?.[0]?.codigo || ''}
+        args={exercise.tests?.[0]?.entrada || []}
+        defaultOpen
+      />
+    ),
     historia:   <TabHistoria exercise={exercise} />,
-    dojo:      <DojoLadder exercise={exercise} />,
+    dojo: (
+      <Suspense fallback={<p className="p-8 text-center text-sm text-ink-soft">Preparando el editor…</p>}>
+        <DojoLadder exercise={exercise} />
+      </Suspense>
+    ),
     simulador: <TabSimulador exercise={exercise} />,
     gdb:       <TabGDB exercise={exercise} />,
     variantes: <TabVariantes exercise={exercise} />,
@@ -522,19 +536,12 @@ export default function ExerciseDetail() {
         </div>
       </div>
 
-      {/* ── Tabs ── */}
-      <div className="flex gap-1 overflow-x-auto pb-1 -mb-1 scrollbar-none">
-        {TABS.map(({ id: tabId, icon: Icon, label }) => (
-          <button
-            key={tabId}
-            onClick={() => setActiveTab(tabId)}
-            className={activeTab === tabId ? 'tab-button-active' : 'tab-button'}
-          >
-            <Icon size={14} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      {/* ── Tabs ──
+          Antes: diez etiquetas, 1245 px de tira en 848 px de hueco, metidas en
+          un `overflow-x-auto scrollbar-none`. Tres pestañas quedaban siempre
+          fuera de la vista y cuáles dependía de dónde hubiera parado el
+          scroll, que además no se veía. */}
+      <TabStrip tabs={TABS} activa={activeTab} onChange={setActiveTab} />
 
       {/* ── Contenido del tab activo ── */}
       <AnimatePresence mode="wait">

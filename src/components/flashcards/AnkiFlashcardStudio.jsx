@@ -7,7 +7,7 @@ import {
   Clock, Zap, Eye, RefreshCw, X, ShieldAlert, Cpu
 } from 'lucide-react'
 import { useFlashcardStore, getPreviewIntervals } from '@/store/flashcardStore'
-import { allExercises } from '@/data/index'
+import { catalogo as allExercises } from '@/data/catalogo'
 import confetti from 'canvas-confetti'
 
 const CATEGORIES = [

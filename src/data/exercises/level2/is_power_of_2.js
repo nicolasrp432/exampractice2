@@ -80,15 +80,6 @@ Además, el 0 no es potencia de 2.`,
     ],
   },
 
-  animacion: {
-    "tipo": "recursion",
-    "config": {
-      "fn": "is_power_of_2",
-      "a": 16,
-      "b": 0
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -135,113 +126,8 @@ Además, el 0 no es potencia de 2.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=is_power_of_2.c
-file2=../../../../rendu/is_power_of_2/is_power_of_2.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 "1024" > out1.txt 2>/dev/null
-    ./out2 "1024" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "1023" > out1.txt 2>/dev/null
-    ./out2 "1023" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "0" > out1.txt 2>/dev/null
-    ./out2 "0" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "1" > out1.txt 2>/dev/null
-    ./out2 "1" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 5. test 
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "-3" > out1.txt 2>/dev/null
-    ./out2 "-3" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1
-`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["1024"], salida: "is_power_of_2(\"1024\") = 1\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["1023"], salida: "is_power_of_2(\"1023\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["0"], salida: "is_power_of_2(\"0\") = 0\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["1"], salida: "is_power_of_2(\"1\") = 1\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["-3"], salida: "is_power_of_2(\"-3\") = 0\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'bitwise',
@@ -381,12 +267,6 @@ return (n > 0 && (n & (n - 1)) == 0);  // == 0 da 0 o 1`,
     },
   ],
 
-  bajoCelCapot: `Las potencias de 2 en binario: 1=0001, 2=0010, 4=0100, 8=1000.
-Solo tienen UN bit en 1. n-1 pone todos los bits por debajo de ese 1 a 1 y lo apaga.
-AND bit a bit: n & (n-1) = 0 solo cuando n tiene exactamente un bit encendido.
-Este truco es la base de muchos algoritmos de optimización de bits.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La solución de una línea (n > 0 && (n & (n-1)) == 0) es contra-intuitiva. Sin haberla visto antes es casi imposible derivarla bajo presión.',
   relacionados: ['reverse_bits', 'swap_bits', 'print_bits'],
 }

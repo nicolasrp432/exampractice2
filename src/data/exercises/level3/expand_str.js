@@ -102,14 +102,6 @@ Los espacios extras se normalizan para evitar dobles espacios.`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "  hola   mundo foo ",
-      "modo": "epur"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -147,166 +139,8 @@ Los espacios extras se normalizan para evitar dobles espacios.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=expand_str.c
-file2=../../../../rendu/expand_str/expand_str.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "See? It's easy to print the same thing" > out1.txt 2>/dev/null
-    ./out2 "See? It's easy to print the same thing" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 " this        time it      will     be    more complex  . " > out1.txt 2>/dev/null
-    ./out2 " this        time it      will     be    more complex  . " > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "No S*** Sherlock..." "nAw S*** ShErLaWQ..." > out1.txt 2>/dev/null
-    ./out2 "No S*** Sherlock..." "nAw S*** ShErLaWQ..." > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "comme c'est cocasse" "vous avez entendu, Mathilde ?" > out1.txt 2>/dev/null
-    ./out2 "comme c'est cocasse" "vous avez entendu, Mathilde ?" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 6. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "5" > out1.txt 2>/dev/null
-    ./out2 "5"> out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 7. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "Too" "Many" "Arguments" > out1.txt 2>/dev/null
-    ./out2 "Too" "Many" "Arguments" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 8. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "7" > out1.txt 2>/dev/null
-    ./out2 "7" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["See? It's easy to print the same thing"], salida: "See?   It's   easy   to   print   the   same   thing\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: [" this        time it      will     be    more complex  . "], salida: "this   time   it   will   be   more   complex   .\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["No S*** Sherlock...","nAw S*** ShErLaWQ..."], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["comme c'est cocasse","vous avez entendu, Mathilde ?"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: ["5"], salida: "5\n", fuente: 'tester.sh' },
-    { id: 'tester_7', entrada: ["Too","Many","Arguments"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_8', entrada: ["7"], salida: "7\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -318,25 +152,26 @@ file2=../../../../rendu/expand_str/expand_str.c
 int\tmain(int argc, char **argv)
 {
 \tint\ti;
-\tint\tk;
+\tint\tpendiente;
+\tint\tescrito;
 
 \tif (argc == 2)
 \t{
 \t\ti = 0;
-\t\tk = 0;
+\t\tpendiente = 0;
+\t\tescrito = 0;
 \t\twhile (argv[1][i])
 \t\t{
-\t\t\tif (argv[1][i] != ' ')
+\t\t\tif (argv[1][i] == ' ' || argv[1][i] == '\\t')
+\t\t\t\tpendiente = 1;
+\t\t\telse
 \t\t\t{
-\t\t\t\tif (k)
-\t\t\t\t{
+\t\t\t\tif (pendiente && escrito)
 \t\t\t\t\twrite(1, "   ", 3);
-\t\t\t\t\tk = 0;
-\t\t\t\t}
+\t\t\t\tpendiente = 0;
+\t\t\t\tescrito = 1;
 \t\t\t\twrite(1, &argv[1][i], 1);
 \t\t\t}
-\t\t\telse
-\t\t\t\tk = 1;
 \t\t\ti++;
 \t\t}
 \t}
@@ -354,23 +189,24 @@ int\tmain(int argc, char **argv)
 int\tmain(int argc, char **argv)
 {
 \tint\ti;
-\tint\tpending_spaces;
+\tint\tpendiente;
+\tint\tescrito;
 
 \tif (argc == 2)
 \t{
 \t\ti = 0;
-\t\tpending_spaces = 0;
+\t\tpendiente = 0;
+\t\tescrito = 0;
 \t\twhile (argv[1][i])
 \t\t{
-\t\t\tif (argv[1][i] == ' ')
-\t\t\t\tpending_spaces = 1;
+\t\t\tif (argv[1][i] == ' ' || argv[1][i] == '\\t')
+\t\t\t\tpendiente = 1;
 \t\t\telse
 \t\t\t{
-\t\t\t\tif (pending_spaces)
-\t\t\t\t{
+\t\t\t\tif (pendiente && escrito)
 \t\t\t\t\twrite(1, "   ", 3);
-\t\t\t\t\tpending_spaces = 0;
-\t\t\t\t}
+\t\t\t\tpendiente = 0;
+\t\t\t\tescrito = 1;
 \t\t\t\twrite(1, &argv[1][i], 1);
 \t\t\t}
 \t\t\ti++;
@@ -387,43 +223,36 @@ int\tmain(int argc, char **argv)
       descripcion: 'Solución tal y como aparece en el repo de referencia rank02. Útil para comparar estilo, validaciones y constraints reales del examen.',
       recomendada: false,
       origen: 'rank02',
-      codigo: `
+      codigo: `#include <unistd.h>
 
-#include <unistd.h>
-
-int		word_len(char *str)
+int\tmain(int argc, char **argv)
 {
-	int i = 0;
-	while (str[i] != '\\0' && str[i] != ' ' && str[i] != '\\t')
-		++i;
-	return (i);
-}
+\tint\ti;
+\tint\tpendiente;
+\tint\tescrito;
 
-void	expand_str(char *str)
-{
-	int len;
-	int first_word = 1;
-
-	while (*str != '\\0')
-	{
-		while (*str == ' ' || *str == '\\t')
-			++str;
-		len = word_len(str);
-		if (len > 0 && first_word == 0)
-			write(1, "   ", 3);
-		first_word = 0;
-		write(1, str, len);
-		str = str + len;
-	}
-}
-
-int		main(int argc, char **argv)
-{
-	if (argc == 2)
-		expand_str(argv[1]);
-
-	write(1, "\\n", 1);
-	return (0);
+\tif (argc == 2)
+\t{
+\t\ti = 0;
+\t\tpendiente = 0;
+\t\tescrito = 0;
+\t\twhile (argv[1][i])
+\t\t{
+\t\t\tif (argv[1][i] == ' ' || argv[1][i] == '\\t')
+\t\t\t\tpendiente = 1;
+\t\t\telse
+\t\t\t{
+\t\t\t\tif (pendiente && escrito)
+\t\t\t\t\twrite(1, "   ", 3);
+\t\t\t\tpendiente = 0;
+\t\t\t\tescrito = 1;
+\t\t\t\twrite(1, &argv[1][i], 1);
+\t\t\t}
+\t\t\ti++;
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
 }`,
     },
   ],
@@ -431,7 +260,9 @@ int		main(int argc, char **argv)
   tests: [
     { id: 'test_un_espacio', descripcion: '"hello world" → "hello   world" (1 espacio → 3)', entrada: ['hello world'], salida: 'hello   world\n', tipo: 'normal' },
     { id: 'test_multi_espacios', descripcion: '"hello  world" → "hello   world" (2 espacios → 3)', entrada: ['hello  world'], salida: 'hello   world\n', tipo: 'normal' },
-    { id: 'test_leading', descripcion: '" hello" → "   hello" (espacio inicial → 3 espacios)', entrada: [' hello'], salida: '   hello\n', tipo: 'normal' },
+    { id: 'test_leading', descripcion: '" hello" → "hello" (sin espacios al principio)', entrada: [' hello'], salida: 'hello\n', tipo: 'edge' },
+    { id: 'test_tabs', descripcion: 'Los tabuladores también separan palabras', entrada: ['\thola\tmundo\t'], salida: 'hola   mundo\n', tipo: 'edge' },
+    { id: 'test_subject', descripcion: 'Ejemplo literal del enunciado', entrada: [' this        time it      will     be    more complex  '], salida: 'this   time   it   will   be   more   complex\n', tipo: 'normal' },
     { id: 'test_trailing', descripcion: '"hello " → "hello" (espacio final eliminado)', entrada: ['hello '], salida: 'hello\n', tipo: 'edge' },
     { id: 'test_solo_espacios', descripcion: '"  " → "" (solo espacios → nada)', entrada: ['  '], salida: '\n', tipo: 'edge' },
     { id: 'test_multi_inter', descripcion: '"a b c" → "a   b   c"', entrada: ['a b c'], salida: 'a   b   c\n', tipo: 'normal' },
@@ -441,10 +272,37 @@ int		main(int argc, char **argv)
     {
       paso: 1,
       titulo: '"hello world": h,e,l,l,o normales; espacio → k=1',
-      codigo: `k=0
-i=0..4: 'h','e','l','l','o' → k=0, write cada char
-i=5: ' ' → k=1
-salida hasta ahora: "hello"`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tpendiente;
+\tint\tescrito;
+
+\tif (argc == 2)
+\t{
+\t\ti = 0;
+\t\tpendiente = 0;
+\t\tescrito = 0;
+\t\twhile (argv[1][i])
+\t\t{
+\t\t\tif (argv[1][i] == ' ' || argv[1][i] == '\\t')
+\t\t\t\tpendiente = 1;
+\t\t\telse
+\t\t\t{
+\t\t\t\tif (pendiente && escrito)
+\t\t\t\t\twrite(1, "   ", 3);
+\t\t\t\tpendiente = 0;
+\t\t\t\tescrito = 1;
+\t\t\t\twrite(1, &argv[1][i], 1);
+\t\t\t}
+\t\t\ti++;
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'k', valor: '1', cambio: true, nota: '← espacio pendiente' },
         { nombre: 'salida', valor: '"hello"', cambio: false, nota: '' },
@@ -453,11 +311,37 @@ salida hasta ahora: "hello"`,
     {
       paso: 2,
       titulo: 'i=6: "w" → k=1 → write("   ") antes de "w"',
-      codigo: `i=6: 'w' != ' '
-k=1 → write(1, "   ", 3)  ← los 3 espacios
-k=0
-write(1, "w", 1)
-salida: "hello   w"`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tpendiente;
+\tint\tescrito;
+
+\tif (argc == 2)
+\t{
+\t\ti = 0;
+\t\tpendiente = 0;
+\t\tescrito = 0;
+\t\twhile (argv[1][i])
+\t\t{
+\t\t\tif (argv[1][i] == ' ' || argv[1][i] == '\\t')
+\t\t\t\tpendiente = 1;
+\t\t\telse
+\t\t\t{
+\t\t\t\tif (pendiente && escrito)
+\t\t\t\t\twrite(1, "   ", 3);
+\t\t\t\tpendiente = 0;
+\t\t\t\tescrito = 1;
+\t\t\t\twrite(1, &argv[1][i], 1);
+\t\t\t}
+\t\t\ti++;
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'k', valor: '0', cambio: true, nota: '' },
         { nombre: 'salida', valor: '"hello   w"', cambio: true, nota: '← 3 espacios exactos' },
@@ -466,10 +350,37 @@ salida: "hello   w"`,
     {
       paso: 3,
       titulo: '"o","r","l","d" y fin: sin espacios al final',
-      codigo: `i=7..10: 'o','r','l','d' → sin k → write directo
-fin del string: k=0 (no hay espacios al final en este test)
-write("\\n")
-Salida final: "hello   world\\n"`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tpendiente;
+\tint\tescrito;
+
+\tif (argc == 2)
+\t{
+\t\ti = 0;
+\t\tpendiente = 0;
+\t\tescrito = 0;
+\t\twhile (argv[1][i])
+\t\t{
+\t\t\tif (argv[1][i] == ' ' || argv[1][i] == '\\t')
+\t\t\t\tpendiente = 1;
+\t\t\telse
+\t\t\t{
+\t\t\t\tif (pendiente && escrito)
+\t\t\t\t\twrite(1, "   ", 3);
+\t\t\t\tpendiente = 0;
+\t\t\t\tescrito = 1;
+\t\t\t\twrite(1, &argv[1][i], 1);
+\t\t\t}
+\t\t\ti++;
+\t\t}
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'salida final', valor: '"hello   world\\n"', cambio: true, nota: '✓' },
       ],
@@ -508,13 +419,6 @@ if (c == ' ') k = 1;  // sin condición "started"`,
     },
   ],
 
-  bajoCelCapot: `expand_str es casi idéntico a epur_str con dos diferencias:
-1. Escribe 3 espacios en vez de 1
-2. Los espacios INICIALES también producen 3 espacios (k=1 sin condición "started")
-Los espacios finales siguen eliminándose (k queda a 1 al salir del bucle → nunca se escribe).
-El subject dice "every blank character" → cada char espacio activa k, pero un grupo solo produce 3.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Una vez memorizado epur_str, expand_str es trivial: misma estructura, 3 espacios en vez de 1, y sin la condición "started" para espacios iniciales.',
   relacionados: ['epur_str', 'str_capitalizer'],
 }

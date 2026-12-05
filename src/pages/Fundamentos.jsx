@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -9,10 +9,32 @@ import {
 import clsx from 'clsx'
 import confetti from 'canvas-confetti'
 import { allExercises } from '@/data/index'
-import Memory3DVisualizer from '@/components/three/Memory3DVisualizer'
-import BitSwitches3D from '@/components/three/BitSwitches3D'
-import LinkedList3D from '@/components/three/LinkedList3D'
-import StackFrames3DVisualizer from '@/components/three/StackFrames3DVisualizer'
+import CuandoSeVe from '@/components/common/CuandoSeVe'
+
+// Los cuatro traen three.js: 512 KB que se descargaban al abrir la página
+// aunque los visores estén por debajo del pliegue. Ahora llegan cuando el
+// alumno se acerca a ellos.
+const Memory3DVisualizer = lazy(() => import('@/components/three/Memory3DVisualizer'))
+const BitSwitches3D = lazy(() => import('@/components/three/BitSwitches3D'))
+const LinkedList3D = lazy(() => import('@/components/three/LinkedList3D'))
+const StackFrames3DVisualizer = lazy(() => import('@/components/three/StackFrames3DVisualizer'))
+
+function Cargando3D() {
+  return (
+    <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-zinc-200 text-sm text-zinc-400">
+      Preparando el modelo 3D…
+    </div>
+  )
+}
+
+/** Un visor 3D que no se descarga hasta que se va a ver. */
+function Visor({ children }) {
+  return (
+    <CuandoSeVe aviso={<Cargando3D />}>
+      <Suspense fallback={<Cargando3D />}>{children}</Suspense>
+    </CuandoSeVe>
+  )
+}
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import { PATTERN_ARCHETYPES } from '@/data/exerciseThinkingRegistry'
 
@@ -453,7 +475,7 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-indigo-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Interactúa con la Memoria en 3D</h3>
                   </div>
-                  <Memory3DVisualizer initialType="string" initialText="42 Madrid" />
+                  <Visor><Memory3DVisualizer initialType="string" initialText="42 Madrid" /></Visor>
                 </div>
               )}
 
@@ -463,7 +485,7 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-emerald-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Prueba los 8 Interruptores en 3D</h3>
                   </div>
-                  <BitSwitches3D initialValue={42} />
+                  <Visor><BitSwitches3D initialValue={42} /></Visor>
                 </div>
               )}
 
@@ -473,7 +495,7 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-purple-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Visualizador de Stack Frames y Punteros en 3D</h3>
                   </div>
-                  <StackFrames3DVisualizer />
+                  <Visor><StackFrames3DVisualizer /></Visor>
                 </div>
               )}
 
@@ -483,7 +505,7 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-blue-600" />
                     <h3 className="text-sm font-bold text-zinc-800">El Tren de Nodos en 3D</h3>
                   </div>
-                  <LinkedList3D initialValues={[42, 13, 7, 99]} />
+                  <Visor><LinkedList3D initialValues={[42, 13, 7, 99]} /></Visor>
                 </div>
               )}
 
@@ -635,10 +657,10 @@ export default function Fundamentos() {
           </div>
 
           <div>
-            {active3DLab === 'memory' && <Memory3DVisualizer initialType="string" initialText="42 C School" />}
-            {active3DLab === 'stack' && <StackFrames3DVisualizer />}
-            {active3DLab === 'bits' && <BitSwitches3D initialValue={42} />}
-            {active3DLab === 'list' && <LinkedList3D initialValues={[42, 13, 7, 99]} />}
+            {active3DLab === 'memory' && <Visor><Memory3DVisualizer initialType="string" initialText="42 C School" /></Visor>}
+            {active3DLab === 'stack' && <Visor><StackFrames3DVisualizer /></Visor>}
+            {active3DLab === 'bits' && <Visor><BitSwitches3D initialValue={42} /></Visor>}
+            {active3DLab === 'list' && <Visor><LinkedList3D initialValues={[42, 13, 7, 99]} /></Visor>}
           </div>
         </div>
       )}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CalendarDays, Clock3, Flame, PencilLine, Trophy, AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Circle } from 'lucide-react'
 import clsx from 'clsx'
-import { allExercises } from '@/data/index'
+import { catalogo as allExercises } from '@/data/catalogo'
 import { useProgressStore } from '@/store/progressStore'
 import { buildProgressModel } from '@/utils/progress'
 
@@ -182,7 +182,7 @@ function ExerciseTile({ exercise, progress }) {
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="text-2xl">{exercise.palacio.emoji}</span>
+        <span className="text-2xl">{exercise.emoji}</span>
         <span className={clsx('rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide', style.chip)}>
           {progress?.estado ?? 'no_iniciado'}
         </span>
@@ -203,7 +203,7 @@ function WeakSpotRow({ exercise, progress }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-zinc-900">{exercise.nombre}</p>
-          <p className="mt-1 text-xs text-zinc-500">{exercise.palacio.emoji} · Nivel {exercise.nivel}</p>
+          <p className="mt-1 text-xs text-zinc-500">{exercise.emoji} · Nivel {exercise.nivel}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="rounded-full border border-red-200 bg-white px-3 py-1 text-red-700">{exercise.failedCount} fallos</span>
@@ -416,7 +416,7 @@ export default function ProgressPage() {
             {selectedExercise ? (
               <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{selectedExercise.palacio.emoji}</span>
+                  <span className="text-2xl">{selectedExercise.emoji}</span>
                   <div>
                     <p className="font-semibold text-zinc-900">{selectedExercise.nombre}</p>
                     <p className="text-xs text-zinc-500">Nivel {selectedExercise.nivel}</p>
