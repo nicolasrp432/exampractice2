@@ -829,12 +829,83 @@ admita—, porque el modo de fallar de este error es ser silencioso.
 | `palacio` | 35,9 KB | 7% |
 | `subject` | 30,3 KB | 6% |
 
-`subject` y `subjectReal` conviven: 68 KB entre los dos, y son distintos en 49
-de 56. `subjectReal` es el enunciado literal del repo rank02; `subject` es la
-versión de la aplicación. No es duplicación mecánica que se pueda colapsar
-desde aquí —habría que decidir cuál manda—, pero es el candidato más claro si
-se quiere recortar texto: 6% del peso de los datos en una paráfrasis de algo
-que ya está al lado en su forma autorizada.
+`subject` y `subjectReal` conviven: 68 KB entre los dos. Al medirlos di por
+hecho que uno era paráfrasis del otro y los apunté como el candidato más claro
+a recortar. **Me equivoqué, y lo dejo escrito porque el error es instructivo**:
+al leerlos se ve que hacen cosas distintas. El real de `ft_strcmp` dice
+«Reproduce the behavior of the function strcmp (man strcmp)», que es lo que el
+examen pone de verdad; el otro explica qué significa devolver menor, igual o
+mayor que cero. Uno es el enunciado y el otro es el enunciado entendido. Dos
+campos con contenido parecido no son duplicación hasta que los lees.
+
+Lo que sí había era algo peor que duplicación: **se contradecían**.
+
+## Q. Cuando el mismo dato vive en tres sitios
+
+### Las funciones permitidas no coincidían
+
+Cada ejercicio lleva la lista de funciones autorizadas escrita **tres veces**:
+en `subject`, en `subjectReal` y en `funcionesPermitidas`, que es la que la
+plataforma aplica al compilar. Discrepaban en cuatro, y siempre en el mismo
+sentido: el enunciado que se ve por defecto era el restrictivo.
+
+| Ejercicio | Lo que se veía | Lo que el examen permite |
+|---|---|---|
+| `pgcd` | ninguna | `printf, atoi, malloc, free` |
+| `camel_to_snake` | `write` | `malloc, free, realloc, write` |
+| `fprime` | `write` | `printf, atoi` |
+| `add_prime_sum` | `write` | `write, exit` |
+
+Usar una función prohibida es un cero en el examen; creer que una permitida
+está prohibida cuesta tiempo que no hay. En `pgcd` el alumno se ponía a leer
+argv a mano sin necesidad, y en `camel_to_snake` se ocultaba `malloc`, que
+cambia la solución entera. Corregidas contra el enunciado real y el campo que
+se aplica, que coincidían entre sí en los cuatro casos, y con un test que los
+mantiene de acuerdo mientras el dato siga viviendo en tres sitios.
+
+### «argc = 2» para los veintiocho programas
+
+La ficha «Las 5 preguntas clave» respondía `argc = 2 (programa + 1 arg)` para
+todos los programas, escrito a mano. Es **falso en 11 de los 28**:
+
+| Argumentos | Ejercicios |
+|---|---|
+| 0 | `fizzbuzz` |
+| 2 | `inter`, `union`, `wdmatch`, `hidenp` |
+| 3 | `do_op`, `search_and_replace` |
+| variable | `paramsum` |
+
+Esto no es cosmética: **es exactamente el fallo de «compilo el ejercicio, está
+bien hecho y no funciona»**. Con la guarda `if (argc != 2)` copiada de la
+ficha, `do_op 3 + 5` rechaza la única forma correcta de llamarlo. Ahora el
+número sale de los casos de prueba, que son los que de verdad se ejecutan, y
+los casos de cero argumentos se reconocen como la prueba de la guarda y no
+como uso normal.
+
+### `pgcd` se practicaba como lo que no es
+
+Su enunciado dice «Write a program», sus funciones autorizadas son las de un
+programa (`printf`, `atoi`) y **su propia solución de referencia rank02 es un
+programa con `main`**. Pero `tipoEntrega` decía `funcion` y las dos versiones
+que el alumno estudia eran funciones puras: en el examen habría tenido que
+escribir el `main`, leer argv con `atoi` e imprimir, que es justo lo que no
+había practicado nunca.
+
+Convertido a programa, con Euclides dentro, que es lo que se aprende. Sus seis
+casos de prueba ya tenían forma de programa (`entrada: ["3","6"]`,
+`salida: "3\n"`) y siguen pasando. Comprobado que es el único de los 56:
+cruzar «Write a program / Write a function» del enunciado con `tipoEntrega`
+da un solo desalineado.
+
+Verificado con `scripts/verify-solutions.mjs`: **56/56 ejercicios, 314/314
+casos**, compilando y ejecutando de verdad.
+
+### La etiqueta decía lo contrario de lo que pasa
+
+El selector de enunciado ofrecía «Vigente» y «Examen real (rank02)». «Vigente»
+da a entender que el del examen está caducado, y es al revés: el de rank02 es
+el texto literal del examen. Ahora son «Explicado» y «Como en el examen», que
+es lo que son.
 
 ## Lo que queda pendiente
 

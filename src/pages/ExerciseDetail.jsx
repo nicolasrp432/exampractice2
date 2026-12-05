@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { getExercise, getPrevExercise, getNextExercise } from '@/data/index'
+import { argumentosDe } from '@/utils/argumentosDe'
 import { useProgressStore } from '@/store/progressStore'
 import { useUserVariants } from '@/hooks/useUserVariants'
 import LevelBadge from '@/components/layout/LevelBadge'
@@ -80,7 +81,7 @@ function TabSubject({ exercise }) {
                 : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
             }`}
           >
-            Vigente
+            Explicado
           </button>
           {hasReal && (
             <button
@@ -90,9 +91,9 @@ function TabSubject({ exercise }) {
                   ? 'bg-blue-600 text-white border-blue-600'
                   : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'
               }`}
-              title="Subject literal del repo rank02 (sub.txt)"
+              title="El enunciado tal cual lo da el examen (repo rank02, sub.txt)"
             >
-              Examen real (rank02)
+              Como en el examen
             </button>
           )}
           {hasAlt && (
@@ -122,10 +123,15 @@ function TabSubject({ exercise }) {
         <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Las 5 preguntas clave</p>
         {[
           ['¿Main o función?',  exercise.tipoEntrega === 'programa' ? 'main() — programa completo' : 'función — sin main'],
-          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa' ? 'argc = 2 (programa + 1 arg)' : 'recibe parámetros de función'],
+          // Escrito a mano decía `argc = 2` para TODOS los programas, y es
+          // falso en 11 de los 28: `do_op` recibe tres, `inter` dos,
+          // `fizzbuzz` ninguno. Es justo el fallo de «está bien hecho y no
+          // funciona»: con la guarda `if (argc != 2)` copiada de la ficha,
+          // el programa rechaza la única forma correcta de llamarlo.
+          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa' ? argumentosDe(exercise).texto : 'recibe parámetros de función'],
           ['¿Qué recibe?',      exercise.archivosEsperados?.[0]?.replace('.c', '') ?? '—'],
           ['¿Qué transforma?',  exercise.descripcion?.split('.')[0] ?? '—'],
-          ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver tab Variantes'],
+          ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver la pestaña Soluciones'],
         ].map(([q, a]) => (
           <div key={q} className="flex gap-2 text-sm">
             <span className="text-zinc-300 shrink-0">→</span>

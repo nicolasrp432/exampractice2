@@ -12,7 +12,7 @@ export default {
 
   subject: `Assignment name  : fprime
 Expected files   : fprime.c
-Allowed functions: write
+Allowed functions: printf, atoi
 --------------------------------------------------------------------------------
 
 Write a program that takes a positive int and displays its prime factors on the

@@ -474,7 +474,7 @@ export const catalogo = [
     "nombre": "pgcd",
     "nivel": 3,
     "dificultad": "medio",
-    "tipoEntrega": "funcion",
+    "tipoEntrega": "programa",
     "emoji": "✂️",
     "personaje": "Las Tijeras de Euclides",
     "habitacion": "dormitorio",

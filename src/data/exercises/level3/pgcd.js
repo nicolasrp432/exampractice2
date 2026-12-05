@@ -3,7 +3,7 @@ export default {
   nombre: 'pgcd',
   nivel: 3,
   dificultad: 'medio',
-  tipoEntrega: 'funcion',
+  tipoEntrega: 'programa',
   archivosEsperados: ['pgcd.c'],
   // El subject real (programa con argv) permite printf, atoi, malloc, free.
   // La plataforma redibuja el ejercicio como función pura (sin I/O ni alloc),
@@ -12,7 +12,7 @@ export default {
 
   subject: `Assignment name  : pgcd
 Expected files   : pgcd.c
-Allowed functions: none
+Allowed functions: printf, atoi, malloc, free
 --------------------------------------------------------------------------------
 
 Write a function that takes two unsigned int as parameters and returns their
@@ -141,7 +141,10 @@ Imprime el resultado.`,
       nombre: 'Iterativo con while (Euclides)',
       descripcion: 'La versión clásica. Más eficiente en memoria que la recursiva.',
       recomendada: true,
-      codigo: `unsigned int\tpgcd(unsigned int a, unsigned int b)
+      codigo: `#include <stdio.h>
+#include <stdlib.h>
+
+unsigned int\tpgcd(unsigned int a, unsigned int b)
 {
 \tunsigned int\ttmp;
 
@@ -152,6 +155,14 @@ Imprime el resultado.`,
 \t\ta = tmp;
 \t}
 \treturn (a);
+}
+
+int\tmain(int argc, char **argv)
+{
+\tif (argc == 3)
+\t\tprintf("%u", pgcd(atoi(argv[1]), atoi(argv[2])));
+\tprintf("\\n");
+\treturn (0);
 }`,
     },
     {
@@ -159,11 +170,22 @@ Imprime el resultado.`,
       nombre: 'Recursivo',
       descripcion: 'pgcd(b, a%b) si b!=0, sino a. Elegante y corto.',
       recomendada: false,
-      codigo: `unsigned int\tpgcd(unsigned int a, unsigned int b)
+      codigo: `#include <stdio.h>
+#include <stdlib.h>
+
+unsigned int\tpgcd(unsigned int a, unsigned int b)
 {
 \tif (b == 0)
 \t\treturn (a);
 \treturn (pgcd(b, a % b));
+}
+
+int\tmain(int argc, char **argv)
+{
+\tif (argc == 3)
+\t\tprintf("%u", pgcd(atoi(argv[1]), atoi(argv[2])));
+\tprintf("\\n");
+\treturn (0);
 }`,
     },
   
