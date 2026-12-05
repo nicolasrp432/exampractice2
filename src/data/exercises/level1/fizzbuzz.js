@@ -312,10 +312,10 @@ int	main(void)
       paso: 1,
       titulo: 'Inicio: i = 1',
       codigo: `(gdb) run
-Breakpoint 1, main at fizzbuzz.c:12
-12\t\ti = 1;
+Breakpoint 1, main at fizzbuzz.c:14
+14\t\ti = 1;
 (gdb) next
-13\t\twhile (i <= 100)`,
+15\t\twhile (i <= 100)`,
       variables: [
         { nombre: 'i', valor: '1', cambio: true, nota: 'Comienza en 1' },
       ],

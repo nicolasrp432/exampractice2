@@ -240,8 +240,8 @@ void    ft_putstr(char *str)
       titulo: 'Inicio: str = "hello\\n"',
       codigo: `(gdb) break ft_putstr
 (gdb) run
-Breakpoint 1, ft_putstr (str=0x... "hello\\n") at ft_putstr.c:3
-3\t\tint i;`,
+Breakpoint 1, ft_putstr (str=0x... "hello\\n") at ft_putstr.c:5
+5\t\tint i;`,
       variables: [
         { nombre: 'str', valor: '"hello\\n"', cambio: true, nota: 'Puntero al string' },
         { nombre: 'i', valor: '?', cambio: false, nota: 'Sin inicializar' },
@@ -251,9 +251,9 @@ Breakpoint 1, ft_putstr (str=0x... "hello\\n") at ft_putstr.c:3
       paso: 2,
       titulo: 'i = 0, entra al while: str[0]="h"',
       codigo: `(gdb) next
-5\t\ti = 0;
+7\t\ti = 0;
 (gdb) next
-6\t\twhile (str[i])  → str[0]='h' ≠ '\\0', ENTRA`,
+8\t\twhile (str[i])  → str[0]='h' ≠ '\\0', ENTRA`,
       variables: [
         { nombre: 'i', valor: '0', cambio: true, nota: '' },
         { nombre: 'str[0]', valor: "'h'", cambio: false, nota: '' },
@@ -263,9 +263,9 @@ Breakpoint 1, ft_putstr (str=0x... "hello\\n") at ft_putstr.c:3
       paso: 3,
       titulo: 'write(1, &str[0], 1) → escribe "h"',
       codigo: `(gdb) next
-7\t\t\twrite(1, &str[i], 1);  → stdout: "h"
+10\t\t\twrite(1, &str[i], 1);  → stdout: "h"
 (gdb) next
-8\t\t\ti++;                   → i=1`,
+11\t\t\ti++;                   → i=1`,
       variables: [
         { nombre: 'i', valor: '1', cambio: true, nota: '' },
         { nombre: 'stdout', valor: '"h"', cambio: true, nota: '1 byte escrito' },

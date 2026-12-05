@@ -399,9 +399,9 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 2,
       titulo: 'i = 0, inicia el bucle',
       codigo: `(gdb) next
-11\t\ti = 0;
+15\t\ti = 0;
 (gdb) next
-12\t\twhile (argv[1][i])  → argv[1][0] = 'a' ≠ '\\0', ENTRA`,
+16\t\twhile (argv[1][i])  → argv[1][0] = 'a' ≠ '\\0', ENTRA`,
       variables: [
         { nombre: 'i', valor: '0', cambio: true, nota: '→ apunta a "a"' },
         { nombre: 'argv[1][0]', valor: "'a' (97)", cambio: false, nota: 'Primer char ≠ \\0' },
@@ -411,10 +411,10 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 3,
       titulo: 'c = "a" → calcula repeat = 1',
       codigo: `(gdb) next
-13\t\tc = argv[1][i];           // c = 'a'
+18\t\tc = argv[1][i];           // c = 'a'
 (gdb) next
-15\t\tif (c >= 'a' && c <= 'z') // 97>=97 && 97<=122 → TRUE
-16\t\t\trepeat = c - 'a' + 1; // 97 - 97 + 1 = 1`,
+19\t\tif (c >= 'a' && c <= 'z') // 97>=97 && 97<=122 → TRUE
+20\t\t\trepeat = c - 'a' + 1; // 97 - 97 + 1 = 1`,
       variables: [
         { nombre: 'c', valor: "'a' (97)", cambio: true, nota: 'Minúscula detectada' },
         { nombre: 'repeat', valor: '97 - 97 + 1 = 1', cambio: true, nota: '← posición 1 en alfabeto' },
@@ -424,14 +424,14 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 4,
       titulo: 'Bucle j: escribe "a" × 1',
       codigo: `(gdb) next
-20\t\tj = 0;
+25\t\tj = 0;
 (gdb) next
-21\t\twhile (j < repeat)  // 0 < 1 → TRUE
-22\t\t\twrite(1, &c, 1);  // output: "a"
+26\t\twhile (j < repeat)  // 0 < 1 → TRUE
+28\t\t\twrite(1, &c, 1);  // output: "a"
 (gdb) next
-23\t\t\tj++;              // j=1
+29\t\t\tj++;              // j=1
 (gdb) next
-21\t\twhile (j < repeat)  // 1 < 1 → FALSE, sale`,
+26\t\twhile (j < repeat)  // 1 < 1 → FALSE, sale`,
       variables: [
         { nombre: 'j', valor: '0 → 1', cambio: true, nota: '' },
         { nombre: 'output', valor: '"a"', cambio: true, nota: '1 carácter escrito' },
@@ -441,12 +441,12 @@ Breakpoint 1, main (argc=2, argv=0x7fffffffe198) at repeat_alpha.c:5
       paso: 5,
       titulo: 'i++ → i=1, c="b" → calcula repeat = 2',
       codigo: `(gdb) next
-24\t\ti++;              // i=1
+31\t\ti++;              // i=1
 (gdb) next
-12\t\twhile (argv[1][i])  // argv[1][1]='b' ≠ '\\0', ENTRA
+16\t\twhile (argv[1][i])  // argv[1][1]='b' ≠ '\\0', ENTRA
 (gdb) next
-13\t\tc = argv[1][i];           // c = 'b'
-16\t\t\trepeat = c - 'a' + 1; // 98 - 97 + 1 = 2`,
+18\t\tc = argv[1][i];           // c = 'b'
+20\t\t\trepeat = c - 'a' + 1; // 98 - 97 + 1 = 2`,
       variables: [
         { nombre: 'i', valor: '1', cambio: true, nota: '' },
         { nombre: 'c', valor: "'b' (98)", cambio: true, nota: '' },
