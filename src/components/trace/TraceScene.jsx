@@ -47,16 +47,16 @@ const Boton = ({ onClick, disabled, title, children }) => (
  * las que el emparejador no supo anclar siguen leyéndose pero no se encienden:
  * una explicación falsa con pinta de buena sería peor que ninguna.
  */
-function PlanPanel({ desglose, notas, linea }) {
+function PlanPanel({ desglose, notas, linea, fn }) {
   const entradas = desglose?.lineas || []
   if (!entradas.length) return null
 
   const anclada = new Map()
-  for (const [n, nota] of notas) anclada.set(nota.codigo, n)
+  for (const [n, nota] of notas) anclada.set(nota.indice, n)
   // `notaPara` y no una búsqueda exacta: el trazador para en líneas que el
   // desglose no comenta (un `{`, un `i++`), y apagar la explicación en esos
   // pasos la haría parpadear. Se mantiene la del bloque en el que seguimos.
-  const activa = notaPara(notas, linea)?.codigo ?? null
+  const activa = notaPara(notas, linea, fn)?.indice ?? null
 
   return (
     <div className="rounded-xl border border-line bg-surface p-3.5">
@@ -172,7 +172,7 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
         </div>
 
         <div className="space-y-3">
-          <PlanPanel desglose={desglose} notas={notas} linea={paso?.line} />
+          <PlanPanel desglose={desglose} notas={notas} linea={paso?.line} fn={paso?.functionName} />
           <DataPanel datos={datos} />
           <CodePanel code={source} activeLines={paso?.line ? [paso.line] : []} />
         </div>

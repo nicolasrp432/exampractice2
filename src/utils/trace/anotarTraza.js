@@ -16,6 +16,8 @@
    mano y puede saltarse líneas, reordenar o resumir dos en una.
    ──────────────────────────────────────────────────────────────────────────── */
 
+import { findFunctions } from '../tracer/parser.js'
+
 const TIPOS = /\b(static|unsigned|signed|const|struct|int|char|long|short|void|float|double|size_t|t_list)\b/g
 
 /**
@@ -78,15 +80,34 @@ const UMBRAL = 0.72
  * @param {string} source código completo que se está trazando
  * @returns {Map<number, {porque:string, concepto?:string, codigo:string}>}
  */
+/**
+ * Qué función ocupa cada línea del archivo.
+ *
+ * Se reutiliza el mismo analizador que usa el trazador, así que el nombre que
+ * sale aquí es exactamente el que trae cada paso de la traza y se pueden
+ * comparar sin traducir nada.
+ */
+function mapaDeFunciones(texto) {
+  const { functions = [] } = findFunctions(texto) || {}
+  const rangos = functions.map((f) => ({
+    nombre: f.name,
+    desde: texto.slice(0, f.bodyStart).split('\n').length,
+    hasta: texto.slice(0, f.bodyEnd).split('\n').length,
+  }))
+  return (linea) => rangos.find((r) => linea >= r.desde && linea <= r.hasta)?.nombre ?? null
+}
+
 export function anotarTraza(desglose, source) {
   const notas = new Map()
   const entradas = desglose?.lineas
   if (!Array.isArray(entradas) || !entradas.length || !source) return notas
 
-  const lineas = String(source).split('\n').map((l) => normalizar(l))
+  const texto = String(source)
+  const lineas = texto.split('\n').map((l) => normalizar(l))
+  const funcionDe = mapaDeFunciones(texto)
   let desde = 0
 
-  for (const entrada of entradas) {
+  for (const [indice, entrada] of entradas.entries()) {
     const objetivo = normalizar(entrada.codigo)
     if (!objetivo) continue
 
@@ -107,6 +128,13 @@ export function anotarTraza(desglose, source) {
       porque: entrada.porque,
       concepto: entrada.concepto,
       codigo: entrada.codigo,
+      fn: funcionDe(mejor + 1),
+      // Qué entrada del desglose es, no solo qué dice. Dos entradas pueden
+      // tener el mismo texto —`sort_int_tab` escribe `i = 0;` dos veces, una
+      // para arrancar y otra para reiniciar tras el intercambio— y quien las
+      // pinta las distinguía por el texto: se encendían las dos a la vez y
+      // las dos enseñaban el mismo número de línea.
+      indice,
     })
     desde = mejor + 1
   }
@@ -120,13 +148,27 @@ export function anotarTraza(desglose, source) {
  * El trazador para en líneas que el desglose no comenta (el `{` de un bloque,
  * un `i++`). Dejar el pie de foto en blanco en esos pasos haría que el texto
  * parpadeara; mantener el último explica el bloque en el que seguimos.
+ *
+ * Pero solo dentro de la MISMA FUNCIÓN, cuando se dice cuál. El archivo que
+ * se ejecuta lleva también el `main` del arnés, y «la última nota anterior»
+ * encendía la explicación de la última línea de la solución mientras el
+ * programa estaba leyendo `argv`: un pie de foto que habla de código que no
+ * se está ejecutando es peor que ninguno, porque parece que sí.
+ *
+ * Acotarlo por número de línea no valía: el `main` del arnés empieza tres
+ * líneas después de la última comentada, así que no hay hueco que distinga
+ * una cosa de la otra. La función sí.
  */
-export function notaPara(notas, linea) {
+export function notaPara(notas, linea, fn = null) {
   if (!notas?.size || !Number.isInteger(linea)) return null
   if (notas.has(linea)) return notas.get(linea)
+
   let mejor = null
   let mejorLinea = -1
   for (const [n, nota] of notas) {
+    // Solo se hereda dentro de la misma función. Fuera de ella la «última
+    // nota anterior» es la de otro código.
+    if (fn && nota.fn && nota.fn !== fn) continue
     if (n <= linea && n > mejorLinea) { mejorLinea = n; mejor = nota }
   }
   return mejor

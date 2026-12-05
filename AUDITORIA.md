@@ -544,11 +544,84 @@ etiqueta solo hace falta en la pestaña abierta; las demás se reconocen por el
 icono y conservan su nombre en `title` y `aria-label`. Ahora ambas usan
 `TabStrip`. Medido otra vez a 1280, 1440, 1680 y 1920: **0 px fuera**.
 
+## N. El recorrido visual de los 56, y los cuatro defectos que destapó
+
+El pedido pedía apoyo visual propio por ejercicio, al estilo de
+byte-sized-algorithms. Había una lección escrita a mano (`repeat_alpha`, 209
+líneas) y faltaban 55. Escribirlas deprisa habría repetido el error que este
+mismo documento señala en las secciones L y M: plantilla genérica con pinta de
+contenido propio.
+
+Así que no se escribe: se ejecuta. `scripts/gen-lecciones.mjs` compila la
+solución oficial de cada ejercicio, la corre y guarda la traza; el navegador la
+pinta con el mismo `TraceScene` que el alumno usa sobre su propio código.
+
+**Medir eso encontró cuatro defectos que llevaban ahí desde siempre**, tres de
+ellos en el trazador que el alumno usa con SU código:
+
+| Defecto | Qué veía el alumno |
+|---|---|
+| El parser perdía el `[]` de un array | `tab = 140732949456368`, la dirección en decimal. Un `char buf[64]`: un byte de basura |
+| Se sondeaba un puntero tras `free` | En `ft_itoa`, su cadena convertida en basura. La herramienta hacía uso después de liberar |
+| El sondeo arrancaba en la primera escritura del *texto* | En `sort_int_tab`, `temp = 22020`: memoria sin inicializar, distinta en cada ejecución |
+| El caso de prueba era «el primero de tipo normal» | `sort_int_tab` con `1 2 3` → `1 2 3`: una ordenación que no intercambia nada |
+
+El tercero enseña algo general: **una posición en el código no dice cuándo se
+ejecuta**. Lo que sí dice, y se puede comprobar sin ejecutar nada, es en qué
+bloque está. El sondeo vive del `;` de la escritura al `}` que la encierra.
+
+### Lo que el recorrido destapó en el contenido
+
+Poner el plan y la ejecución lado a lado hizo visible que en `sort_int_tab` el
+desglose describía un **algoritmo distinto** del de la solución (dos bucles
+anidados con `j`, cuando la solución usa un índice y lo reinicia). Se reescribió
+contra el código real y se añadió `scripts/audit-desglose.mjs`, que mide una
+sola cosa comprobable: entradas del desglose que nombran una variable que la
+solución no tiene. Da **14 de 56**, y deliberadamente *no* dice «error»: de los
+cuatro verificados a mano, dos eran nombre distinto (`ft_swap` explica `temp`,
+la solución usa `tmp`), uno era abstracción legítima (`wdmatch` llama `s1`/`s2`
+a `argv[1]`/`argv[2]`) y uno era el defecto real. Un informe que clasificara
+solo acertaría dos de cada tres presentándolos con la misma autoridad, que es
+justo el problema que este documento describe en L.
+
+### Dos fallos de pintado que solo se ven con datos reales
+
+- **Dos entradas con el mismo texto se encendían a la vez.** El panel indexaba
+  las anclas por el texto del código, y `sort_int_tab` escribe `i = 0;` dos
+  veces. Ahora se indexa por la entrada.
+- **El plan hablaba de código que no se estaba ejecutando.** «Heredar la última
+  nota anterior» encendía la explicación de la última línea de la solución
+  mientras el programa corría el `main` del arnés. Acotarlo por número de línea
+  no valía —el `main` empieza tres líneas después—; se acota por función.
+
+Ese segundo arreglo falló en silencio en su primera versión: una llamada mal
+hecha al analizador, un `catch` que se la tragaba, y los 126 tests pasando con
+el filtro convertido en un no-op. Hay un test que lo fija precisamente por eso.
+
+### Lo que este enfoque NO resuelve
+
+**Los arrays de enteros no se dibujan.** `int tab[1024]` se declara puntero y
+se enseña como dirección: honesto, pero en un ejercicio de ordenación lo único
+que importa es el array, y lo que se anima son los contadores. Los arrays de
+char sí enseñan su texto, acotados a su tamaño.
+
+Dibujar un array de enteros exige saber cuántos elementos están escritos.
+Estáticamente no se sabe: leer los 1024 daría 1021 valores de basura, y usar el
+parámetro de longitud de la convención `(T *p, size_t n)` sería leer fuera del
+array en cuanto un alumno escriba `void f(int *tab, int flag)`. La solución
+correcta es marcar la inicialización en tiempo de ejecución, y es una función
+aparte, no un retoque.
+
 ## Lo que queda pendiente
 
+- **Dibujar los arrays de enteros** (ver sección N): es lo que falta para que
+  los ejercicios de ordenación y de tabla tengan un apoyo visual de verdad.
+  Necesita marcar la inicialización en tiempo de ejecución.
+- **Triar los 14 de `audit-desglose`**: el informe los señala, clasificarlos
+  pide leer cada uno. Dos clases son cosméticas y una es un defecto real.
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
   generado desde la traza cubre los 56, pero una lección redactada enseña el
-  *porqué*, no solo el *qué*. Faltan 55.
+  *porqué*, no solo el *qué*.
 - **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
   sincronización, que no se puede probar aquí sin una cuenta.
 - **Las analogías y cuestionarios de 8 ejercicios** (first_word, rot_13, inter,

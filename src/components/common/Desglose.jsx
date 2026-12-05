@@ -18,15 +18,15 @@ const MONO = { fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVari
 /**
  * @param {object} props
  * @param {Array<{codigo:string, porque:string}>} props.lineas
- * @param {string|null} [props.activa] el `codigo` que está ejecutándose ahora
- * @param {Map<string|number, string>|null} [props.anclas] código → nº de línea real
+ * @param {number|null} [props.activa] índice de la entrada que se ejecuta ahora
+ * @param {Map<number, number>|null} [props.anclas] índice de entrada → nº de línea real
  */
 export default function Desglose({ lineas = [], activa = null, anclas = null }) {
   if (!lineas.length) return null
   return (
     <ol className="space-y-1">
       {lineas.map((e, i) => {
-        const on = activa !== null && e.codigo === activa
+        const on = activa !== null && i === activa
         return (
           <li
             key={i}
@@ -41,8 +41,8 @@ export default function Desglose({ lineas = [], activa = null, anclas = null }) 
             <span className={clsx('text-[11px] leading-snug', on ? 'text-accent-ink' : 'text-ink-faint')}>
               {e.porque}
             </span>
-            {anclas?.has(e.codigo) && (
-              <span className="ml-1 font-mono text-[10px] text-ink-faint">· línea {anclas.get(e.codigo)}</span>
+            {anclas?.has(i) && (
+              <span className="ml-1 font-mono text-[10px] text-ink-faint">· línea {anclas.get(i)}</span>
             )}
           </li>
         )

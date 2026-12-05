@@ -106,3 +106,82 @@ test('la cobertura del desglose no empeora', () => {
   }
   assert.ok(enganchadas / total >= 0.40, `cobertura ${enganchadas}/${total}, esperaba >= 40%`)
 })
+
+test('dos entradas con el mismo texto se anclan a líneas distintas y se distinguen', () => {
+  // `sort_int_tab` escribe `i = 0;` dos veces: al arrancar y al reiniciar tras
+  // un intercambio. Quien las pintaba las distinguía por el texto, así que se
+  // encendían las dos a la vez y las dos enseñaban el mismo número de línea.
+  const desglose = {
+    lineas: [
+      { codigo: 'i = 0;', porque: 'arranca' },
+      { codigo: 'while (i < size - 1)', porque: 'recorre' },
+      { codigo: 'i = 0;', porque: 'reinicia tras intercambiar' },
+    ],
+  }
+  const source = [
+    'void sort(int *tab, unsigned int size)',
+    '{',
+    '\tunsigned int\ti;',
+    '',
+    '\ti = 0;',
+    '\twhile (i < size - 1)',
+    '\t{',
+    '\t\tif (tab[i] > tab[i + 1])',
+    '\t\t\ti = 0;',
+    '\t}',
+    '}',
+  ].join('\n')
+
+  const notas = anotarTraza(desglose, source)
+  const porIndice = new Map([...notas].map(([linea, n]) => [n.indice, linea]))
+  assert.equal(porIndice.size, 3, 'las tres entradas deberían anclar')
+  assert.notEqual(porIndice.get(0), porIndice.get(2), 'los dos `i = 0;` no pueden compartir línea')
+  assert.equal(porIndice.get(0), 5)
+  assert.equal(porIndice.get(2), 9)
+})
+
+test('el plan no se enciende mientras corre código que no comenta', () => {
+  // El archivo trazado lleva la solución Y el main del arnés. «La última nota
+  // anterior» encendía la explicación de la última línea de la solución
+  // mientras el programa leía argv.
+  const notas = new Map([
+    [6, { porque: 'arranca', codigo: 'i = 0;', indice: 0, fn: 'sort' }],
+    [9, { porque: 'recorre', codigo: 'while', indice: 1, fn: 'sort' }],
+  ])
+  assert.equal(notaPara(notas, 9, 'sort')?.indice, 1, 'su propia línea')
+  assert.equal(notaPara(notas, 7, 'sort')?.indice, 0, 'dentro de la misma función, la anterior')
+  assert.equal(notaPara(notas, 25, 'main'), null, 'el main del arnés no enciende nada')
+  assert.equal(notaPara(notas, 3, 'sort'), null, 'antes de la primera nota, tampoco')
+})
+
+test('cada nota sabe en qué función cayó', () => {
+  // Este test existe porque la primera versión llamaba mal al analizador y un
+  // `catch` silencioso dejaba `fn` a null en todas: el filtro por función se
+  // convertía en un no-op y los 126 tests seguían pasando. Un fallo que no
+  // rompe nada es el que más tarda en encontrarse.
+  const source = [
+    'void sort(int *tab, unsigned int size)',   // 1
+    '{',                                        // 2
+    '\tunsigned int\ti;',                       // 3
+    '',                                         // 4
+    '\ti = 0;',                                 // 5
+    '\twhile (i < size)',                       // 6
+    '\t\ti++;',                                 // 7
+    '}',                                        // 8
+    '',                                         // 9
+    'int main(void)',                           // 10
+    '{',                                        // 11
+    '\tint\tn;',                                // 12
+    '',                                         // 13
+    '\tn = 0;',                                 // 14
+    '\treturn (0);',                            // 15
+    '}',                                        // 16
+  ].join('\n')
+  const desglose = { lineas: [{ codigo: 'i = 0;', porque: 'arranca' }] }
+
+  const notas = anotarTraza(desglose, source)
+  const nota = [...notas.values()][0]
+  assert.equal(nota.fn, 'sort', 'la nota debería saber que cayó en `sort`')
+  assert.equal(notaPara(notas, 7, 'sort')?.porque, 'arranca', 'se hereda dentro de `sort`')
+  assert.equal(notaPara(notas, 14, 'main'), null, 'no se hereda dentro de `main`')
+})

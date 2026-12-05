@@ -79,32 +79,56 @@ Al terminar, el array está ordenado.`,
   desglose: {
     "lineas": [
       {
-        "codigo": "while (i < size - 1)  // pasadas",
-        "porque": "Repite pasadas sobre el array.",
-        "concepto": "bucles"
-      },
-      {
-        "codigo": "  while (j < size - 1 - i)",
-        "porque": "Compara vecinos; los ya ordenados quedan al final.",
-        "concepto": "bucles"
-      },
-      {
-        "codigo": "    if (tab[j] > tab[j+1]) swap(...);",
-        "porque": "Intercambia si están desordenados.",
+        "codigo": "if (size < 2)",
+        "porque": "Con 0 o 1 elemento no hay nada que ordenar. Y hay una razón más dura: size es unsigned, así que size - 1 con size = 0 no da -1, da 4294967295.",
         "concepto": "variables"
+      },
+      {
+        "codigo": "i = 0;",
+        "porque": "Un solo índice recorre el array. Esta versión no lleva dos bucles anidados.",
+        "concepto": "variables"
+      },
+      {
+        "codigo": "while (i < size - 1)",
+        "porque": "Compara cada elemento con su vecino de la derecha, por eso para en size - 1.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "if (tab[i] > tab[i + 1])",
+        "porque": "Están del revés: hay que intercambiarlos.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "temp = tab[i];",
+        "porque": "Para intercambiar dos valores hace falta un tercero: sin temp, la primera asignación pisa el valor que todavía se necesita.",
+        "concepto": "variables"
+      },
+      {
+        "codigo": "i = 0;",
+        "porque": "Tras intercambiar vuelve al principio, porque un valor pequeño puede tener que subir muchas posiciones y el trozo de atrás ya no está garantizado.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "i++;",
+        "porque": "Solo avanza cuando el par ya estaba en orden. Si llega al final sin intercambiar nada, el array está ordenado.",
+        "concepto": "bucles"
       }
     ],
     "decisionesClave": [
       {
-        "pregunta": "¿Por qué size - 1 - i en el bucle interno?",
-        "respuesta": "Tras cada pasada, el mayor ya está colocado al final; no hace falta recompararlo."
+        "pregunta": "¿Por qué i = 0 después de cada intercambio, en vez de seguir avanzando?",
+        "respuesta": "Porque al intercambiar, el valor que baja puede quedar desordenado respecto al de su izquierda, que ya habíamos pasado. Volver a empezar es la forma más corta de no dejarse nada: cuesta más pasadas que un bubble sort con dos bucles, pero es menos código y en el examen eso importa."
+      },
+      {
+        "pregunta": "¿Por qué el return temprano si size < 2?",
+        "respuesta": "size es unsigned int. Con size = 0, size - 1 vale 4294967295 y el while recorre el array entero y mucho más allá. No es una comprobación de cortesía: sin ella el programa se cae."
       }
     ]
   },
 
   formulaClave: {
     descripcion: 'Bubble sort simple o inserción en sitio',
-    formula: 'while swaps: for i=0..size-2 if tab[i] > tab[i+1] swap',
+    formula: 'i = 0;  mientras i < size-1:  si tab[i] > tab[i+1]: intercambia, i = 0;  si no: i++',
     ejemplo: {
       entrada: '[3,1,2]',
       calculo: '[3,1,2] → [1,3,2] → [1,2,3]',
