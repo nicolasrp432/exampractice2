@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import IsometricStage from '@/components/iso/IsometricStage'
 import { CodePanel, DataPanel } from '@/components/lesson/panels'
 import useStepPlayer from '@/hooks/useStepPlayer'
-import { planScene, sceneAt, pareceDeBits } from '@/utils/trace/sceneFromTrace'
+import { planScene, sceneAt, pareceDeBits, textosDe } from '@/utils/trace/sceneFromTrace'
 import { anotarTraza, notaPara } from '@/utils/trace/anotarTraza'
 import Desglose from '@/components/common/Desglose'
 
@@ -68,6 +68,20 @@ function PlanPanel({ desglose, notas, linea, fn }) {
   )
 }
 
+/**
+ * El valor tal y como se lee en la tabla de Estado.
+ *
+ * Una lista llega con sus nodos separados por el byte 0x01 —el separador que
+ * evita anidar JSON dentro de JSON—, y la tabla lo pintaba en crudo: `␁3␁3`.
+ * Aquí se escribe como se dice en voz alta, con el NULL del final, que es la
+ * condición de parada del bucle y no un adorno.
+ */
+function textoDeEstado(v) {
+  if (v?.type !== 'str[]') return v?.value
+  const { textos, hayMas } = textosDe(v.value)
+  return [...textos, hayMas ? '…' : 'NULL'].join(' → ')
+}
+
 export default function TraceScene({ steps = [], source = '', stdout = '', args = [], desglose = null }) {
   const pasos = useMemo(() => (steps || []).filter((s) => Number.isInteger(s.line)), [steps])
   const player = useStepPlayer(pasos.length, { speed: 650 })
@@ -84,7 +98,7 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
     () =>
       (paso?.variables || []).map((v) => ({
         label: v.name,
-        valor: v.value,
+        valor: textoDeEstado(v),
         activo: Boolean(v.changed),
       })),
     [paso]

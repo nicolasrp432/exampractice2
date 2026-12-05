@@ -84,6 +84,54 @@ static void __attribute__((unused)) __tr_str(const char *name, const char *v) {
     if (v[n]) fputs("\\\\u2026", stderr);
     fputc('"', stderr);
 }
+static void __attribute__((unused)) __tr_list(const char *name, const void *head,
+        size_t offNext, size_t offData, int tipo, int cap) {
+    if (__tr_steps_emitted >= __TR_MAX_STEPS) return;
+    __tr_sep(name);
+    /* Una lista vacia ES un puntero nulo en C, y asi se dice. Escribir [] o ""
+       en su sitio haria creer que hay un contenedor donde no hay nada. */
+    if (!head) { fputs("\\"NULL\\"", stderr); return; }
+    const char *p = (const char *)head;
+    int k = 0, corte = 0;
+    /* UN solo formato para las listas, con cualquier carga. Antes los enteros
+       salian con el mismo formato que un array para reaprovechar su carril de
+       barras, y eso tenia dos costes: una lista era indistinguible de un
+       array, asi que el dibujo le ponia un cursor numerico encima —y en C una
+       lista no se indexa, no hay lst de subindice 2: justo el modelo mental
+       que el ejercicio tiene que corregir—, y ademas se perdia el NULL del
+       final, que es la condicion de parada del bucle.
+
+       Los nodos NO se meten en un JSON dentro de otro JSON: son tres niveles
+       de escapado y una comilla sin escapar rompe el valor entero, que es
+       justo lo que paso. Van como una cadena normal con los nodos separados
+       por un byte 0x01, que no aparece en texto, y ese separador delante del
+       primero es lo que marca que esto es una lista. */
+    fputc('"', stderr);
+    while (p && k < cap) {
+        const void *d = *(const void *const *)(p + offData);
+        /* Carga nula: no hay nada honesto que escribir en su sitio, asi que
+           se para y se marca que habia mas. Inventar un 0 seria peor. */
+        if (!d) { corte = 1; break; }
+        fputs("\\\\u0001", stderr);
+        if (tipo == 1) {
+            fprintf(stderr, "%d", *(const int *)d);
+        } else {
+            const char *t = (const char *)d;
+            size_t n = 0;
+            while (t[n] && n < 48) {
+                unsigned char c = (unsigned char)t[n++];
+                if (c == '"') fputs("\\\\\\"", stderr);
+                else if (c == '\\\\') fputs("\\\\\\\\", stderr);
+                else if (c < 0x20 || c == 0x7f) fprintf(stderr, "\\\\u%04x", c);
+                else fputc(c, stderr);
+            }
+        }
+        p = *(const char *const *)(p + offNext);
+        k++;
+    }
+    if (p || corte) fputs("\\\\u0001\\\\u2026", stderr);
+    fputc('"', stderr);
+}
 static void __attribute__((unused)) __tr_arr(const char *name, const long long *v, long long n, long long cap, int ancho) {
     if (__tr_steps_emitted >= __TR_MAX_STEPS) return;
     __tr_sep(name);
@@ -179,6 +227,55 @@ function classifyVar(decl) {
  * puntos suspensivos en vez de callarlo.
  */
 const TOPE_ARRAY = 16
+/**
+ * Cuántos nodos de una lista se recorren como mucho.
+ *
+ * Además de por legibilidad, por seguridad: una lista con un ciclo —que es un
+ * error clásico y uno de los que el alumno viene a depurar— colgaría el
+ * trazador para siempre. Con tope, se dibuja lo que hay y se marca que sigue.
+ */
+const TOPE_NODOS = 12
+
+/**
+ * ¿Hay un nodo de lista enlazada en este archivo, y qué guarda dentro?
+ *
+ * POR QUÉ ESTO NO SE ADIVINA EN EJECUCIÓN
+ * ---------------------------------------
+ * La carga de un `t_list` es `void *`: el tipo no está en los datos. Mirar
+ * los bytes y decidir «si parecen imprimibles es texto» acertaría casi
+ * siempre y mentiría el resto de las veces, con toda la pinta de autoridad.
+ * Un `int` que valga 0x41414141 son cuatro aes.
+ *
+ * Pero el tipo SÍ está escrito, solo que en el código y no en los datos: el
+ * ejercicio que guarda enteros los lee con `*(int *)nodo->data`, porque en C
+ * no hay otra forma de leerlos. Así que se lee de ahí. Si el código nunca lo
+ * dice, no se dibuja la carga: no saber es un resultado válido.
+ *
+ * Devuelve `null` si no hay nodo, o si no se puede decidir qué guarda.
+ */
+function nodoDeLista(src) {
+  // typedef struct s_list { struct s_list *next; void *data; } t_list;
+  const td = /typedef\s+struct\s+(\w+)\s*\{([^}]*)\}\s*(\w+)\s*;/.exec(src)
+  if (!td) return null
+  const [, etiqueta, cuerpo, nombre] = td
+
+  const siguiente = new RegExp(`struct\\s+${etiqueta}\\s*\\*\\s*(\\w+)`).exec(cuerpo)
+  const carga = /void\s*\*\s*(\w+)/.exec(cuerpo)
+  if (!siguiente || !carga) return null
+
+  // 1 = entero, 2 = cadena. El cast que hace el propio ejercicio manda.
+  const campo = carga[1]
+  const tipoCarga =
+    new RegExp(`\\(\\s*int\\s*\\*\\s*\\)`).test(src) ? 1
+    : new RegExp(`\\(\\s*char\\s*\\*\\s*\\)`).test(src) ? 2
+    // Sin cast: si la carga se llena desde `argv`, es una cadena y lo dice
+    // el tipo de `argv`, no una corazonada.
+    : new RegExp(`->\\s*${campo}\\s*=\\s*argv\\s*\\[`).test(src) ? 2
+    : 0
+  if (!tipoCarga) return null
+
+  return { nombre, campoNext: siguiente[1], campoData: campo, tipoCarga }
+}
 
 function helperFor(kind) {
   switch (kind) {
@@ -188,6 +285,7 @@ function helperFor(kind) {
     case 'str': return '__tr_str'
     case 'strn': return '__tr_strn'
     case 'arr': return '__tr_arr'
+    case 'lista': return '__tr_list'
     case 'ptr': return '__tr_ptr'
     default: return null
   }
@@ -203,7 +301,9 @@ function buildProbe(line, fnName, scopedVars) {
     const extra =
       v.kind === 'strn' ? `, ${v.cap}`
       : v.kind === 'arr' ? `, (long long)(${v.largo}), ${TOPE_ARRAY}, ${v.ancho}`
-      : ''
+      : v.kind === 'lista'
+        ? `, offsetof(${v.nodo}, ${v.campoNext}), offsetof(${v.nodo}, ${v.campoData}), ${v.tipoCarga}, ${TOPE_NODOS}`
+        : ''
     parts.push(`${helper}("${v.name}", (${v.expr})${extra});`)
   }
   parts.push('__tr_end();')
@@ -537,6 +637,37 @@ function finDelBloque(cuerpo, base, posicion) {
   return Infinity
 }
 
+// Los bloques que liberan memoria de la lista. Un `free(node->data)` deja
+// `node` apuntando a un nodo vivo con carga muerta, y cualquier OTRA variable
+// que pase por ese nodo —`tail`, `head`— lee lo mismo: no hay forma de saber
+// desde el texto qué nombres son alias de qué nodo. `tramosMuertos` no sirve
+// aquí porque una posición en el texto no dice en qué iteración vamos: el
+// `free` de la primera vuelta ya ha ensuciado la línea de arriba en la
+// segunda. Así que la regla es de bloque: si un bloque libera, en ese bloque
+// no se dibuja ninguna lista. Se pierde el desmontaje del arnés, que no
+// enseña nada, y se gana que nunca salga un -1463779232 disfrazado de dato.
+function bloquesQueLiberan(cuerpo, base) {
+  const tramos = []
+  const libera = /\bfree\s*\(/g
+  let m
+  while ((m = libera.exec(cuerpo)) !== null) tramos.push(bloqueDe(cuerpo, base, base + m.index))
+  return tramos
+}
+
+// El bloque más interno que encierra `posicion`, como [inicio, fin).
+function bloqueDe(cuerpo, base, posicion) {
+  const pila = []
+  const corte = Math.min(posicion - base, cuerpo.length)
+  for (let i = 0; i < corte; i++) {
+    if (cuerpo[i] === '{') pila.push(i)
+    else if (cuerpo[i] === '}') pila.pop()
+  }
+  // La pila con un solo elemento es la llave de la propia función: el bloque
+  // es el cuerpo entero.
+  if (pila.length <= 1) return [base, Infinity]
+  return [base + pila[pila.length - 1], finDelBloque(cuerpo, base, posicion)]
+}
+
 function tramosMuertos(cuerpo, base, nombre) {
   const tramos = []
   const libera = new RegExp(`\\bfree\\s*\\(\\s*${nombre}\\s*\\)`, 'g')
@@ -560,6 +691,9 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
 // Pre-compute insertion edits. Each edit: { at, text }.
   const edits = []
   const instrumentedFunctions = []
+
+  // El nodo de lista, si lo hay, es del archivo entero: se calcula una vez.
+  const nodo = nodoDeLista(prepared)
 
   for (const fn of functions) {
     const paramText = prepared.slice(fn.paramsStart, fn.paramsEnd)
@@ -606,6 +740,8 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
     )
     const anchoDe = (p) => ANCHOS[(p.baseType || '').replace(/\b(const|volatile|restrict)\b/g, ' ').replace(/\s+/g, ' ').trim()]
 
+    const liberan = nodo ? bloquesQueLiberan(cuerpo, fn.bodyStart) : []
+
     const params = parseParams(paramText)
       .map((p) => {
         // `parseParams` ya sumó el `[]` dentro de `pointers`; `classifyVar`
@@ -613,6 +749,18 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
         // pasa a puntero genérico: se queda sin su carril en el dibujo.
         const kind = classifyVar({ ...p, arraySuffix: '' })
         if (!kind) return null
+        // Un `t_list *` o `t_list **`: se recorre la cadena y se enseña lo
+        // que guarda cada nodo, no la dirección del primero.
+        if (nodo && (p.baseType || '').trim() === nodo.nombre && p.pointers >= 1) {
+          return {
+            name: p.name, kind: 'lista',
+            expr: p.pointers === 1 ? p.name : `(${p.name}) ? *(${p.name}) : 0`,
+            nodo: nodo.nombre, campoNext: nodo.campoNext,
+            campoData: nodo.campoData, tipoCarga: nodo.tipoCarga,
+            declEnd: fn.bodyStart + 1,
+            muertos: [...tramosMuertos(cuerpo, fn.bodyStart, p.name), ...liberan],
+          }
+        }
         const ancho = anchoDe(p)
         // Un puntero a escalar con una longitud al lado y un `p[` en el
         // cuerpo: eso es un array recorrido, no un puntero suelto.
@@ -686,6 +834,20 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
         // función porque el array existe desde que se declara —no hay valor
         // indeterminado que esperar, solo elementos aún sin escribir, y de
         // esos solo se leen los que la longitud dice que hay.
+        if (nodo && (d.baseType || '').trim() === nodo.nombre && d.pointers >= 1) {
+          return {
+            name: d.name, kind: 'lista',
+            expr: d.pointers === 1 ? d.name : `(${d.name}) ? *(${d.name}) : 0`,
+            nodo: nodo.nombre, campoNext: nodo.campoNext,
+            campoData: nodo.campoData, tipoCarga: nodo.tipoCarga,
+            // Un puntero a nodo nace sin inicializar igual que cualquier otro:
+            // recorrer una dirección de basura sería un paseo por la pila.
+            declEnd: traeInicializador(sentencia, d.name)
+              ? d.declEnd
+              : (trasPrimeraEscritura(cuerpo, fn.bodyStart, d.name, d.declEnd) ?? d.declEnd),
+            muertos: [...tramosMuertos(cuerpo, fn.bodyStart, d.name), ...liberan],
+          }
+        }
         const anchoLocal = ANCHOS[(d.baseType || '').replace(/\b(const|volatile|restrict)\b/g, ' ').replace(/\s+/g, ' ').trim()]
         if (
           kind === 'ptr' && !d.pointers && /^\d+$/.test(d.arraySuffix || '') &&

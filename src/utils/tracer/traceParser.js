@@ -25,7 +25,12 @@ function classifyValue(rawValue) {
     if (rawValue === 'NULL') return 'puntero'
     if (/^.\s\(\d+\)$/.test(rawValue) || /^\\x[0-9a-f]{2}\s\(\d+\)$/i.test(rawValue)) return 'char'
     // `[3,2,1]`: el contenido de un array de enteros, acotado por su longitud.
-    if (/^\[(?:-?\d+(?:,-?\d+)*(?:,\u2026)?)?\]$/.test(rawValue)) return 'int[]'
+    if (/^\[(?:\u2026|-?\d+(?:,-?\d+)*(?:,\u2026)?)?\]$/.test(rawValue)) return 'int[]'
+    // La carga de texto de los nodos de una lista enlazada. No va como JSON
+    // dentro de JSON —una comilla sin escapar rompia el valor entero—: los
+    // nodos llegan separados por 0x01, un byte que no aparece en texto, y ese
+    // separador delante del primero es lo que distingue la lista de una cadena.
+    if (rawValue.startsWith('\u0001')) return 'str[]'
     return 'char *'
   }
   return 'valor'

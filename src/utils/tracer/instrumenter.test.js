@@ -308,3 +308,67 @@ test('no se lee como array lo que no lo es', () => {
 }`).instrumented
   assert.doesNotMatch(sinLargo, /__tr_arr\("tab"/, '`flag` no es una longitud')
 })
+
+test('un bloque que libera memoria deja de dibujar la lista', () => {
+  // El arnés termina con `free(node->data); free(node);`. Tras ese free,
+  // `node` apunta a un nodo vivo con carga muerta, y `tail` —que pasa por el
+  // mismo nodo— lee lo mismo: salían enteros como -1463779232 disfrazados de
+  // datos del alumno. No hay forma de saber desde el texto qué nombre es
+  // alias de qué nodo, y una posición en el código no dice en qué iteración
+  // vamos: el free de la primera vuelta ya ensució la línea de arriba en la
+  // segunda. Así que la regla es de bloque, no de variable.
+  const src = `typedef struct s_list
+{
+\tstruct s_list\t*next;
+\tvoid\t\t\t*data;
+}\tt_list;
+
+void\tf(t_list *lst)
+{
+\tt_list\t*cur;
+
+\tcur = lst;
+\twhile (cur)
+\t{
+\t\tcur = cur->next;
+\t}
+\twhile (lst)
+\t{
+\t\tcur = lst;
+\t\tlst = lst->next;
+\t\tfree(cur->data);
+\t\tfree(cur);
+\t}
+}`
+  const { instrumented } = instrument(src)
+  const lineas = instrumented.split('\n')
+  const sondeos = lineas
+    .map((l, i) => ({ i, l }))
+    .filter(({ l }) => /__tr_list\(/.test(l))
+  assert.ok(sondeos.length > 0, 'el primer bucle sí debe dibujar la lista')
+
+  // Ningún sondeo de lista cae entre el `free` y el cierre de su bloque.
+  const desde = lineas.findIndex((l) => /free\(cur->data\)/.test(l))
+  const hasta = lineas.findIndex((l, i) => i > desde && /^\t\}/.test(l))
+  const dentro = sondeos.filter((s) => s.i >= desde - 4 && s.i <= hasta)
+  assert.deepEqual(dentro, [], 'el bloque que libera no dibuja listas')
+})
+
+test('una lista vacía se dice NULL, no array vacío', () => {
+  // Una lista vacía ES un puntero nulo en C. Escribir `[]` o `""` en su sitio
+  // haría creer que hay un contenedor donde no hay nada.
+  const { instrumented } = instrument(`typedef struct s_list
+{
+\tstruct s_list\t*next;
+\tvoid\t\t\t*data;
+}\tt_list;
+
+int\tf(t_list *lst)
+{
+\treturn (0);
+}`)
+  assert.ok(
+    instrumented.includes('if (!head) { fputs("\\"NULL\\"", stderr); return; }'),
+    'la cabeza nula se dice NULL'
+  )
+})

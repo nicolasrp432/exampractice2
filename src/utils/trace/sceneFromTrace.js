@@ -16,7 +16,7 @@
    cada paso y el movimiento dejaría de leerse como cambio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { charRow, barRow, bitRow, valueBars, pointer, displayChar } from '../../components/iso/scenes.js'
+import { charRow, barRow, nodeRow, bitRow, valueBars, pointer, displayChar } from '../../components/iso/scenes.js'
 
 const ES_DIRECCION = (v) => /^0x[0-9a-f]+$/i.test(String(v ?? '').trim())
 const NOMBRES_INDICE = /^(i|j|k|n|pos|idx|index|start|end|left|right|l|r)$/
@@ -37,6 +37,23 @@ function esCaracter(v) {
 /** ¿Es el contenido de un array de enteros, `[3,2,1]`? */
 function esArray(v) {
   return v.type === 'int[]' && v.value !== 'NULL'
+}
+
+/** ¿Es la carga de los nodos de una lista enlazada? */
+function esLista(v) {
+  return v.type === 'str[]'
+}
+
+/** La carga de cada nodo de una lista; el `…` final dice que la cadena seguía. */
+export function textosDe(valor) {
+  const trozos = String(valor ?? '').split('\u0001')
+  // El primer trozo es lo que hay ANTES del primer separador: siempre vacío en
+  // una lista bien formada. Si llega algo que no empieza por 0x01, no es una.
+  if (trozos.length < 2 || trozos[0] !== '') return { textos: [], hayMas: false }
+  const textos = trozos.slice(1)
+  const hayMas = textos[textos.length - 1] === '\u2026'
+  if (hayMas) textos.pop()
+  return { textos, hayMas }
 }
 
 /** Los enteros de un `[3,2,1]`; el `…` final marca que había más y no es uno. */
@@ -84,6 +101,13 @@ function planDeMarco(pasos, opts) {
       r.tipos.add(v.type)
       r.valores.add(String(v.value))
       r.ultima = v
+      // El reparto se decidía por el ÚLTIMO valor, y eso borraba del dibujo a
+      // quien acaba en NULL: `begin_list` recorre la lista hasta `NULL`, y en
+      // su último paso ya no parece una lista sino un puntero nulo, así que
+      // `ft_list_size` se quedaba con el contador y sin los nodos. Lo que
+      // decide es el último valor que dice ALGO: un nombre que alguna vez
+      // llevó una lista es una lista, aunque termine vacía.
+      if (v.type !== 'puntero' && String(v.value) !== 'NULL') r.rico = v
       if (esCadena(v)) {
         const t = String(v.value)
         r.maxLen = Math.max(r.maxLen, t.length)
@@ -91,6 +115,10 @@ function planDeMarco(pasos, opts) {
         // sufijos de esta, y con eso se sabe por dónde va sin inventar nada.
         if (!r.base || t.length > r.base.length) r.base = t
         ;(r.cadenas ||= []).push(t)
+      }
+      if (esLista(v)) {
+        const { textos } = textosDe(v.value)
+        r.maxLen = Math.max(r.maxLen, textos.length)
       }
       if (esArray(v)) {
         const { valores } = valoresDe(v.value)
@@ -104,6 +132,7 @@ function planDeMarco(pasos, opts) {
 
   const carriles = []   // cadenas: una fila de caracteres cada una
   const arrays = []     // arrays de enteros: una fila de barras cada uno
+  const nodos = []      // listas enlazadas con carga de texto: una fila de celdas
   const indices = []    // enteros que apuntan a un carril o a un array
   const contadores = [] // el resto de enteros
   const caracteres = [] // chars sueltos
@@ -113,13 +142,14 @@ function planDeMarco(pasos, opts) {
   // antes si existe algún carril al que apuntar.
   const enteros = []
   for (const [nombre, r] of visto) {
-    const v = r.ultima
+    const v = r.rico || r.ultima
     // `argc` y `argv` son la fontanería del arranque, no el algoritmo. `argc`
     // vale 2 de principio a fin y, dibujado como barra, compite por el sitio
     // con los números que sí se mueven; `argv` es una dirección que no dice
     // nada. Siguen en la tabla de Estado, que es el estado literal.
     if (nombre === 'argc' || nombre === 'argv') continue
-    if (esArray(v)) arrays.push({ nombre, maxLen: r.maxLen, pico: r.pico || 1 })
+    if (esLista(v)) nodos.push({ nombre, maxLen: r.maxLen })
+    else if (esArray(v)) arrays.push({ nombre, maxLen: r.maxLen, pico: r.pico || 1 })
     else if (esCadena(v)) {
       // ¿Es un puntero que camina?
       //
@@ -173,7 +203,7 @@ function planDeMarco(pasos, opts) {
   // y hay carril al que apuntar. Una constante llamada `n` no es un cursor.
   // Un array de enteros también es algo a lo que apuntar: en `sort_int_tab`,
   // `i` recorre `tab` igual que en `ft_strlen` recorre una cadena.
-  const hayFila = carriles.length > 0 || arrays.length > 0
+  const hayFila = carriles.length > 0 || arrays.length > 0 || nodos.length > 0
   for (const e of enteros) {
     if (hayFila && e.semueve && NOMBRES_INDICE.test(e.nombre)) indices.push({ nombre: e.nombre })
     else contadores.push({ nombre: e.nombre })
@@ -185,13 +215,14 @@ function planDeMarco(pasos, opts) {
   return {
     carriles,
     arrays,
+    nodos,
     indices,
     contadores,
     caracteres,
     escala: escalaDe(visto, contadores),
     bits: Boolean(opts.bits),
     vacio:
-      carriles.length === 0 && arrays.length === 0 &&
+      carriles.length === 0 && arrays.length === 0 && nodos.length === 0 &&
       contadores.length === 0 && caracteres.length === 0,
   }
 }
@@ -282,8 +313,30 @@ export function sceneAt(planCompleto, step) {
       text: arr.nombre, dx: -56, dy: 0, tone: 'base',
     })
     cursores.forEach((c, n) =>
-      items.push(pointer(`pa_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
+      items.push(pointer(`pa_${arr.nombre}_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
     )
+    y += 2
+  }
+
+  // 0b. Las listas enlazadas con carga de texto: una fila de nodos que acaba
+  //     en el NULL donde para el `while (lst)`.
+  for (const lista of plan.nodos || []) {
+    const v = valorDe(step, lista.nombre)
+    const { textos, hayMas } = v && esLista(v)
+      ? textosDe(v.value)
+      : { textos: [], hayMas: false }
+
+    // Sin cursor de índice, a propósito. Una lista enlazada no se indexa: en C
+    // no existe `lst[2]`, se llega al tercer nodo siguiendo dos punteros. El
+    // dibujo le ponía encima el `i` del bucle de `main` —que cuenta argumentos,
+    // no nodos— y además lo repetía en cada fila, con la misma clave de React.
+    // La posición del puntero ya se ve: su fila arranca en el nodo al que
+    // apunta, así que la fila se acorta a medida que avanza.
+    items.push(...nodeRow(textos, { y, prefix: `nd_${lista.nombre}_`, hayMas }))
+    items.push({
+      type: 'callout', key: `lbl_${lista.nombre}`, x: -1, y, z: 0,
+      text: lista.nombre, dx: -56, dy: 0, tone: 'base',
+    })
     y += 2
   }
 
@@ -352,7 +405,7 @@ export function sceneAt(planCompleto, step) {
   //    no estaba contemplado aquí: `size` y `temp` se dibujaban en x=0, y=0,
   //    que es LA MISMA CELDA que el primer elemento de `tab`. Dos cubos en el
   //    mismo sitio, uno tapando al otro.
-  if (!plan.carriles.length && !(plan.arrays || []).length) {
+  if (!plan.carriles.length && !(plan.arrays || []).length && !(plan.nodos || []).length) {
     const sueltos = [...plan.contadores, ...plan.caracteres]
       .map((c) => ({ c, v: valorDe(step, c.nombre) }))
       .filter((e) => e.v)
@@ -386,5 +439,11 @@ export function sceneAt(planCompleto, step) {
 /** ¿Este ejercicio va de bits? Lo dice su código, no su nombre. */
 export function pareceDeBits(codigo) {
   const src = String(codigo || '')
-  return /<<|>>|&\s*1\b|\|\s*\(|\^\s*\(/.test(src) && /unsigned|char\s+octet|\bbit\b/i.test(src)
+  if (/<<|>>|&\s*1\b|\|\s*\(|\^\s*\(/.test(src) && /unsigned|char\s+octet|\bbit\b/i.test(src)) return true
+  // `reverse_bits` no lleva un solo operador de bits: hace `bit * 2 + octet % 2`
+  // y `octet / 2`, que es desplazar y leer el bit bajo escrito con aritmética.
+  // Sigue decidiéndolo el código —no el nombre del ejercicio—, solo que ahora
+  // también reconoce el idioma sin operadores. El `2` es lo que lo distingue de
+  // `print_hex`, que hace lo mismo en base 16 y no es un ejercicio de bits.
+  return /%\s*2\b/.test(src) && /[*/]\s*2\b/.test(src) && /unsigned|\bbit\b|\boctet\b/i.test(src)
 }

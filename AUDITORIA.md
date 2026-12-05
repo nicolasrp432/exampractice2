@@ -651,26 +651,91 @@ planificador qué pintaría en el marco de pila con más contenido:
 | Lo que se dibuja | Cuántos |
 |---|---|
 | Cadena con cursor | 34 |
-| Solo contadores (barras de magnitud) | 14 |
+| Solo contadores (barras de magnitud) | 10 |
+| Lista enlazada (nodos encadenados hasta NULL) | 4 |
+| Bits | 3 |
 | Array de enteros con cursor | 2 |
-| Bits | 2 |
 | Cadena con puntero que avanza | 2 |
-| Nada | 2 |
+| Nada | 1 |
 
-De los 14 «solo contadores», en la mayoría está bien: `pgcd`, `lcm`,
-`fizzbuzz`, `do_op`, `is_power_of_2`, `tab_mult`, `add_prime_sum` SON
-aritmética, y entre números lo que se compara es la magnitud. Pero cuatro no:
-`ft_list_size`, `ft_list_foreach`, `ft_list_remove_if` y `sort_list` trabajan
-sobre **listas enlazadas**, que es la estructura más visual que hay en todo el
-conjunto, y hoy solo se les dibujan los contadores.
+De los 10 «solo contadores» está bien en todos: `pgcd`, `lcm`, `fizzbuzz`,
+`do_op`, `is_power_of_2`, `tab_mult`, `add_prime_sum`, `ft_swap`, `ft_range` y
+`ft_rrange` SON aritmética, y entre números lo que se compara es la magnitud.
 
-Dibujarlas pide recorrer la cadena de nodos desde el trazador, y la carga
-(`void *data`) no tiene un tipo fijo: `ft_list_size` guarda `char *` y los
-otros tres `int *`. Decidirlo por heurística en tiempo de ejecución —«si los
-bytes parecen imprimibles, es texto»— sería volver a adivinar con pinta de
-autoridad. Hay que leerlo de los casts que el propio ejercicio hace
-(`*(int *)node->data`), y eso, con la protección contra ciclos y una primitiva
-de dibujo nueva para nodos encadenados, es una función aparte.
+El único «nada» es `paramsum`, y es honesto: su `main` tiene tres líneas
+(`put_nbr(argc - 1)`), `argc` no cambia en toda la ejecución y la traza entera
+son 9 pasos. Inventarle un dibujo sería ruido con pinta de apoyo.
+
+### Las listas enlazadas
+
+Eran los cuatro que solo dibujaban contadores, y la estructura más visual que
+hay en todo el conjunto. Ya se recorren. Lo que costó no fue recorrerlas:
+
+1. **La carga no tiene tipo.** `void *data` guarda `char *` en `ft_list_size`
+   y `int *` en los otros tres. Adivinarlo en ejecución —«si los bytes parecen
+   imprimibles, es texto»— sería volver a inventar con pinta de autoridad. Se
+   lee del cast que el propio ejercicio hace (`*(int *)node->data`), y de los
+   campos de su `typedef`, que tampoco se dan por supuestos: se buscan el que
+   apunta a sí mismo y el `void *`, y su posición se calcula con `offsetof`.
+
+2. **Anidar JSON dentro de JSON no funciona.** La primera versión metía los
+   textos como un array JSON dentro del valor JSON del paso. Tres niveles de
+   escapado y una comilla sin escapar rompía el paso entero: salía
+   `"head":"["`. Ahora los nodos van separados por un byte `0x01`, que no
+   aparece en texto, y ese separador delante del primero es lo que marca que
+   el valor es una lista.
+
+3. **Una lista no se indexa.** El primer dibujo reaprovechaba el carril de
+   barras de los arrays, y con él venía el cursor: le ponía un `i = 2` encima
+   al `i` que contaba argumentos en `main`. En C no existe `lst[2]`; al tercer
+   nodo se llega siguiendo dos punteros, y ese es justo el modelo mental que
+   el ejercicio tiene que corregir. Las listas tienen carril propio, sin
+   cursor, y acaban en la celda `NULL` que es la condición de parada del
+   `while (lst)`. La posición del puntero ya se ve: su fila empieza en el nodo
+   al que apunta.
+
+4. **Un bloque que libera deja de dibujar.** El arnés termina con
+   `free(cur->data); free(cur);`. Después de eso `cur` apunta a un nodo vivo
+   con carga muerta, y `tail` —que pasa por el mismo nodo— lee lo mismo:
+   salían enteros como `-1463779232` disfrazados de datos del alumno. No hay
+   forma de saber desde el texto qué nombre es alias de qué nodo, y una
+   posición en el código no dice en qué iteración vamos: el `free` de la
+   primera vuelta ya había ensuciado la línea de arriba en la segunda. Así que
+   la regla es de bloque, no de variable: si un bloque libera, en ese bloque
+   no se dibuja ninguna lista. Se pierde el desmontaje del arnés, que no
+   enseña nada.
+
+En `sort_list` el resultado es el mismo hallazgo que en `sort_int_tab` con
+`temp`: en el paso 34 se ven los dos nodos con un `3` cada uno, justo después
+de `ptr->data = ptr->next->data;`. El `5` ya no está en ningún sitio salvo en
+`tmp`, y ahí se entiende de una vez por qué hace falta.
+
+### Dos defectos que solo salen en el navegador
+
+Ninguno de los 138 tests los habría visto, porque los dos viven en el render:
+
+- **Claves de React repetidas.** Tres filas de nodos empujaban cada una un
+  cursor con la clave `pn_i`. React avisa y puede omitir elementos. La clave
+  ahora lleva el nombre de la fila.
+- **La tabla de Estado pintaba el separador.** `lst` salía como `␁3␁3`. Ahora
+  se lee `3 → 3 → NULL`, igual que se dice en voz alta.
+
+### Un ejercicio de bits sin un solo operador de bits
+
+`reverse_bits` no usa `<<` ni `&`: hace `bit = bit * 2 + octet % 2` y
+`octet = octet / 2`, que es desplazar y leer el bit bajo escrito con
+aritmética. Se quedaba sin dibujo. Lo sigue decidiendo el código y no el
+nombre del ejercicio —`print_hex` hace lo mismo en base 16 y no es de bits—;
+el `2` es lo que los distingue.
+
+### Quien acaba en NULL no perdía su fila por casualidad
+
+El reparto se decidía por el **último** valor de cada variable. `begin_list`
+recorre la lista hasta `NULL`, así que en su último paso ya no parecía una
+lista sino un puntero nulo, y `ft_list_size` se quedaba dibujando solo el
+contador. Ahora decide el último valor que dice algo: un nombre que alguna vez
+llevó una lista es una lista, aunque termine vacía. El mismo fallo afectaba a
+cualquier `char *` que terminase en `NULL`.
 
 ### El puntero que avanza
 
@@ -704,10 +769,6 @@ antes, es otro párrafo que se salta.
   *porqué*, no solo el *qué*.
 - **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
   sincronización, que no se puede probar aquí sin una cuenta.
-- **Dibujar las listas enlazadas** (`ft_list_size`, `ft_list_foreach`,
-  `ft_list_remove_if`, `sort_list`): es el hueco visual más grande que queda,
-  cuatro ejercicios cuya estructura es justo lo que un diagrama enseña mejor.
-  Ver sección O para qué hace falta.
 - **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
   pero no en portátil, donde el visor del pilar 1 cae en el pliegue.
 - **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por

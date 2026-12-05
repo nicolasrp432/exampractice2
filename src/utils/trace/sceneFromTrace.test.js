@@ -214,3 +214,58 @@ test('una cadena que se modifica no se confunde con un puntero que avanza', () =
   const celdas = sceneAt(plan, pasos[2]).filter((i) => i.key?.startsWith('s_s_')).map((i) => i.label)
   assert.deepEqual(celdas, ['h', 'E', 'l', 'l', 'o', '\\0'])
 })
+
+test('una lista enlazada se dibuja como cadena de nodos que acaba en NULL', () => {
+  // El NULL no es decoración: es la condición de parada del `while (lst)`, y
+  // sin dibujarlo el alumno no ve POR QUÉ el bucle termina.
+  const lista = (v) => ['str[]', v]
+  const pasos = [
+    paso(8, { begin_list: lista('\u0001a\u0001b\u0001c'), count: ['int', 0] }),
+    paso(15, { begin_list: lista('\u0001b\u0001c'), count: ['int', 1, true] }),
+    paso(15, { begin_list: lista('\u0001c'), count: ['int', 2, true] }),
+    paso(15, { begin_list: ['puntero', 'NULL'], count: ['int', 3, true] }),
+  ]
+  const plan = planScene(pasos)
+  assert.deepEqual(plan.nodos.map((n) => n.nombre), ['begin_list'])
+
+  const celdas = (i) => sceneAt(plan, pasos[i]).filter((x) => /^nd_/.test(x.key)).map((x) => x.label)
+  assert.deepEqual(celdas(0), ['a', 'b', 'c', 'NULL'])
+  assert.deepEqual(celdas(1), ['b', 'c', 'NULL'], 'el puntero avanzó: queda un nodo menos')
+  assert.deepEqual(celdas(3), ['NULL'], 'al final solo queda el NULL que para el bucle')
+})
+
+test('quien acaba en NULL no pierde su fila', () => {
+  // El reparto se decidía por el ÚLTIMO valor. `begin_list` termina valiendo
+  // NULL —es la condición de salida—, así que en su último paso parecía un
+  // puntero cualquiera y `ft_list_size` se quedaba dibujando solo el contador.
+  const pasos = [
+    paso(8, { s: ['char *', 'abc'] }),
+    paso(9, { s: ['puntero', 'NULL'] }),
+  ]
+  assert.deepEqual(planScene(pasos).carriles.map((c) => c.nombre), ['s'])
+})
+
+test('los nodos llegan separados por 0x01, no como JSON dentro de JSON', () => {
+  // Anidar comillas rompía el valor entero: una carga con `"` dejaba el JSON
+  // del paso en `"head":"["`. El separador es un byte que el texto no lleva.
+  const uno = (v) => ({ name: 'l', type: 'str[]', value: v, changed: false })
+  const celdas = (v) =>
+    sceneAt(planScene([{ line: 1, functionName: 'main', variables: [uno(v)] }]),
+      { line: 1, functionName: 'main', variables: [uno(v)] })
+      .filter((x) => /^nd_/.test(x.key)).map((x) => x.label)
+
+  assert.deepEqual(celdas('\u0001di "hola"'), ['di "hola"', 'NULL'], 'una comilla en la carga no rompe nada')
+  assert.deepEqual(celdas('\u0001a\u0001…'), ['a', '…'], 'la lista seguía: se dice con la celda fantasma')
+  // Una carga vacía se pinta `""` a propósito: una celda en blanco parecería
+  // un hueco del dibujo y no un nodo con una cadena vacía dentro.
+  assert.deepEqual(celdas('\u0001'), ['""', 'NULL'], 'un nodo con carga vacía sigue siendo un nodo')
+})
+
+test('un ejercicio de bits escrito con aritmética también dibuja bits', () => {
+  // `reverse_bits` no usa ni un `<<`: hace `bit = bit * 2 + octet % 2` y
+  // `octet = octet / 2`, que es exactamente desplazar y leer el bit bajo.
+  // Se quedaba sin dibujo. Lo sigue decidiendo el código, no el nombre.
+  assert.equal(pareceDeBits('unsigned char reverse_bits(unsigned char octet)\n{\n\tbit = bit * 2 + octet % 2;\n\toctet = octet / 2;\n}'), true)
+  // Y `print_hex` hace lo mismo en base 16: no es un ejercicio de bits.
+  assert.equal(pareceDeBits('void ft_puthex(unsigned int n)\n{\n\tif (n >= 16)\n\t\tft_puthex(n / 16);\n\twrite(1, &base[n % 16], 1);\n}'), false)
+})

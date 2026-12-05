@@ -59,6 +59,34 @@ export function charRow(str, opts = {}) {
 }
 
 /**
+ * Una fila de nodos encadenados: una lista enlazada.
+ *
+ * Se parece a `charRow` pero cada celda lleva un texto entero, no un
+ * carácter, porque un nodo guarda un dato y no una letra. Lo que distingue
+ * esto de un array es el final: un array acaba donde dice su longitud, una
+ * lista acaba en NULL, y ese NULL se dibuja. Es la condición de parada del
+ * `while (lst)` que escriben los cuatro ejercicios de lista, así que verla
+ * ahí es la mitad de entenderlos.
+ */
+export function nodeRow(textos, opts = {}) {
+  const { y = 0, prefix = 'nd', toneOf = null, hayMas = false } = opts
+  const items = (textos || []).map((t, i) => ({
+    key: `${prefix}${i}`,
+    x: i, y, h: 1,
+    label: t === '' ? '""' : String(t),
+    tone: toneOf ? toneOf(t, i) : 'base',
+    hatch: toneOf ? toneOf(t, i) === 'accent' : false,
+  }))
+  items.push({
+    key: `${prefix}fin`,
+    x: (textos || []).length, y, h: 1,
+    label: hayMas ? '…' : 'NULL',
+    tone: 'ghost',
+  })
+  return items
+}
+
+/**
  * Una fila de barras: el contenido de un array de enteros.
  *
  * `valueBars` apila las barras en profundidad (una por fila), que vale para
