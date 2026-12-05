@@ -158,3 +158,106 @@ test('una local sin inicializar no se sonda hasta que el código la escribe', ()
   assert.ok(!enLinea(3).includes('"n"'), '`int n;` no debería reportar un valor indeterminado')
   assert.ok(enLinea(6).includes('"n"'), '`n` debería aparecer en cuanto se le asigna')
 })
+
+test('un array de char se lee acotado a su tamaño, no hasta encontrar un NUL', () => {
+  const src = `int main(void)
+{
+\tchar\tbuf[8];
+\tint\ti;
+
+\ti = 0;
+\twhile (i < 3)
+\t{
+\t\tbuf[i] = 'a' + i;
+\t\ti++;
+\t}
+\tbuf[i] = 0;
+\treturn (0);
+}`
+  const { instrumented } = instrument(src)
+  // `__tr_str` busca el NUL hasta 256 bytes: sobre un array a medio llenar eso
+  // lee fuera del array. `__tr_strn` se queda en los 8 bytes que son suyos.
+  assert.ok(
+    instrumented.includes('__tr_strn("buf", (buf), 8)'),
+    'un `char buf[8]` debería sondearse acotado a 8'
+  )
+  assert.ok(
+    !/__tr_str\("buf"/.test(instrumented),
+    'no debería usarse la variante sin tope sobre un array'
+  )
+})
+
+test('un array que no es de char se declara puntero, no entero', () => {
+  const src = `int main(void)
+{
+\tint\ttab[4];
+
+\ttab[0] = 1;
+\treturn (0);
+}`
+  const { instrumented } = instrument(src)
+  // Antes el `[]` se perdía y `int tab[4]` se sondeaba con `__tr_int`, que
+  // imprimía la dirección del array en decimal: `tab = 140732949456368`.
+  assert.ok(instrumented.includes('__tr_ptr("tab"'), 'debería sondearse como puntero')
+  assert.ok(!/__tr_int\("tab"/.test(instrumented), 'no debería sondearse como entero')
+})
+
+test('un puntero liberado deja de sondearse', () => {
+  const src = `int main(void)
+{
+\tchar\t*s;
+
+\ts = malloc(4);
+\ts[0] = 0;
+\tfree(s);
+\treturn (0);
+}`
+  const { instrumented } = instrument(src)
+  const lineas = instrumented.split('\n')
+  const trasFree = lineas.findIndex((l) => l.includes('free(s)'))
+  assert.ok(trasFree !== -1)
+  const antes = lineas.slice(0, trasFree).join('\n')
+  const despues = lineas.slice(trasFree + 1).join('\n')
+  assert.ok(antes.includes('__tr_str("s"'), '`s` debería verse mientras está viva')
+  assert.ok(
+    !despues.includes('__tr_str("s"'),
+    'después de `free` el sondeo leería memoria liberada'
+  )
+})
+
+test('una primera escritura dentro de una rama no sondea fuera de esa rama', () => {
+  const src = `void sort(int *tab, unsigned int size)
+{
+\tunsigned int\ti;
+\tint\ttemp;
+
+\ti = 0;
+\twhile (i < size - 1)
+\t{
+\t\tif (tab[i] > tab[i + 1])
+\t\t{
+\t\t\ttemp = tab[i];
+\t\t\ttab[i] = tab[i + 1];
+\t\t\ti = 0;
+\t\t}
+\t\telse
+\t\t\ti++;
+\t}
+}`
+  const { instrumented } = instrument(src)
+  const lineas = instrumented.split('\n')
+  // Dentro del `if`, después de la asignación, `temp` está escrita con certeza.
+  const dentro = lineas.findIndex((l) => l.includes('tab[i] = tab[i + 1]'))
+  // En el `else` no: si la rama nunca entró, `temp` es memoria sin inicializar
+  // y su valor cambia en cada ejecución.
+  const fuera = lineas.findIndex((l) => l.includes('i++'))
+  assert.ok(dentro !== -1 && fuera !== -1)
+  assert.ok(
+    lineas.slice(0, dentro + 1).join('\n').includes('"temp"'),
+    '`temp` debería verse dentro del bloque que la escribe'
+  )
+  assert.ok(
+    !lineas.slice(fuera - 1, fuera + 2).join('\n').includes('"temp"'),
+    '`temp` no debería sondearse en la rama que no la escribe'
+  )
+})

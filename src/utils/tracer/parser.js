@@ -329,6 +329,26 @@ export function findLocalDeclarations(src, regions, body) {
       k++
     }
 
+    // Qué variables de esta sentencia son arrays, y de qué tamaño.
+    //
+    // El `[` se consumía para llevar la cuenta de corchetes y se tiraba, así
+    // que `int tab[1024]` llegaba al clasificador indistinguible de `int tab`:
+    // se sondeaba como escalar y el alumno veía `tab = 140732949456368`, que
+    // es la dirección del array impresa en decimal. Un `char buf[64]` era
+    // peor: se sondeaba como `char`, un único byte de basura.
+    //
+    // El declarador siempre precede a cualquier uso del nombre en la misma
+    // sentencia, así que basta mirar la PRIMERA aparición: en
+    // `char *p = otro[i];` el `otro[i]` del inicializador no confunde a `p`.
+    const sentencia = src.slice(start, k)
+    for (const v of vars) {
+      const donde = sentencia.search(new RegExp(`\\b${v.name}\\b`))
+      if (donde !== -1) {
+        const m = /^\s*\[([^\]]*)\]/.exec(sentencia.slice(donde + v.name.length))
+        if (m) v.arraySuffix = m[1].trim() || 'x'
+      }
+    }
+
     for (const v of vars) {
       decls.push({
         ...v,

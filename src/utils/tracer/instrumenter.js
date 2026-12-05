@@ -84,6 +84,24 @@ static void __attribute__((unused)) __tr_str(const char *name, const char *v) {
     if (v[n]) fputs("\\\\u2026", stderr);
     fputc('"', stderr);
 }
+static void __attribute__((unused)) __tr_strn(const char *name, const char *v, size_t cap) {
+    if (__tr_steps_emitted >= __TR_MAX_STEPS) return;
+    __tr_sep(name);
+    fputc('"', stderr);
+    size_t n = 0;
+    while (n < cap && n < 256 && v[n]) {
+        unsigned char c = (unsigned char)v[n++];
+        if (c == '"') fputs("\\\\\\"", stderr);
+        else if (c == '\\\\') fputs("\\\\\\\\", stderr);
+        else if (c == '\\n') fputs("\\\\n", stderr);
+        else if (c == '\\t') fputs("\\\\t", stderr);
+        else if (c == '\\r') fputs("\\\\r", stderr);
+        else if (c < 0x20 || c == 0x7f) fprintf(stderr, "\\\\u%04x", c);
+        else fputc(c, stderr);
+    }
+    if (n >= cap || (n < 256 && v[n])) fputs("\\\\u2026", stderr);
+    fputc('"', stderr);
+}
 static void __attribute__((unused)) __tr_end(void) {
     if (__tr_steps_emitted >= __TR_MAX_STEPS) {
         if (__tr_steps_emitted == __TR_MAX_STEPS) {
@@ -111,6 +129,15 @@ function classifyVar(decl) {
     .trim()
   const ptr = (decl.pointers || 0) + (decl.arraySuffix ? 1 : 0)
 
+  // Un `char buf[N]` es un array, no un puntero: leerlo con `__tr_str` buscaría
+  // el NUL hasta 256 bytes, y mientras se está llenando carácter a carácter
+  // todavía no hay NUL, así que la lectura se saldría del array. `strn` lee
+  // como mucho los N bytes que el array tiene, que es lo que sí es suyo.
+  if (!decl.pointers && decl.arraySuffix && /^\d+$/.test(decl.arraySuffix) &&
+      (t === 'char' || t === 'signed char' || t === 'unsigned char')) {
+    return 'strn'
+  }
+
   if (ptr === 0) {
     if (t === 'char' || t === 'signed char' || t === 'unsigned char') return 'char'
     if (t.includes('unsigned')) return 'uint'
@@ -133,6 +160,7 @@ function helperFor(kind) {
     case 'uint': return '__tr_uint'
     case 'char': return '__tr_char'
     case 'str': return '__tr_str'
+    case 'strn': return '__tr_strn'
     case 'ptr': return '__tr_ptr'
     default: return null
   }
@@ -143,7 +171,9 @@ function buildProbe(line, fnName, scopedVars) {
   for (const v of scopedVars) {
     const helper = helperFor(v.kind)
     if (!helper) continue
-    parts.push(`${helper}("${v.name}", (${v.expr}));`)
+    // `strn` necesita saber cuánto del array es suyo; los demás, no.
+    const extra = v.kind === 'strn' ? `, ${v.cap}` : ''
+    parts.push(`${helper}("${v.name}", (${v.expr})${extra});`)
   }
   parts.push('__tr_end();')
   return `{ ${parts.join(' ')} }`
@@ -152,7 +182,11 @@ function buildProbe(line, fnName, scopedVars) {
 // Picks the variables that are *in scope* at a given source offset, given
 // the list of declarations and the declaration end positions.
 function scopeAt(allVars, offset) {
-  return allVars.filter((v) => v.declEnd <= offset)
+  return allVars.filter(
+    (v) =>
+      v.declEnd <= offset &&
+      !(v.muertos || []).some(([desde, hasta]) => offset >= desde && offset < hasta)
+  )
 }
 
 // Finds candidate insertion points in a function body: positions right after
@@ -418,6 +452,72 @@ function traeInicializador(texto, nombre) {
 }
 
 /** El offset tras la primera sentencia que escribe `nombre`, o null. */
+/**
+ * Los tramos en los que un puntero está liberado.
+ *
+ * `free(s);` no borra `s`: deja una dirección que ya no es nuestra. El
+ * trazador seguía sondeándola, así que en `ft_itoa` el alumno veía su cadena
+ * convertirse en basura justo después de `free` —y, peor, la herramienta que
+ * le enseña a programar hacía ella misma un uso después de liberar.
+ *
+ * Se devuelve un tramo `[desde, hasta)` por cada `free(nombre)`: desde el
+ * `free` hasta la siguiente escritura del nombre (que lo vuelve a apuntar a
+ * algo válido), o hasta el final si no hay ninguna. Los sondeos que caen en un
+ * tramo muerto no se emiten.
+ *
+ * Como son posiciones del código y no instantes de ejecución, un `free` dentro
+ * de un bucle no estropea nada: los sondeos de la propia iteración están ANTES
+ * del `free` en el texto, así que siguen vivos en todas las vueltas.
+ */
+/**
+ * Hasta dónde vale una primera escritura que está dentro de una rama.
+ *
+ * Arrancar el sondeo en la primera escritura del TEXTO no basta: en
+ * `sort_int_tab` la única escritura de `temp` vive dentro del `if` del
+ * intercambio, y los sondeos de después del `if` están a una posición mayor,
+ * así que se emitían aunque la rama no hubiera entrado nunca. Resultado: un
+ * `temp = 22020` distinto en cada ejecución, que es memoria sin inicializar.
+ *
+ * Una posición del código no dice cuándo se ejecuta, pero sí dice algo que se
+ * puede comprobar sin ejecutar nada: si la escritura está en un bloque, dentro
+ * de ese bloque y por detrás de ella la variable YA está escrita. Fuera, no se
+ * sabe. Así que el sondeo vive del `;` de la escritura al `}` que la encierra.
+ *
+ * En el caso corriente —`int i;` arriba, `i = 0;` en el cuerpo— el bloque que
+ * la encierra es la función entera y no cambia nada. Y en `temp` se consigue
+ * justo lo que interesa: se ve durante el intercambio, que es cuando significa
+ * algo, y no se ve nunca con basura.
+ */
+function finDelBloque(cuerpo, base, posicion) {
+  let nivel = 0
+  const corte = Math.min(posicion - base, cuerpo.length)
+  for (let i = 0; i < corte; i++) {
+    if (cuerpo[i] === '{') nivel++
+    else if (cuerpo[i] === '}') nivel--
+  }
+  // `cuerpo` empieza en la llave de la propia función, así que nivel 1 es el
+  // cuerpo entero: ahí la escritura no está en ninguna rama y vale hasta el fin.
+  if (nivel <= 1) return Infinity
+  const fuera = nivel - 1
+  for (let i = corte; i < cuerpo.length; i++) {
+    if (cuerpo[i] === '{') nivel++
+    else if (cuerpo[i] === '}' && --nivel === fuera) return base + i
+  }
+  return Infinity
+}
+
+function tramosMuertos(cuerpo, base, nombre) {
+  const tramos = []
+  const libera = new RegExp(`\\bfree\\s*\\(\\s*${nombre}\\s*\\)`, 'g')
+  let m
+  while ((m = libera.exec(cuerpo)) !== null) {
+    const desde = base + m.index
+    const resucita = trasPrimeraEscritura(cuerpo, base, nombre, base + libera.lastIndex)
+    tramos.push([desde, resucita ?? Infinity])
+  }
+  return tramos
+}
+
 function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
   const trozo = cuerpo.slice(Math.max(0, desde - base))
   const m = reEscritura(nombre).exec(trozo)
@@ -438,6 +538,10 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
     // y el archivo instrumentado NO COMPILABA, así que «ver ejecución paso a
     // paso» estaba muerto en todo ejercicio con structs por valor. La de las
     // locales ya devolvía `null` ante lo desconocido, que es lo correcto.
+    // El cuerpo sin literales ni comentarios: lo usan tanto los parámetros
+    // como las locales para buscar escrituras y `free`.
+    const cuerpo = cuerpoSinTexto(prepared, regions, fn)
+
     const params = parseParams(paramText)
       .map((p) => {
         // `parseParams` ya sumó el `[]` dentro de `pointers`; `classifyVar`
@@ -445,12 +549,15 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
         // pasa a puntero genérico: se queda sin su carril en el dibujo.
         const kind = classifyVar({ ...p, arraySuffix: '' })
         if (!kind) return null
-        return { name: p.name, kind, expr: p.name, declEnd: fn.bodyStart + 1 }
+        return {
+          name: p.name, kind, expr: p.name, cap: p.arraySuffix,
+          declEnd: fn.bodyStart + 1,
+          muertos: tramosMuertos(cuerpo, fn.bodyStart, p.name),
+        }
       })
       .filter(Boolean)
 
     const localDecls = findLocalDeclarations(prepared, regions, fn)
-    const cuerpo = cuerpoSinTexto(prepared, regions, fn)
     const locals = localDecls
       .map((d) => {
         const kind = classifyVar(d)
@@ -459,10 +566,15 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
           Math.max(0, (d.declStart ?? d.declEnd) - fn.bodyStart),
           Math.max(0, d.declEnd - fn.bodyStart)
         )
-        const desde = traeInicializador(sentencia, d.name)
+        const propia = traeInicializador(sentencia, d.name)
+        const desde = propia
           ? d.declEnd
           : (trasPrimeraEscritura(cuerpo, fn.bodyStart, d.name, d.declEnd) ?? d.declEnd)
-        return { name: d.name, kind, expr: d.name, declEnd: desde }
+        const muertos = tramosMuertos(cuerpo, fn.bodyStart, d.name)
+        // Si la primera escritura estaba anidada, el sondeo muere con su bloque.
+        const hasta = propia ? Infinity : finDelBloque(cuerpo, fn.bodyStart, desde)
+        if (hasta !== Infinity) muertos.push([hasta, Infinity])
+        return { name: d.name, kind, expr: d.name, cap: d.arraySuffix, declEnd: desde, muertos }
       })
       .filter(Boolean)
 

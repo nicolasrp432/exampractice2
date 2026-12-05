@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import Desglose from '@/components/common/Desglose'
+import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import { arquetipoDe } from '@/data/exerciseThinkingRegistry'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -130,12 +131,17 @@ export default function AlgorithmThinkingGuide({ exercise }) {
   const arquetipo = arquetipoDe(exercise)
   const esPrograma = tipoEntrega === 'programa'
 
+  // El recorrido no depende del desglose: sale de ejecutar la solución. Así
+  // que un ejercicio sin prosa no se queda con la pestaña vacía.
   const hayAlgo = formulaClave || desglose?.lineas?.length || trampas?.length
   if (!hayAlgo) {
     return (
-      <p className="py-12 text-center text-sm text-ink-faint">
-        Este ejercicio todavía no tiene desglose.
-      </p>
+      <div className="space-y-2.5">
+        <RecorridoOficial exercise={exercise} />
+        <p className="py-8 text-center text-sm text-ink-faint">
+          Este ejercicio todavía no tiene desglose escrito.
+        </p>
+      </div>
     )
   }
 
@@ -165,6 +171,12 @@ export default function AlgorithmThinkingGuide({ exercise }) {
           </span>
         )}
       </div>
+
+      {/* Antes que el texto. El pedido era «menos texto, más visual», y el
+          orden es parte de eso: quien abre esta pestaña sin saber hacer el
+          ejercicio puede verlo resolverse y leer el plan después, en vez de
+          tener que atravesar tres bloques de prosa para llegar al dibujo. */}
+      <RecorridoOficial exercise={exercise} />
 
       <FormulaClave formulaClave={formulaClave} />
 
