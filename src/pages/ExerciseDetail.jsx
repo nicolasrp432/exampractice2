@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -20,7 +20,12 @@ import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
 import InputPlayground from '@/components/simulator/InputPlayground'
 import LogicAnimator from '@/components/simulator/LogicAnimator'
 import GdbStepper from '@/components/gdb/GdbStepper'
-import DojoLadder from '@/components/dojo/DojoLadder'
+// El Dojo es lo único de esta página donde el alumno ESCRIBE, así que es lo
+// único que necesita Monaco. Importado de forma normal metía sus 2,2 MB en la
+// carga de cualquier ejercicio —también en móvil, también si nunca se abre la
+// pestaña—: medido sobre el build, era más de la mitad de los 4 MB que
+// costaba abrir un ejercicio.
+const DojoLadder = lazy(() => import('@/components/dojo/DojoLadder'))
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
@@ -304,7 +309,6 @@ function TabVariantes({ exercise }) {
               <CodeViewer
                 codigo={version.codigo}
                 titulo={exercise.archivosEsperados?.[0] ?? 'solution.c'}
-                lenguaje="c"
               />
             </>
           )}
@@ -342,7 +346,7 @@ function TabVariantes({ exercise }) {
                   </button>
                 </div>
               </div>
-              <CodeViewer codigo={v.codigo} titulo="mi_variante.c" lenguaje="c" />
+              <CodeViewer codigo={v.codigo} titulo="mi_variante.c" />
             </div>
           ))}
         </div>
@@ -476,7 +480,11 @@ export default function ExerciseDetail() {
       />
     ),
     historia:   <TabHistoria exercise={exercise} />,
-    dojo:      <DojoLadder exercise={exercise} />,
+    dojo: (
+      <Suspense fallback={<p className="p-8 text-center text-sm text-ink-soft">Preparando el editor…</p>}>
+        <DojoLadder exercise={exercise} />
+      </Suspense>
+    ),
     simulador: <TabSimulador exercise={exercise} />,
     gdb:       <TabGDB exercise={exercise} />,
     variantes: <TabVariantes exercise={exercise} />,

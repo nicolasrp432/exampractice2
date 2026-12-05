@@ -756,21 +756,108 @@ pone nada —ni hueco, ni «próximamente», ni versión genérica—. El cuesti
 es interactivo y la explicación solo aparece **después** de contestar: puesta
 antes, es otro párrafo que se salta.
 
+## P. Lo que solo se ve midiendo el build
+
+Hasta aquí la auditoría miraba el contenido. Esto mira lo que el navegador
+descarga de verdad, medido sobre `npm run build` y servido con `vite preview`,
+contando el peso transferido por ruta:
+
+| Ruta | Antes | Después |
+|---|---|---|
+| `/ejercicio/<id>` | 4021 KB | **1727 KB** |
+| `/practicar/<id>` | 4061 KB | 4061 KB |
+| `/fundamentos` | 2174 KB | 2174 KB |
+| `/` | 1038 KB | 1038 KB |
+
+Mi sospecha antes de medir era three.js y Firebase, que es lo que la auditoría
+llevaba apuntado como pendiente. Los dos estaban muy por debajo del verdadero
+culpable: **Monaco, 2,2 MB, en todas las páginas de ejercicio, también en
+móvil**. Lo metían dos cosas:
+
+- `CodeViewer`, que mostraba las soluciones con Monaco en **modo solo-lectura**:
+  un editor completo para pintar de colores veinte líneas que nadie puede
+  tocar. Ahora reutiliza el mismo `CodePanel` que ya usaban la lección y el
+  recorrido generado desde la traza, con un resaltador de C de 120 líneas
+  escrito aquí. Un solo renderizador de código en toda la aplicación.
+- `DojoLadder`, el único sitio de la página donde el alumno SÍ escribe, que
+  estaba importado de forma normal y por tanto entraba en la carga aunque no
+  se abriera nunca su pestaña. Ahora es `lazy()`.
+
+Monaco sigue en `/practicar` y en el simulador, que es donde se escribe.
+
+El resaltador prefiere no colorear a colorear mal: reconoce comentario,
+cadena, preprocesador, palabra reservada y número, y deja lo demás en el color
+del texto. Un `ft_strlen` sin color solo es sobrio; pintado como palabra del
+lenguaje enseñaría C que no existe. El test que importa no es el de los
+colores, es el que comprueba que el texto se reconstruye carácter a carácter
+en las 56 soluciones: un resaltador que se come un `*` enseña código que no
+compila, y nadie lo mira dos veces porque los colores distraen.
+
+### El código de las soluciones era invisible
+
+Al enchufar el panel compartido salió un fallo que llevaba tiempo ahí y que
+ningún test podía ver. Los colores del tema están declarados en
+`tailwind.config.js` como `'var(--code-ink)'`. Con esa forma, **Tailwind no
+genera la clase cuando se le pide opacidad**: ante un `text-code-ink/75` no
+emite nada, sin aviso y sin error de build. El elemento se queda con el color
+que herede, que en el panel de código era `rgb(24,24,27)` sobre un fondo
+`rgb(27,29,33)`: contraste 1,01:1.
+
+No era un sitio: eran **13 clases en 8 ficheros**. Las de fondo simplemente no
+hacían nada; las de texto son las peligrosas, porque dejan el texto del color
+equivocado y parece una decisión de diseño.
+
+El arreglo es de raíz, no de parche: los 24 tokens se declaran ahora como
+función, que devuelve el `var()` de siempre sin modificador y un `color-mix`
+con él. Dos tests lo vigilan —uno comprueba que cada token responde a la
+opacidad, otro que no quede ninguna clase pidiéndosela a un token que no la
+admita—, porque el modo de fallar de este error es ser silencioso.
+
+### Dónde está el texto, contado
+
+497 KB de datos para 56 ejercicios: 9 KB de prosa por ejercicio. Repartido:
+
+| Campo | Peso | % |
+|---|---|---|
+| `versiones` (código) | 107,5 KB | 21% |
+| `trampas` | 71,5 KB | 14% |
+| `gdbSteps` | 61,4 KB | 12% |
+| `campayoMetodo` | 54,9 KB | 11% |
+| `tests` | 38,6 KB | 8% |
+| `desglose` | 38,0 KB | 7% |
+| `subjectReal` | 37,5 KB | 7% |
+| `palacio` | 35,9 KB | 7% |
+| `subject` | 30,3 KB | 6% |
+
+`subject` y `subjectReal` conviven: 68 KB entre los dos, y son distintos en 49
+de 56. `subjectReal` es el enunciado literal del repo rank02; `subject` es la
+versión de la aplicación. No es duplicación mecánica que se pueda colapsar
+desde aquí —habría que decidir cuál manda—, pero es el candidato más claro si
+se quiere recortar texto: 6% del peso de los datos en una paráfrasis de algo
+que ya está al lado en su forma autorizada.
+
 ## Lo que queda pendiente
 
 - **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
   arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
   primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
   tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
+- **Los 56 ejercicios en un solo trozo**: `ejercicios-*.js` pesa 497 KB y se
+  descarga entero para ver uno. Partirlo pide una API asíncrona y tocar los 23
+  sitios que usan `allExercises`; varios de ellos (catálogo, buscador,
+  simulador de examen) los necesitan todos de verdad, así que el ahorro real
+  es menor de lo que parece.
 - **Triar los 14 de `audit-desglose`**: el informe los señala, clasificarlos
   pide leer cada uno. Dos clases son cosméticas y una es un defecto real.
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
   generado desde la traza cubre los 56, pero una lección redactada enseña el
   *porqué*, no solo el *qué*.
-- **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
+- **Firebase**: 674 KB medidos, en TODAS las rutas, incluida la portada. Hacerlo perezoso toca la lógica de
   sincronización, que no se puede probar aquí sin una cuenta.
 - **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
-  pero no en portátil, donde el visor del pilar 1 cae en el pliegue.
+  pero no en portátil, donde el visor del pilar 1 cae en el pliegue. Medido,
+  `/fundamentos` pasa de 1651 KB en móvil a 2174 KB en portátil. Es real, pero
+  es el tercer problema de peso, no el primero: ver la sección P.
 - **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
   diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
   ahí es donde está el control real.

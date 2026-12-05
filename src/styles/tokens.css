@@ -56,6 +56,17 @@
   --code-faint:   #6e7177;
   --code-line-on: #26292f;
 
+  /* Resaltado de C. El panel de código es oscuro en los dos temas, así que
+     estos colores son los mismos en los dos: se eligen contra #1b1d21, no
+     contra el fondo de la página. Sobrios a propósito —el color está para
+     separar comentario de código, no para decorar. */
+  --code-reservada: #e0a177;
+  --code-cadena:    #a8c08c;
+  --code-numero:    #d3b36b;
+  --code-comentario:#6e7177;
+  --code-preproc:   #9aa7c4;
+  --code-constante: #c08fb3;
+
   /* Diagramas isométricos */
   --iso-face-top:   #fffdf8;
   --iso-face-left:  #e8e3d8;

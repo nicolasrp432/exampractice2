@@ -1,5 +1,16 @@
 import { useMemo, useEffect, useRef } from 'react'
 import clsx from 'clsx'
+import { resaltarC } from '@/utils/resaltarC'
+
+// Los colores viven en tokens.css porque el panel es oscuro en los dos temas.
+const COLOR = {
+  reservada: 'var(--code-reservada)',
+  cadena: 'var(--code-cadena)',
+  numero: 'var(--code-numero)',
+  comentario: 'var(--code-comentario)',
+  preproc: 'var(--code-preproc)',
+  constante: 'var(--code-constante)',
+}
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Los dos paneles que acompañan a cualquier escena: el código y el estado.
@@ -10,8 +21,9 @@ import clsx from 'clsx'
    escrita a mano y el recorrido generado desde la traza real.
    ──────────────────────────────────────────────────────────────────────────── */
 
-export function CodePanel({ code, activeLines }) {
+export function CodePanel({ code, activeLines, titulo = 'Código', extra = null, maxHeight = 360 }) {
   const lines = useMemo(() => String(code || '').split('\n'), [code])
+  const coloreadas = useMemo(() => resaltarC(code), [code])
   const active = useMemo(() => new Set(activeLines || []), [activeLines])
   const marca = useRef(null)
 
@@ -25,8 +37,9 @@ export function CodePanel({ code, activeLines }) {
     <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
       <div className="flex items-center justify-between border-b border-white/5 px-3 py-2">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-code-faint">
-          Código
+          {titulo}
         </span>
+        {extra}
         {active.size > 0 && (
           <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-semibold text-accent">
             {active.size === 1 ? `línea ${[...active][0]}` : `líneas ${Math.min(...active)}–${Math.max(...active)}`}
@@ -37,8 +50,8 @@ export function CodePanel({ code, activeLines }) {
           JetBrains Mono los dibuja como ≥ y ≠, que es justo lo que el alumno
           NO debe teclear en el examen. */}
       <pre
-        className="max-h-[360px] overflow-auto py-1.5 text-[12px] leading-[1.55]"
-        style={{ fontVariantLigatures: 'none' }}
+        className="overflow-auto py-1.5 text-[12px] leading-[1.55]"
+        style={{ fontVariantLigatures: 'none', maxHeight }}
       >
         {lines.map((line, i) => {
           const n = i + 1
@@ -59,7 +72,13 @@ export function CodePanel({ code, activeLines }) {
               <code
                 className={clsx('whitespace-pre font-mono', on ? 'text-code-ink' : 'text-code-ink/75')}
               >
-                {line || ' '}
+                {line
+                  ? coloreadas[i].map((t, k) => (
+                      <span key={k} style={t.clase === 'llano' ? undefined : { color: COLOR[t.clase] }}>
+                        {t.t}
+                      </span>
+                    ))
+                  : ' '}
               </code>
             </div>
           )
