@@ -59,6 +59,38 @@ export function charRow(str, opts = {}) {
 }
 
 /**
+ * Una fila de barras: el contenido de un array de enteros.
+ *
+ * `valueBars` apila las barras en profundidad (una por fila), que vale para
+ * comparar dos o tres escalares sueltos. Un array necesita lo contrario: ir en
+ * línea a lo largo de x, como `charRow`, para que el cursor pueda señalar una
+ * posición concreta debajo y se vea QUÉ celda se está comparando.
+ *
+ * La altura dice el valor y la etiqueta lo repite: el dibujo da la forma de un
+ * vistazo —qué sobresale, qué está ordenado— y el número da el dato exacto.
+ * Una de las dos cosas sola no basta.
+ */
+export function barRow(values, opts = {}) {
+  const { y = 0, prefix = 'a', maxHeight = 5, peak: dado = null, toneOf = null, hayMas = false } = opts
+  const nums = (values || []).map((v) => Number(v) || 0)
+  const peak = dado && dado > 0 ? dado : Math.max(1, ...nums.map(Math.abs))
+  const items = nums.map((v, i) => ({
+    key: `${prefix}${i}`,
+    x: i, y,
+    h: Math.min(maxHeight, Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight))),
+    label: String(v),
+    tone: toneOf ? toneOf(v, i) : 'base',
+    hatch: toneOf ? toneOf(v, i) === 'accent' : false,
+  }))
+  if (hayMas) {
+    // Había más elementos de los que caben. Decirlo con una celda fantasma y
+    // no callarlo: si no, el alumno cuenta cinco y cree que el array tiene cinco.
+    items.push({ key: `${prefix}mas`, x: nums.length, y, h: 1, label: '…', tone: 'ghost' })
+  }
+  return items
+}
+
+/**
  * Barras de altura proporcional al valor. Aquí la altura SÍ es el significado,
  * así que los índices crecen hacia el fondo para que una barra alta nunca tape
  * a la de detrás.

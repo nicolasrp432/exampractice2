@@ -24,6 +24,8 @@ function classifyValue(rawValue) {
     if (/^0x[0-9a-f]+$/i.test(rawValue)) return 'puntero'
     if (rawValue === 'NULL') return 'puntero'
     if (/^.\s\(\d+\)$/.test(rawValue) || /^\\x[0-9a-f]{2}\s\(\d+\)$/i.test(rawValue)) return 'char'
+    // `[3,2,1]`: el contenido de un array de enteros, acotado por su longitud.
+    if (/^\[(?:-?\d+(?:,-?\d+)*(?:,\u2026)?)?\]$/.test(rawValue)) return 'int[]'
     return 'char *'
   }
   return 'valor'

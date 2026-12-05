@@ -84,6 +84,23 @@ static void __attribute__((unused)) __tr_str(const char *name, const char *v) {
     if (v[n]) fputs("\\\\u2026", stderr);
     fputc('"', stderr);
 }
+static void __attribute__((unused)) __tr_arr(const char *name, const long long *v, long long n, long long cap, int ancho) {
+    if (__tr_steps_emitted >= __TR_MAX_STEPS) return;
+    __tr_sep(name);
+    if (!v || n < 0) { fputs("\\"NULL\\"", stderr); return; }
+    long long m = n < cap ? n : cap;
+    fputs("\\"[", stderr);
+    for (long long k = 0; k < m; k++) {
+        long long e;
+        if (ancho == 1) e = (long long)((const signed char *)v)[k];
+        else if (ancho == 2) e = (long long)((const short *)v)[k];
+        else if (ancho == 4) e = (long long)((const int *)v)[k];
+        else e = v[k];
+        fprintf(stderr, k ? ",%lld" : "%lld", e);
+    }
+    if (n > m) fputs(",\\u2026", stderr);
+    fputs("]\\"", stderr);
+}
 static void __attribute__((unused)) __tr_strn(const char *name, const char *v, size_t cap) {
     if (__tr_steps_emitted >= __TR_MAX_STEPS) return;
     __tr_sep(name);
@@ -154,6 +171,15 @@ function classifyVar(decl) {
   return 'ptr'
 }
 
+/**
+ * Cuántos elementos de un array se enseñan como mucho.
+ *
+ * No es solo por el peso: el dibujo isométrico de 16 barras ya llena el ancho,
+ * y una traza con 300 enteros por paso no se lee. Si hay más, se marca con un
+ * puntos suspensivos en vez de callarlo.
+ */
+const TOPE_ARRAY = 16
+
 function helperFor(kind) {
   switch (kind) {
     case 'int': return '__tr_int'
@@ -161,6 +187,7 @@ function helperFor(kind) {
     case 'char': return '__tr_char'
     case 'str': return '__tr_str'
     case 'strn': return '__tr_strn'
+    case 'arr': return '__tr_arr'
     case 'ptr': return '__tr_ptr'
     default: return null
   }
@@ -171,8 +198,12 @@ function buildProbe(line, fnName, scopedVars) {
   for (const v of scopedVars) {
     const helper = helperFor(v.kind)
     if (!helper) continue
-    // `strn` necesita saber cuánto del array es suyo; los demás, no.
-    const extra = v.kind === 'strn' ? `, ${v.cap}` : ''
+    // `strn` necesita saber cuánto del array es suyo; `arr`, además, cuántos
+    // elementos tiene escritos y de qué ancho son. Los demás, nada.
+    const extra =
+      v.kind === 'strn' ? `, ${v.cap}`
+      : v.kind === 'arr' ? `, (long long)(${v.largo}), ${TOPE_ARRAY}, ${v.ancho}`
+      : ''
     parts.push(`${helper}("${v.name}", (${v.expr})${extra});`)
   }
   parts.push('__tr_end();')
@@ -542,6 +573,39 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
     // como las locales para buscar escrituras y `free`.
     const cuerpo = cuerpoSinTexto(prepared, regions, fn)
 
+    // ¿Hay un par (array, longitud) entre los parámetros?
+    //
+    // POR QUÉ ESTO Y NO LEER EL ARRAY ENTERO
+    // --------------------------------------
+    // Hasta ahora un `int *tab` se enseñaba como dirección, así que en
+    // `sort_int_tab` el alumno veía animarse los contadores y no el array,
+    // que es lo único que importa en una ordenación. Leerlo entero no se
+    // puede: de un `int tab[1024]` solo hay escritos los primeros, y los
+    // otros 1021 son basura de la pila, distinta en cada ejecución.
+    //
+    // Pero C tiene una convención para esto y los ejercicios de examen la
+    // usan sin excepción: la longitud viaja en el parámetro de al lado. Esa
+    // sí la garantiza quien llama, y es exactamente lo que la propia función
+    // va a recorrer.
+    //
+    // El riesgo es que el par no sea tal: alguien con `void f(int *tab, int
+    // flag)` leería `flag` elementos. Por eso se exige que el entero se LLAME
+    // como una longitud, y el helper corta en 16 pase lo que pase. Y aun en
+    // el caso malo no se inventa nada: son los bytes que ese mismo programa
+    // está a punto de leer.
+    const NOMBRE_DE_LARGO = /^(?:n|m|size|len|length|count|cnt|nb|num|total|size_t)$/i
+    const ANCHOS = { char: 1, short: 2, int: 4, 'long long': 8, long: 8, 'unsigned char': 1, 'unsigned short': 2, 'unsigned int': 4, 'unsigned long': 8 }
+    const crudos = parseParams(paramText)
+    // La longitud tiene que ser un ENTERO, no solo llamarse como uno: en
+    // `flood_fill` hay un `t_point size` pasado por valor, y darlo por bueno
+    // convertía `char **tab` en un array de bytes leído a través de punteros.
+    const largo = crudos.find(
+      (p) =>
+        !p.pointers && NOMBRE_DE_LARGO.test(p.name) &&
+        ['int', 'uint'].includes(classifyVar({ ...p, arraySuffix: '' }))
+    )
+    const anchoDe = (p) => ANCHOS[(p.baseType || '').replace(/\b(const|volatile|restrict)\b/g, ' ').replace(/\s+/g, ' ').trim()]
+
     const params = parseParams(paramText)
       .map((p) => {
         // `parseParams` ya sumó el `[]` dentro de `pointers`; `classifyVar`
@@ -549,6 +613,21 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
         // pasa a puntero genérico: se queda sin su carril en el dibujo.
         const kind = classifyVar({ ...p, arraySuffix: '' })
         if (!kind) return null
+        const ancho = anchoDe(p)
+        // Un puntero a escalar con una longitud al lado y un `p[` en el
+        // cuerpo: eso es un array recorrido, no un puntero suelto.
+        // Un solo nivel de indirección: `char **tab` es una tabla de
+        // punteros, y leerla como enteros sería leer direcciones.
+        if (
+          kind === 'ptr' && p.pointers === 1 && largo && ancho && p !== largo &&
+          new RegExp(`\\b${p.name}\\s*\\[`).test(cuerpo)
+        ) {
+          return {
+            name: p.name, kind: 'arr', expr: p.name, largo: largo.name, ancho,
+            declEnd: fn.bodyStart + 1,
+            muertos: tramosMuertos(cuerpo, fn.bodyStart, p.name),
+          }
+        }
         return {
           name: p.name, kind, expr: p.name, cap: p.arraySuffix,
           declEnd: fn.bodyStart + 1,
@@ -558,6 +637,42 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
       .filter(Boolean)
 
     const localDecls = findLocalDeclarations(prepared, regions, fn)
+
+    // La misma convención, aplicada a los arrays LOCALES. Y aquí sale más
+    // barato en riesgo: del `int tab[1024]` conozco el tamaño declarado, así
+    // que el número de elementos que se leen se corta con `min(largo, 1024)`
+    // y no hay forma de salirse del array ni aunque la longitud mienta.
+    const largoLocal =
+      localDecls.find(
+        (d) => !d.pointers && !d.arraySuffix && NOMBRE_DE_LARGO.test(d.name) &&
+          ['int', 'uint'].includes(classifyVar(d))
+      ) || crudos.find(
+        (p) => !p.pointers && NOMBRE_DE_LARGO.test(p.name) &&
+          ['int', 'uint'].includes(classifyVar({ ...p, arraySuffix: '' }))
+      )
+
+    // Desde cuándo se puede usar esa longitud.
+    //
+    // Dos razones, y las dos rompían algo: en el arnés `len` se declara
+    // DESPUÉS de `tab`, así que sondear el array en su propia declaración ni
+    // compila; y `len` nace sin inicializar, así que leerla antes de su
+    // primera escritura daría un número de basura y con él se leerían
+    // elementos que nadie escribió.
+    const desdeLargo = !largoLocal
+      ? null
+      : largoLocal.declEnd === undefined
+        ? fn.bodyStart + 1
+        : (traeInicializador(
+            cuerpo.slice(
+              Math.max(0, (largoLocal.declStart ?? largoLocal.declEnd) - fn.bodyStart),
+              Math.max(0, largoLocal.declEnd - fn.bodyStart)
+            ),
+            largoLocal.name
+          )
+            ? largoLocal.declEnd
+            : trasPrimeraEscritura(cuerpo, fn.bodyStart, largoLocal.name, largoLocal.declEnd) ??
+              largoLocal.declEnd)
+
     const locals = localDecls
       .map((d) => {
         const kind = classifyVar(d)
@@ -566,6 +681,23 @@ function trasPrimeraEscritura(cuerpo, base, nombre, desde) {
           Math.max(0, (d.declStart ?? d.declEnd) - fn.bodyStart),
           Math.max(0, d.declEnd - fn.bodyStart)
         )
+        // Un array local de escalares, con una longitud a mano: se enseña su
+        // contenido en vez de su dirección. Se sondea desde la llave de la
+        // función porque el array existe desde que se declara —no hay valor
+        // indeterminado que esperar, solo elementos aún sin escribir, y de
+        // esos solo se leen los que la longitud dice que hay.
+        const anchoLocal = ANCHOS[(d.baseType || '').replace(/\b(const|volatile|restrict)\b/g, ' ').replace(/\s+/g, ' ').trim()]
+        if (
+          kind === 'ptr' && !d.pointers && /^\d+$/.test(d.arraySuffix || '') &&
+          anchoLocal && largoLocal && largoLocal.name !== d.name
+        ) {
+          return {
+            name: d.name, kind: 'arr', expr: d.name, ancho: anchoLocal,
+            largo: `(${largoLocal.name}) < ${d.arraySuffix} ? (${largoLocal.name}) : ${d.arraySuffix}`,
+            declEnd: Math.max(d.declEnd, desdeLargo ?? d.declEnd),
+            muertos: tramosMuertos(cuerpo, fn.bodyStart, d.name),
+          }
+        }
         const propia = traeInicializador(sentencia, d.name)
         const desde = propia
           ? d.declEnd

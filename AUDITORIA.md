@@ -598,25 +598,56 @@ Ese segundo arreglo falló en silencio en su primera versión: una llamada mal
 hecha al analizador, un `catch` que se la tragaba, y los 126 tests pasando con
 el filtro convertido en un no-op. Hay un test que lo fija precisamente por eso.
 
-### Lo que este enfoque NO resuelve
+### Los arrays de enteros: el hueco que quedaba, y que ya no está
 
-**Los arrays de enteros no se dibujan.** `int tab[1024]` se declara puntero y
-se enseña como dirección: honesto, pero en un ejercicio de ordenación lo único
-que importa es el array, y lo que se anima son los contadores. Los arrays de
-char sí enseñan su texto, acotados a su tamaño.
+Durante un rato esta sección decía que los arrays de enteros no se podían
+dibujar sin marcar la inicialización en tiempo de ejecución. Era pesimista de
+más, y conviene dejar escrito por qué, porque el razonamiento que lo
+desbloqueó sirve para otras cosas.
 
-Dibujar un array de enteros exige saber cuántos elementos están escritos.
-Estáticamente no se sabe: leer los 1024 daría 1021 valores de basura, y usar el
-parámetro de longitud de la convención `(T *p, size_t n)` sería leer fuera del
-array en cuanto un alumno escriba `void f(int *tab, int flag)`. La solución
-correcta es marcar la inicialización en tiempo de ejecución, y es una función
-aparte, no un retoque.
+El problema es real: de un `int tab[1024]` solo hay escritos los primeros
+elementos y los otros 1021 son basura de la pila, distinta en cada ejecución.
+Lo que faltaba no era una técnica nueva, era darse cuenta de que **el dato ya
+está en el programa**: C no lleva la longitud dentro del array, la lleva al
+lado, y los ejercicios de examen siguen esa convención sin excepción.
+
+Así que se enseña el contenido cuando hay una longitud que lo acote, con tres
+puertas que se cerraron por fallos reales durante la implementación:
+
+| Puerta | El fallo que la justifica |
+|---|---|
+| Un solo nivel de indirección | `char **tab` se leyó como array de bytes: direcciones disfrazadas de datos |
+| La longitud tiene que ser entera | El `t_point size` de `flood_fill` pasó por longitud y el archivo dejó de compilar |
+| El array tiene que indexarse en el cuerpo | Un `int *` que nadie recorre es un escalar por referencia, no un array |
+
+Y un tope duro de 16 elementos: si la longitud mintiera, el daño está acotado,
+y aun entonces no se inventa nada —son los bytes que ese mismo programa está a
+punto de leer—. En un array LOCAL sale aún más barato, porque el tamaño
+declarado se conoce estáticamente y se corta con `min(largo, N)`: ahí es
+imposible salirse.
+
+Dos defectos más cayeron al probarlo con datos de verdad: la longitud se leía
+antes de su primera escritura (misma clase de error que el de `temp`), y los
+escalares se dibujaban en `x=0, y=0`, que es la misma celda que el primer
+elemento del array: dos cubos en el mismo sitio, uno tapando al otro.
+
+**Cobertura real: 2 de 56.** No es poco, es todo lo que hay. De los 11
+ejercicios con punteros a entero, `ft_swap` son dos escalares por referencia,
+`inter` y `union` son tablas de 256 banderas —dibujar 16 de 256 sería ruido—,
+`ft_list_*` y `sort_list` son valores sueltos de nodo, y `ft_range`/`ft_rrange`
+devuelven memoria reservada cuyo tamaño no viaja al lado. Los arrays de datos
+de verdad son `max` y `sort_int_tab`, y los dos se dibujan.
+
+En `sort_int_tab` eso hace visible algo que antes no se veía de ninguna
+manera: `[3,2,1]` → `[2,2,1]` → `[2,3,1]`. Ese estado intermedio con el 2
+duplicado es exactamente **por qué** hace falta la variable `temp`.
 
 ## Lo que queda pendiente
 
-- **Dibujar los arrays de enteros** (ver sección N): es lo que falta para que
-  los ejercicios de ordenación y de tabla tengan un apoyo visual de verdad.
-  Necesita marcar la inicialización en tiempo de ejecución.
+- **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
+  arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
+  primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
+  tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
 - **Triar los 14 de `audit-desglose`**: el informe los señala, clasificarlos
   pide leer cada uno. Dos clases son cosméticas y una es un defecto real.
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido

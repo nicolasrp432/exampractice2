@@ -16,7 +16,7 @@
    cada paso y el movimiento dejaría de leerse como cambio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { charRow, bitRow, valueBars, pointer, displayChar } from '../../components/iso/scenes.js'
+import { charRow, barRow, bitRow, valueBars, pointer, displayChar } from '../../components/iso/scenes.js'
 
 const ES_DIRECCION = (v) => /^0x[0-9a-f]+$/i.test(String(v ?? '').trim())
 const NOMBRES_INDICE = /^(i|j|k|n|pos|idx|index|start|end|left|right|l|r)$/
@@ -32,6 +32,23 @@ function esEntero(v) {
 
 function esCaracter(v) {
   return v.type === 'char'
+}
+
+/** ¿Es el contenido de un array de enteros, `[3,2,1]`? */
+function esArray(v) {
+  return v.type === 'int[]' && v.value !== 'NULL'
+}
+
+/** Los enteros de un `[3,2,1]`; el `…` final marca que había más y no es uno. */
+export function valoresDe(texto) {
+  const dentro = String(texto ?? '').trim().replace(/^\[|\]$/g, '')
+  if (!dentro) return { valores: [], hayMas: false }
+  const trozos = dentro.split(',')
+  const hayMas = trozos[trozos.length - 1] === '\u2026'
+  return {
+    valores: (hayMas ? trozos.slice(0, -1) : trozos).map(Number).filter(Number.isFinite),
+    hayMas,
+  }
 }
 
 /**
@@ -68,11 +85,19 @@ function planDeMarco(pasos, opts) {
       r.valores.add(String(v.value))
       r.ultima = v
       if (esCadena(v)) r.maxLen = Math.max(r.maxLen, String(v.value).length)
+      if (esArray(v)) {
+        const { valores } = valoresDe(v.value)
+        r.maxLen = Math.max(r.maxLen, valores.length)
+        // El pico se fija con TODOS los pasos: si cada paso reescala, las
+        // barras se mueven aunque el array no cambie y el dibujo miente.
+        for (const n of valores) r.pico = Math.max(r.pico || 1, Math.abs(n))
+      }
     }
   }
 
   const carriles = []   // cadenas: una fila de caracteres cada una
-  const indices = []    // enteros que apuntan a un carril
+  const arrays = []     // arrays de enteros: una fila de barras cada uno
+  const indices = []    // enteros que apuntan a un carril o a un array
   const contadores = [] // el resto de enteros
   const caracteres = [] // chars sueltos
 
@@ -87,7 +112,8 @@ function planDeMarco(pasos, opts) {
     // con los números que sí se mueven; `argv` es una dirección que no dice
     // nada. Siguen en la tabla de Estado, que es el estado literal.
     if (nombre === 'argc' || nombre === 'argv') continue
-    if (esCadena(v)) carriles.push({ nombre, maxLen: r.maxLen })
+    if (esArray(v)) arrays.push({ nombre, maxLen: r.maxLen, pico: r.pico || 1 })
+    else if (esCadena(v)) carriles.push({ nombre, maxLen: r.maxLen })
     else if (esCaracter(v)) caracteres.push({ nombre })
     else if (esEntero(v)) enteros.push({ nombre, semueve: r.valores.size > 1 })
   }
@@ -121,8 +147,11 @@ function planDeMarco(pasos, opts) {
 
   // Segunda pasada: un entero es un índice si se llama como un índice, se mueve
   // y hay carril al que apuntar. Una constante llamada `n` no es un cursor.
+  // Un array de enteros también es algo a lo que apuntar: en `sort_int_tab`,
+  // `i` recorre `tab` igual que en `ft_strlen` recorre una cadena.
+  const hayFila = carriles.length > 0 || arrays.length > 0
   for (const e of enteros) {
-    if (carriles.length && e.semueve && NOMBRES_INDICE.test(e.nombre)) indices.push({ nombre: e.nombre })
+    if (hayFila && e.semueve && NOMBRES_INDICE.test(e.nombre)) indices.push({ nombre: e.nombre })
     else contadores.push({ nombre: e.nombre })
   }
 
@@ -131,12 +160,15 @@ function planDeMarco(pasos, opts) {
 
   return {
     carriles,
+    arrays,
     indices,
     contadores,
     caracteres,
     escala: escalaDe(visto, contadores),
     bits: Boolean(opts.bits),
-    vacio: carriles.length === 0 && contadores.length === 0 && caracteres.length === 0,
+    vacio:
+      carriles.length === 0 && arrays.length === 0 &&
+      contadores.length === 0 && caracteres.length === 0,
   }
 }
 
@@ -199,12 +231,44 @@ export function sceneAt(planCompleto, step) {
   const items = []
   let y = 0
 
+  // 0. Los arrays de enteros, arriba del todo: cuando hay uno, ES el
+  //    algoritmo. En `sort_int_tab` el cursor señala la celda que se está
+  //    comparando y las barras cambian de altura al intercambiarse, que es
+  //    exactamente lo que el alumno necesita ver y antes no veía: hasta ahora
+  //    `tab` era una dirección y lo que se animaba eran los contadores.
+  for (const arr of plan.arrays || []) {
+    const v = valorDe(step, arr.nombre)
+    const { valores, hayMas } = v && esArray(v) ? valoresDe(v.value) : { valores: [], hayMas: false }
+    const cursores = plan.indices
+      .map((ix) => ({ nombre: ix.nombre, n: Number(valorDe(step, ix.nombre)?.value) }))
+      .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n < valores.length)
+    const activos = new Set(cursores.map((c) => c.n))
+
+    items.push(
+      ...barRow(valores, {
+        y,
+        prefix: `a_${arr.nombre}_`,
+        peak: arr.pico,
+        hayMas,
+        toneOf: (_n, i) => (activos.has(i) ? 'accent' : 'base'),
+      })
+    )
+    items.push({
+      type: 'callout', key: `lbl_${arr.nombre}`, x: -1, y, z: 0,
+      text: arr.nombre, dx: -56, dy: 0, tone: 'base',
+    })
+    cursores.forEach((c, n) =>
+      items.push(pointer(`pa_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
+    )
+    y += 2
+  }
+
   // 1. Las cadenas, una fila por carril. Los índices que apuntan a la primera
   //    fila se dibujan como puntero debajo de su celda.
   for (const carril of plan.carriles) {
     const v = valorDe(step, carril.nombre)
     const texto = carril.fijo ?? (v && esCadena(v) ? String(v.value) : '')
-    const cursores = y === 0
+    const cursores = y === 0 && !(plan.arrays || []).length
       ? plan.indices
           .map((ix) => ({ nombre: ix.nombre, n: Number(valorDe(step, ix.nombre)?.value) }))
           .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n <= texto.length)
@@ -253,7 +317,12 @@ export function sceneAt(planCompleto, step) {
   //    Si NO hay carril (fizzbuzz, lcm, pgcd…), entonces los números son lo
   //    único que hay, y ahí sí se dibujan: como barras, porque entre números lo
   //    que se compara es la magnitud.
-  if (!plan.carriles.length) {
+  //
+  //    Un array de enteros es un carril igual que una cadena, y al principio
+  //    no estaba contemplado aquí: `size` y `temp` se dibujaban en x=0, y=0,
+  //    que es LA MISMA CELDA que el primer elemento de `tab`. Dos cubos en el
+  //    mismo sitio, uno tapando al otro.
+  if (!plan.carriles.length && !(plan.arrays || []).length) {
     const sueltos = [...plan.contadores, ...plan.caracteres]
       .map((c) => ({ c, v: valorDe(step, c.nombre) }))
       .filter((e) => e.v)

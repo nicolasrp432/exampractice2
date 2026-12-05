@@ -261,3 +261,50 @@ test('una primera escritura dentro de una rama no sondea fuera de esa rama', () 
     '`temp` no debería sondearse en la rama que no la escribe'
   )
 })
+
+test('un array con su longitud al lado enseña su contenido, no su dirección', () => {
+  const src = `void sort_int_tab(int *tab, unsigned int size)
+{
+\tunsigned int\ti;
+
+\ti = 0;
+\twhile (i < size)
+\t{
+\t\tif (tab[i] > 0)
+\t\t\ttab[i] = 0;
+\t\ti++;
+\t}
+}`
+  const { instrumented } = instrument(src)
+  // Hasta ahora `tab` era `__tr_ptr`: una dirección. En un ejercicio de
+  // ordenación eso deja fuera del dibujo lo único que importa.
+  assert.match(instrumented, /__tr_arr\("tab", \(tab\), \(long long\)\(size\), 16, 4\)/)
+  assert.doesNotMatch(instrumented, /__tr_ptr\("tab"/)
+})
+
+test('no se lee como array lo que no lo es', () => {
+  // Tres puertas, y cada una se cerró por un fallo real:
+  //   · doble puntero  — `char **tab` es una tabla de punteros; leerla como
+  //     enteros sería enseñar direcciones disfrazadas de datos.
+  //   · longitud que no es entera — `flood_fill` tiene un `t_point size`
+  //     pasado por valor, y darlo por bueno rompía la compilación.
+  //   · sin longitud — sin nadie que diga cuántos elementos hay escritos, de
+  //     un `int tab[1024]` se leerían 1021 valores de basura de la pila.
+  const doble = instrument(`void f(char **tab, int size)
+{
+\tint i;
+
+\ti = 0;
+\ttab[0][0] = 'x';
+}`).instrumented
+  assert.doesNotMatch(doble, /__tr_arr\("tab"/, 'un doble puntero no es un array de escalares')
+
+  const sinLargo = instrument(`void f(int *tab, int flag)
+{
+\tint i;
+
+\ti = 0;
+\ttab[0] = flag;
+}`).instrumented
+  assert.doesNotMatch(sinLargo, /__tr_arr\("tab"/, '`flag` no es una longitud')
+})

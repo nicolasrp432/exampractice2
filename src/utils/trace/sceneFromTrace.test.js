@@ -152,3 +152,31 @@ test('argc y argv no se dibujan: son el arranque, no el algoritmo', () => {
   ]
   assert.deepEqual(sceneAt(planScene(conArgs), conArgs[0]).map((it) => it.sub), ['total'])
 })
+
+test('un array de enteros se dibuja como fila de barras, y los escalares no la pisan', () => {
+  const pasos = [
+    { line: 5, functionName: 'sort', variables: [
+      { name: 'tab', type: 'int[]', value: '[3,2,1]' },
+      { name: 'i', type: 'int', value: '0', changed: true },
+      { name: 'temp', type: 'int', value: '3' },
+    ] },
+    { line: 6, functionName: 'sort', variables: [
+      { name: 'tab', type: 'int[]', value: '[2,3,1]' },
+      { name: 'i', type: 'int', value: '1', changed: true },
+      { name: 'temp', type: 'int', value: '3' },
+    ] },
+  ]
+  const plan = planScene(pasos)
+  const marco = plan.marcos.get('sort')
+  assert.equal(marco.arrays.length, 1, '`tab` debería tener carril propio')
+  assert.deepEqual(marco.indices.map((x) => x.nombre), ['i'], '`i` recorre el array: es cursor')
+
+  const items = sceneAt(plan, pasos[1])
+  const barras = items.filter((it) => it.key?.startsWith('a_tab_'))
+  assert.deepEqual(barras.map((b) => b.label), ['2', '3', '1'])
+  assert.equal(barras[1].tone, 'accent', 'la celda que señala el cursor va resaltada')
+
+  // `size` y `temp` se dibujaban en x=0,y=0: la misma celda que `tab[0]`.
+  const celdas = items.filter((it) => it.type !== 'callout').map((it) => `${it.x},${it.y}`)
+  assert.equal(new Set(celdas).size, celdas.length, 'ningún cubo puede ocupar la celda de otro')
+})
