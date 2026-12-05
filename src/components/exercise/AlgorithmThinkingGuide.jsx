@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import clsx from 'clsx'
+import { Lightbulb, Check, X } from 'lucide-react'
 import Desglose from '@/components/common/Desglose'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
-import { arquetipoDe } from '@/data/exerciseThinkingRegistry'
+import { arquetipoDe, contenidoPropioDe } from '@/data/exerciseThinkingRegistry'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Cómo se piensa ESTE ejercicio, antes de escribir una línea.
@@ -124,16 +126,99 @@ function Trampas({ trampas }) {
   )
 }
 
+/**
+ * La analogía escrita a mano, cuando la hay.
+ *
+ * Solo 8 de los 56 la tienen. Durante un tiempo no se pintaba ninguna, con el
+ * argumento de que enseñársela a 8 dejaría a los otros 48 en segunda. Es un
+ * mal argumento: la respuesta a que falte contenido en 48 sitios no es
+ * esconder el bueno de los otros 8. Donde no hay, no se pinta nada: ni hueco,
+ * ni «próximamente», ni una versión genérica.
+ */
+function Analogia({ texto }) {
+  if (!texto) return null
+  return (
+    <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
+      <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+        <Lightbulb size={13} />
+        Pensado de otra manera
+      </h3>
+      <p className="text-[13px] leading-relaxed text-amber-900">{texto}</p>
+    </section>
+  )
+}
+
+/**
+ * El cuestionario: una pregunta, y el porqué solo DESPUÉS de contestar.
+ *
+ * Enseñar la explicación antes convierte el cuestionario en otro párrafo que
+ * se salta. Obligando a elegir primero, el alumno descubre si lo sabía o
+ * creía saberlo, que no es lo mismo y es justo lo que distingue aprobar el
+ * examen de suspenderlo. Se puede cambiar de respuesta: el objetivo es
+ * entenderlo, no puntuar.
+ */
+function Quiz({ quiz }) {
+  const [elegida, setElegida] = useState(null)
+  if (!quiz?.question || !quiz?.options?.length) return null
+  const acertada = elegida === quiz.correctIdx
+
+  return (
+    <section className="rounded-xl border border-line bg-surface p-3.5">
+      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+        Compruébalo
+      </h3>
+      <p className="mb-2 text-[13px] font-medium leading-relaxed text-ink">{quiz.question}</p>
+      <ul className="space-y-1.5">
+        {quiz.options.map((opcion, i) => {
+          const marcada = elegida === i
+          const esLaBuena = i === quiz.correctIdx
+          // Al acertar se señala solo la elegida. Al fallar se señalan las dos:
+          // saber cuál era la correcta es la mitad de la lección.
+          const revela = elegida !== null && (marcada || (!acertada && esLaBuena))
+          return (
+            <li key={i}>
+              <button
+                type="button"
+                onClick={() => setElegida(marcada ? null : i)}
+                aria-pressed={marcada}
+                className={clsx(
+                  'flex w-full items-start gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12px] leading-relaxed transition-colors',
+                  !revela && 'border-line bg-paper text-ink-soft hover:border-accent-line',
+                  revela && esLaBuena && 'border-emerald-300 bg-emerald-50 text-emerald-900',
+                  revela && !esLaBuena && 'border-red-300 bg-red-50 text-red-900'
+                )}
+              >
+                <span className="mt-0.5 shrink-0">
+                  {revela
+                    ? (esLaBuena ? <Check size={13} /> : <X size={13} />)
+                    : <span className="block h-[13px] w-[13px] rounded-full border border-current opacity-40" />}
+                </span>
+                <span>{opcion}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {elegida !== null && quiz.explanation && (
+        <p className="mt-2 rounded-lg border border-line bg-sunk px-2.5 py-1.5 text-[11px] leading-relaxed text-ink-soft">
+          {quiz.explanation}
+        </p>
+      )}
+    </section>
+  )
+}
+
 export default function AlgorithmThinkingGuide({ exercise }) {
   if (!exercise) return null
 
   const { formulaClave, desglose, trampas, tipoEntrega } = exercise
   const arquetipo = arquetipoDe(exercise)
+  const propio = contenidoPropioDe(exercise)
   const esPrograma = tipoEntrega === 'programa'
 
   // El recorrido no depende del desglose: sale de ejecutar la solución. Así
   // que un ejercicio sin prosa no se queda con la pestaña vacía.
-  const hayAlgo = formulaClave || desglose?.lineas?.length || trampas?.length
+  const hayAlgo = formulaClave || desglose?.lineas?.length || trampas?.length || propio
   if (!hayAlgo) {
     return (
       <div className="space-y-2.5">
@@ -180,6 +265,8 @@ export default function AlgorithmThinkingGuide({ exercise }) {
 
       <FormulaClave formulaClave={formulaClave} />
 
+      <Analogia texto={propio?.analogia} />
+
       {desglose?.lineas?.length > 0 && (
         <Bloque
           titulo="El plan, línea a línea"
@@ -190,6 +277,8 @@ export default function AlgorithmThinkingGuide({ exercise }) {
       )}
 
       <Trampas trampas={trampas} />
+
+      <Quiz quiz={propio?.quiz} />
     </div>
   )
 }

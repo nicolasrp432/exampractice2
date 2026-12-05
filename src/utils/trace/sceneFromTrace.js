@@ -84,7 +84,14 @@ function planDeMarco(pasos, opts) {
       r.tipos.add(v.type)
       r.valores.add(String(v.value))
       r.ultima = v
-      if (esCadena(v)) r.maxLen = Math.max(r.maxLen, String(v.value).length)
+      if (esCadena(v)) {
+        const t = String(v.value)
+        r.maxLen = Math.max(r.maxLen, t.length)
+        // La cadena más larga vista: si el puntero avanza, las siguientes son
+        // sufijos de esta, y con eso se sabe por dónde va sin inventar nada.
+        if (!r.base || t.length > r.base.length) r.base = t
+        ;(r.cadenas ||= []).push(t)
+      }
       if (esArray(v)) {
         const { valores } = valoresDe(v.value)
         r.maxLen = Math.max(r.maxLen, valores.length)
@@ -113,7 +120,24 @@ function planDeMarco(pasos, opts) {
     // nada. Siguen en la tabla de Estado, que es el estado literal.
     if (nombre === 'argc' || nombre === 'argv') continue
     if (esArray(v)) arrays.push({ nombre, maxLen: r.maxLen, pico: r.pico || 1 })
-    else if (esCadena(v)) carriles.push({ nombre, maxLen: r.maxLen })
+    else if (esCadena(v)) {
+      // ¿Es un puntero que camina?
+      //
+      // `ft_atoi` no lleva índice: avanza `str` con `str++`, que es el idioma
+      // de C de toda la vida. El carril entonces redibujaba una cadena más
+      // corta en cada paso —`-42`, `42`, `2`— y funcionaba, pero el alumno
+      // perdía de vista dónde empezó y cuánto lleva recorrido.
+      //
+      // Si cada valor es un sufijo del más largo, el puntero solo ha avanzado.
+      // Entonces se dibuja la cadena ENTERA, quieta, con un cursor en la
+      // posición: que es exactamente lo que el programador tiene en la cabeza.
+      // Si alguna no es sufijo, la cadena se modificó y se dibuja tal cual.
+      const camina =
+        r.base && r.base.length > 1 &&
+        (r.cadenas || []).every((t) => r.base.endsWith(t)) &&
+        new Set(r.cadenas).size > 1
+      carriles.push({ nombre, maxLen: r.maxLen, base: camina ? r.base : null })
+    }
     else if (esCaracter(v)) caracteres.push({ nombre })
     else if (esEntero(v)) enteros.push({ nombre, semueve: r.valores.size > 1 })
   }
@@ -267,12 +291,18 @@ export function sceneAt(planCompleto, step) {
   //    fila se dibujan como puntero debajo de su celda.
   for (const carril of plan.carriles) {
     const v = valorDe(step, carril.nombre)
-    const texto = carril.fijo ?? (v && esCadena(v) ? String(v.value) : '')
+    const ahora = v && esCadena(v) ? String(v.value) : ''
+    // Un puntero que camina: se dibuja la cadena entera y el cursor marca
+    // cuánto lleva avanzado, en vez de redibujar una cadena más corta.
+    const camina = Boolean(carril.base) && carril.base.endsWith(ahora)
+    const texto = carril.fijo ?? (camina ? carril.base : ahora)
+
     const cursores = y === 0 && !(plan.arrays || []).length
       ? plan.indices
           .map((ix) => ({ nombre: ix.nombre, n: Number(valorDe(step, ix.nombre)?.value) }))
           .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n <= texto.length)
       : []
+    if (camina) cursores.push({ nombre: carril.nombre, n: carril.base.length - ahora.length })
     const activos = new Set(cursores.map((c) => c.n))
 
     items.push(

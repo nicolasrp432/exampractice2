@@ -561,12 +561,16 @@ const SPECIFIC_BLUEPRINTS = {
    `trampas`. De este fichero solo queda lo que es cierto: a qué familia de
    algoritmos pertenece cada ejercicio.
 
-   PENDIENTE, y es decisión del dueño del proyecto: los 8 planos escritos a
-   mano (first_word, rot_13, inter, union, swap_bits, add_prime_sum,
-   flood_fill, ft_split) traían además una analogía y un cuestionario propios
-   que hoy no se pintan en ninguna parte. Siguen en `SPECIFIC_BLUEPRINTS`. O se
-   escriben para los 56 y se vuelven a enseñar, o se borran; enseñárselos solo
-   a 8 es lo que hacía que el resto pareciera de segunda.
+   Esos 8 planos (first_word, rot_13, inter, union, swap_bits, add_prime_sum,
+   flood_fill, ft_split) traían además una analogía y un cuestionario escritos
+   a mano, que durante un tiempo no se pintaban en ninguna parte. El argumento
+   para dejarlos ocultos era que enseñárselos solo a 8 haría que el resto
+   pareciera de segunda. Es un mal argumento: la respuesta a que falte
+   contenido en 48 sitios no es esconder el bueno de los otros 8.
+
+   Se pintan, con una condición: donde no hay, no se pone nada. Ni un hueco,
+   ni un «próximamente», ni una versión genérica. Un ejercicio sin analogía
+   simplemente no tiene ese bloque, igual que pasa con `formulaClave`.
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
@@ -576,6 +580,22 @@ const SPECIFIC_BLUEPRINTS = {
  * presenta como lo que es: una etiqueta de parentesco, no el análisis de este
  * ejercicio.
  */
+/**
+ * La analogía y el cuestionario escritos a mano para este ejercicio, si los hay.
+ *
+ * Devuelve `null` cuando no existen, que es el caso de 48 de los 56. Quien lo
+ * pinta debe tratar ese `null` como «no hay bloque», nunca como «hueco que
+ * rellenar»: el contenido inventado con pinta de propio es el defecto que este
+ * fichero acaba de dejar de tener.
+ */
+export function contenidoPropioDe(exercise) {
+  const plano = SPECIFIC_BLUEPRINTS[exercise?.id || '']
+  if (!plano) return null
+  const { analogy = null, quiz = null } = plano
+  if (!analogy && !quiz) return null
+  return { analogia: analogy, quiz }
+}
+
 export function arquetipoDe(exercise) {
   if (!exercise) return null
   const id = exercise.id || ''

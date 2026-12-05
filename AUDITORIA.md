@@ -642,6 +642,55 @@ En `sort_int_tab` eso hace visible algo que antes no se veía de ninguna
 manera: `[3,2,1]` → `[2,2,1]` → `[2,3,1]`. Ese estado intermedio con el 2
 duplicado es exactamente **por qué** hace falta la variable `temp`.
 
+## O. Qué dibuja cada uno de los 56, contado
+
+«Apoyo visual para todos los ejercicios» no es una casilla que se marque: es
+una distribución. Medida sobre los 56 recorridos, preguntándole al
+planificador qué pintaría en el marco de pila con más contenido:
+
+| Lo que se dibuja | Cuántos |
+|---|---|
+| Cadena con cursor | 34 |
+| Solo contadores (barras de magnitud) | 14 |
+| Array de enteros con cursor | 2 |
+| Bits | 2 |
+| Cadena con puntero que avanza | 2 |
+| Nada | 2 |
+
+De los 14 «solo contadores», en la mayoría está bien: `pgcd`, `lcm`,
+`fizzbuzz`, `do_op`, `is_power_of_2`, `tab_mult`, `add_prime_sum` SON
+aritmética, y entre números lo que se compara es la magnitud. Pero cuatro no:
+`ft_list_size`, `ft_list_foreach`, `ft_list_remove_if` y `sort_list` trabajan
+sobre **listas enlazadas**, que es la estructura más visual que hay en todo el
+conjunto, y hoy solo se les dibujan los contadores.
+
+Dibujarlas pide recorrer la cadena de nodos desde el trazador, y la carga
+(`void *data`) no tiene un tipo fijo: `ft_list_size` guarda `char *` y los
+otros tres `int *`. Decidirlo por heurística en tiempo de ejecución —«si los
+bytes parecen imprimibles, es texto»— sería volver a adivinar con pinta de
+autoridad. Hay que leerlo de los casts que el propio ejercicio hace
+(`*(int *)node->data`), y eso, con la protección contra ciclos y una primitiva
+de dibujo nueva para nodos encadenados, es una función aparte.
+
+### El puntero que avanza
+
+`ft_atoi` no lleva índice: recorre con `str++`. El carril redibujaba una
+cadena más corta en cada paso —`-42`, `42`, `2`— y funcionaba, pero el alumno
+perdía de vista dónde empezó. Si cada valor es un sufijo del más largo, el
+puntero solo ha avanzado, así que se dibuja la cadena entera y quieta con un
+cursor en la posición. Si alguno no es sufijo, la cadena se modificó (`ulstr`:
+`Hello` → `hEllo`) y se dibuja la de ahora.
+
+### Las analogías y los cuestionarios de los 8
+
+Estaban escritos a mano y sin pintar. El argumento para dejarlos ocultos era
+que enseñárselos solo a 8 dejaría a los otros 48 en segunda. Es un mal
+argumento, y por eso ya no está: la respuesta a que falte contenido en 48
+sitios no es esconder el bueno de los otros 8. Se pintan, y donde no hay no se
+pone nada —ni hueco, ni «próximamente», ni versión genérica—. El cuestionario
+es interactivo y la explicación solo aparece **después** de contestar: puesta
+antes, es otro párrafo que se salta.
+
 ## Lo que queda pendiente
 
 - **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
@@ -655,11 +704,10 @@ duplicado es exactamente **por qué** hace falta la variable `temp`.
   *porqué*, no solo el *qué*.
 - **Firebase**: 673 KB en la primera carga. Hacerlo perezoso toca la lógica de
   sincronización, que no se puede probar aquí sin una cuenta.
-- **Las analogías y cuestionarios de 8 ejercicios** (first_word, rot_13, inter,
-  union, swap_bits, add_prime_sum, flood_fill, ft_split) siguen guardados en
-  `SPECIFIC_BLUEPRINTS` y hoy no se pintan. O se escriben para los 56, o se
-  borran: enseñárselos solo a 8 es lo que hacía que el resto pareciera de
-  segunda. Es decisión de contenido, no técnica.
+- **Dibujar las listas enlazadas** (`ft_list_size`, `ft_list_foreach`,
+  `ft_list_remove_if`, `sort_list`): es el hueco visual más grande que queda,
+  cuatro ejercicios cuya estructura es justo lo que un diagrama enseña mejor.
+  Ver sección O para qué hace falta.
 - **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
   pero no en portátil, donde el visor del pilar 1 cae en el pliegue.
 - **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por

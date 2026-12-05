@@ -180,3 +180,37 @@ test('un array de enteros se dibuja como fila de barras, y los escalares no la p
   const celdas = items.filter((it) => it.type !== 'callout').map((it) => `${it.x},${it.y}`)
   assert.equal(new Set(celdas).size, celdas.length, 'ningún cubo puede ocupar la celda de otro')
 })
+
+test('un puntero que avanza deja la cadena quieta y mueve el cursor', () => {
+  // `ft_atoi` no lleva índice: avanza `str` con `str++`. El carril redibujaba
+  // una cadena más corta en cada paso —`-42`, `42`, `2`— y el alumno perdía
+  // de vista dónde empezó y cuánto llevaba recorrido.
+  const paso = (valor) => ({
+    line: 5, functionName: 'ft_atoi',
+    variables: [{ name: 'str', type: 'char *', value: valor }],
+  })
+  const pasos = [paso('-42'), paso('42'), paso('2')]
+  const plan = planScene(pasos)
+  const marco = plan.marcos.get('ft_atoi')
+  assert.equal(marco.carriles[0].base, '-42', 'la cadena de referencia es la más larga')
+
+  const items = sceneAt(plan, pasos[2])
+  const celdas = items.filter((i) => i.key?.startsWith('s_str_')).map((i) => i.label)
+  assert.deepEqual(celdas, ['-', '4', '2', '\\0'], 'se dibuja la cadena entera, no el resto')
+  const cursor = items.find((i) => i.type === 'callout' && i.text?.startsWith('str ='))
+  assert.equal(cursor?.text, 'str = 2', 'el cursor marca cuánto ha avanzado')
+})
+
+test('una cadena que se modifica no se confunde con un puntero que avanza', () => {
+  // `ulstr` cambia la cadena en el sitio: `Hello` → `hEllo`. Ninguna es sufijo
+  // de otra, así que se dibuja la de ahora y no una base que ya no existe.
+  const paso = (valor) => ({
+    line: 5, functionName: 'ulstr',
+    variables: [{ name: 's', type: 'char *', value: valor }],
+  })
+  const pasos = [paso('Hello'), paso('hello'), paso('hEllo')]
+  const plan = planScene(pasos)
+  assert.equal(plan.marcos.get('ulstr').carriles[0].base, null)
+  const celdas = sceneAt(plan, pasos[2]).filter((i) => i.key?.startsWith('s_s_')).map((i) => i.label)
+  assert.deepEqual(celdas, ['h', 'E', 'l', 'l', 'o', '\\0'])
+})
