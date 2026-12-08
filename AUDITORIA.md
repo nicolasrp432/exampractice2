@@ -992,6 +992,81 @@ da a entender que el del examen está caducado, y es al revés: el de rank02 es
 el texto literal del examen. Ahora son «Explicado» y «Como en el examen», que
 es lo que son.
 
+## R. Lo que solo se ve mirando la pantalla
+
+Las secciones anteriores se apoyan en guiones de medida. Las cuatro cosas de
+esta salieron de abrir el navegador y hacer una captura: ningún test las veía,
+y dos de ellas eran mías.
+
+### El modo bits dibujaba el byte equivocado
+
+`swap_bits` era el único de los 56 que no dibujaba nada —su única variable es
+un `unsigned char` y el modo bits solo miraba enteros—. Al arreglarlo y mirar
+la captura aparecieron dos defectos más:
+
+- `print_bits` pintaba **dos** bytes. El segundo era `c`, el carácter `'0'` o
+  `'1'` que la función imprime: su fila decía `00110000`, el ASCII del cero,
+  compitiendo por la pantalla con el octeto. Cierto —un char es un byte— y
+  ruido: el alumno no tiene cómo saber cuál mirar. Las filas se acotan ahora a
+  las variables que el código toca bit a bit, leídas del fuente igual que ya se
+  decidía si el ejercicio es de bits. El `&c` de `write(1, &c, 1)` es coger la
+  dirección, no un *and*, y no cuenta.
+- `reverse_bits` sí tiene dos filas de verdad (el octeto que se vacía y el bit
+  que se llena) y se montaban una encima de otra: cada celda lleva su `2^n`
+  debajo y solo había dos de separación.
+
+### 24 de los 56 abrían el escenario en blanco
+
+Una traza empieza en `main`, y en `main` todavía no hay nada que dibujar:
+`argc` no cambia nunca, `argv` lo captura el instrumentador como dirección, y
+`tab` o `len` no existen hasta el bucle. El alumno pulsaba «ver la solución
+oficial ejecutándose» y se encontraba el lienzo vacío.
+
+Dos cambios, ninguno recorta la traza: el recorrido abre en el primer paso que
+dibuja, y un marco que no tiene *nada* que dibujar enseña los argumentos del
+programa, una caja por cada uno. Quedan 1 de 56 (`fizzbuzz`, que no recibe
+argumentos; su segundo paso ya dibuja).
+
+La segunda regla se probó primero más suelta y en pantalla salieron las dos
+cosas que precisamente venía a quitar: en `first_word`, el mismo texto dos
+veces, porque ya había un carril de `argv[1]`; en `max`, la barra de `tab`
+—que son esos mismos tres números— montada encima de las cajas.
+
+### Diez iconos mudos
+
+Fue una decisión mía de la sección M, y estaba mal. Para que cupieran diez
+pestañas en 848 px dejé la etiqueta solo en la abierta. La captura enseña el
+resultado: un cerebro, un rayo, unas espadas, un mando, un microscopio, un
+trofeo, en gris y sin nombre. Nadie adivina cuál es el depurador. Un `title`
+solo aparece si ya sospechas dónde posar el ratón, y la tira es justamente el
+sitio de la pantalla donde no se puede adivinar: es el mapa.
+
+Lo que sobraba era el ancho de los nombres, no los nombres. Salen los diez, en
+dos filas —la tira ya tenía `flex-wrap`—, con los nombres cortos y en el orden
+del trabajo real: leerlo, entenderlo, escribirlo, ejecutarlo, comprobarlo,
+guardarlo en la cabeza. La del panel de práctica no puede partirse en dos
+filas, así que ahí sigue como estaba.
+
+### Dos datos falsos en la misma tarjeta
+
+En la misma captura, la tarjeta de «las 5 preguntas clave»:
+
+| Pregunta | Decía | Dice |
+|---|---|---|
+| ¿Qué recibe? | `ft_strlen` (el nombre del fichero) | `char *str` |
+| ¿Cuántos args? | «recibe parámetros de función» | `1 parámetro` |
+
+Y la cabecera marcaba `0/30` con 56 ejercicios en disco: el contador iba al
+187 % y la barra se llenaba en el ejercicio 30. Es el **tercer** sitio con un
+total escrito a mano, después de la portada y la barra lateral (sección Q); el
+test que lo prohibía ahora mira también la cabecera.
+
+La respuesta de «¿qué recibe?» sale del prototipo que el propio subject obliga
+a copiar, contando paréntesis y no con `[^)]*`: los tres ejercicios de listas
+reciben un puntero a función y una expresión regular que para en el primer `)`
+devolvía `t_list *lst, int (*cmp`, justo donde saber que llega un comparador es
+la mitad del ejercicio. Medido: 56/56 contestan, 0 contestan con su nombre.
+
 ## Lo que queda pendiente
 
 - **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
@@ -1008,8 +1083,14 @@ es lo que son.
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
   generado desde la traza cubre los 56, pero una lección redactada enseña el
   *porqué*, no solo el *qué*.
-- **Firebase**: 674 KB medidos, en TODAS las rutas, incluida la portada. Hacerlo perezoso toca la lógica de
-  sincronización, que no se puede probar aquí sin una cuenta.
+- **Firebase en el navegador**: los 674 KB ya no se descargan sin sesión (la
+  portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
+  camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
+  Firebase real.
+- **Los cuatro visores 3D de `/fundamentos`**: siguen con datos escritos a mano
+  (`initialValue={42}`, `initialValues={[42,13,7,99]}`) y no son de ningún
+  ejercicio. O se conectan a datos de verdad o se sustituyen por el sistema
+  isométrico; es una decisión de producto, no técnica.
 - **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
   pero no en portátil, donde el visor del pilar 1 cae en el pliegue. Medido,
   `/fundamentos` pasa de 1651 KB en móvil a 2174 KB en portátil. Es real, pero
