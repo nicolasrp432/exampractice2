@@ -1067,6 +1067,54 @@ reciben un puntero a función y una expresión regular que para en el primer `)`
 devolvía `t_list *lst, int (*cmp`, justo donde saber que llega un comparador es
 la mitad del ejercicio. Medido: 56/56 contestan, 0 contestan con su nombre.
 
+## S. Los 14 desgloses señalados: 1 era un defecto, 13 no
+
+El guion `audit-desglose` marcaba 14 ejercicios cuyo plan nombra una variable
+que su solución no tiene, y decía «no son 14 errores: hay que mirarlos». Mirados
+uno a uno, salen tres clases.
+
+**Clase A — pseudocódigo a propósito (7).** `sort_list` dice «recorre la lista
+comparando nodo con nodo->next»; `str_capitalizer`, «recorre la cadena con una
+bandera inicio de palabra». No es código y no pretende serlo: el plan se lee
+*antes* de escribir, y darle el código literal sería darle la respuesta.
+Describen bien el algoritmo de su solución. No hay nada que arreglar.
+
+**Clase B — misma idea, otros nombres (6).** `pgcd` explica Euclides con
+`r = a % b` y la solución lo escribe con `tmp`; `ft_atoi` indexa `str[i]` donde
+la solución avanza `*str++`; `swap_bits` parte el `return` de una línea en
+`alto` y `bajo`, que se entiende mejor que el original. Son equivalentes, y en
+el caso de `swap_bits` el plan es *mejor* que la solución.
+
+**Clase C — otro algoritmo (1).** `ft_strrev`. El plan decía dos índices `i` y
+`j` cruzándose en el centro; la solución calcula `len` y recorre con uno solo
+hasta `len / 2`. Las dos invierten la cadena, pero el alumno leía un plan con
+una variable `j` que no está en el código de al lado. Y no era la solución la
+que iba por libre: `formulaClave` y el nombre de la versión («Con len calculado
+y dos variables») ya decían `len`. Reescrito, y de paso pasa de 0 a 6 líneas
+ancladas.
+
+### Lo que sí destapó mirarlo: solo el 43 % del plan se enciende
+
+El panel «El plan» promete encender la entrada que corresponde a la línea en
+curso. Medido sobre los 56:
+
+| | |
+|---|---|
+| Líneas de plan ancladas | **107 de 249 (43 %)** |
+| Ejercicios con menos de la mitad anclada | **35 de 56** |
+
+El emparejador no tiene la culpa: con un desglose escrito sobre el código de su
+solución acierta entero (`ft_strlen` 5/5, `ft_strrev` 6/6 tras reescribirlo).
+Lo que pasa es que los planes se escribieron como pseudocódigo, y el
+pseudocódigo no se puede anclar a una línea.
+
+Y ahí hay una tensión real que no se resuelve midiendo: **un plan en
+pseudocódigo sirve mejor para leer antes de escribir; uno en código literal
+sirve mejor para seguir la traza**. Reescribir los 35 subiría el anclaje y
+empeoraría el primer uso. Las entradas sin anclar siguen leyéndose —solo no se
+encienden—, así que hoy el coste es que la mitad del panel está quieta, no que
+mienta. Es una decisión de producto.
+
 ## Lo que queda pendiente
 
 - **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
@@ -1078,8 +1126,9 @@ la mitad del ejercicio. Medido: 56/56 contestan, 0 contestan con su nombre.
   sitios que usan `allExercises`; varios de ellos (catálogo, buscador,
   simulador de examen) los necesitan todos de verdad, así que el ahorro real
   es menor de lo que parece.
-- **Triar los 14 de `audit-desglose`**: el informe los señala, clasificarlos
-  pide leer cada uno. Dos clases son cosméticas y una es un defecto real.
+- **Decidir qué es el desglose**: pseudocódigo para leer antes de escribir, o
+  el código literal de la solución para que el panel «El plan» se encienda con
+  la traza. Hoy es lo primero y el anclaje se queda en el 43 %. Ver la sección S.
 - **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
   generado desde la traza cubre los 56, pero una lección redactada enseña el
   *porqué*, no solo el *qué*.

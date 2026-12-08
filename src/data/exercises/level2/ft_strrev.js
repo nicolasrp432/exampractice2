@@ -75,38 +75,54 @@ Devuelve el mismo puntero al string ya invertido.`,
     ],
   },
 
+  // El desglose describia OTRO algoritmo que el de la solucion: dos indices
+  // `i` y `j` cruzandose, cuando la solucion calcula `len` y recorre con uno
+  // solo hasta `len / 2`. Las dos invierten la cadena, pero el alumno leia un
+  // plan con una variable `j` que no existe en el codigo de al lado, y el
+  // panel no podia encender la linea en curso porque no la encontraba.
+  // `formulaClave` y el nombre de la version ya decian `len`: el desglose era
+  // el unico que iba por libre.
   desglose: {
     "lineas": [
       {
-        "codigo": "int i = 0, j = ft_strlen(str) - 1;",
-        "porque": "Dos índices: uno al inicio, otro al final.",
+        "codigo": "len = 0; while (str[len]) len++;",
+        "porque": "Primero hay que saber dónde acaba: no hay longitud dada.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "i = 0; while (i < len / 2)",
+        "porque": "Solo hace falta recorrer media cadena: cada vuelta coloca dos caracteres.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "  tmp = str[i];",
+        "porque": "Guarda el de la izquierda antes de pisarlo.",
         "concepto": "variables"
       },
       {
-        "codigo": "while (i < j)",
-        "porque": "Se cruzan en el centro.",
-        "concepto": "bucles"
-      },
-      {
-        "codigo": "  swap(str[i], str[j]);",
-        "porque": "Intercambia extremos usando una variable temporal.",
+        "codigo": "  str[i] = str[len - 1 - i];",
+        "porque": "El de la derecha salta a la izquierda. `len - 1 - i` es el espejo de `i`.",
         "concepto": "strings"
       },
       {
-        "codigo": "  i++; j--;",
-        "porque": "Cierran hacia el medio.",
-        "concepto": "bucles"
+        "codigo": "  str[len - 1 - i] = tmp;",
+        "porque": "Y el guardado ocupa el hueco de la derecha.",
+        "concepto": "strings"
       },
       {
         "codigo": "return (str);",
-        "porque": "Devuelve la misma cadena, ya invertida.",
+        "porque": "Devuelve la misma cadena, ya invertida: se ha modificado en el sitio.",
         "concepto": "punteros"
       }
     ],
     "decisionesClave": [
       {
-        "pregunta": "¿Por qué while (i < j) y no i <= j?",
-        "respuesta": "Cuando se cruzan ya está todo; con i == j intercambiarías un carácter consigo mismo."
+        "pregunta": "¿Por qué len / 2 y no len?",
+        "respuesta": "Con `len` recorrerías entera y volverías a intercambiar cada pareja, dejando la cadena como estaba. Cada vuelta ya coloca dos caracteres."
+      },
+      {
+        "pregunta": "Si la longitud es impar, ¿qué pasa con el del centro?",
+        "respuesta": "Nada, y está bien: `len / 2` es división entera, así que el bucle no llega a él. Ese carácter ya está en su sitio."
       }
     ]
   },
