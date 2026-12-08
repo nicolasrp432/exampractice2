@@ -9,6 +9,7 @@ import {
 import clsx from 'clsx'
 import { getExercise, getPrevExercise, getNextExercise } from '@/data/index'
 import { argumentosDe } from '@/utils/argumentosDe'
+import { queRecibe, cuantosParametros } from '@/utils/queRecibe'
 import { useProgressStore } from '@/store/progressStore'
 import { useUserVariants } from '@/hooks/useUserVariants'
 import LevelBadge from '@/components/layout/LevelBadge'
@@ -35,17 +36,25 @@ import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
 import TabStrip from '@/components/common/TabStrip'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
+// El orden es el del trabajo real sobre un ejercicio de examen: leerlo,
+// entenderlo, escribirlo, ejecutarlo, comprobarlo y guardarlo en la cabeza.
+// Antes iba `subject, lógica, flashcards, main, mnemotecnia, dojo…`, que
+// metía el repaso en medio de la escritura.
+//
+// Los nombres son cortos a propósito: la tira enseña los diez, y
+// «Lo que compila gcc» ocupaba el triple que `main.c` para decir lo mismo
+// con menos precisión.
 const TABS = [
-  { id: 'subject',   icono: ClipboardList, label: 'Subject'               },
-  { id: 'logica',    icono: Brain,         label: 'Lógica'                },
-  { id: 'flashcards',icono: Zap,           label: 'Flashcards C'          },
-  { id: 'mainlab',   icono: Code2,         label: 'Lo que compila gcc'    },
-  { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia & Palacio' },
-  { id: 'dojo',      icono: Swords,        label: 'Dojo'                  },
-  { id: 'simulador', icono: Gamepad2,      label: 'Simulador'             },
-  { id: 'gdb',       icono: Microscope,    label: 'GDB'                   },
-  { id: 'variantes', icono: Shuffle,       label: 'Soluciones'            },
-  { id: 'pruebate',  icono: Trophy,        label: 'Pruébate'              },
+  { id: 'subject',   icono: ClipboardList, label: 'Subject'     },
+  { id: 'logica',    icono: Brain,         label: 'Lógica'      },
+  { id: 'mainlab',   icono: Code2,         label: 'main.c'      },
+  { id: 'dojo',      icono: Swords,        label: 'Dojo'        },
+  { id: 'gdb',       icono: Microscope,    label: 'GDB'         },
+  { id: 'simulador', icono: Gamepad2,      label: 'Simulador'   },
+  { id: 'pruebate',  icono: Trophy,        label: 'Pruébate'    },
+  { id: 'variantes', icono: Shuffle,       label: 'Soluciones'  },
+  { id: 'flashcards',icono: Zap,           label: 'Tarjetas'    },
+  { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia' },
 ]
 
 const STATUS_CONFIG = {
@@ -53,6 +62,11 @@ const STATUS_CONFIG = {
   practicando: { label: 'Practicando', bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200' },
   estudiando:  { label: 'Estudiando',  bg: 'bg-blue-100',   text: 'text-blue-700',   border: 'border-blue-200'   },
   no_iniciado: { label: 'Sin iniciar', bg: 'bg-zinc-100',   text: 'text-zinc-500',   border: 'border-zinc-200'   },
+}
+
+const parametrosDeFuncion = (ejercicio) => {
+  const n = cuantosParametros(queRecibe(ejercicio))
+  return n === 0 ? 'ninguno' : `${n} ${n === 1 ? 'parámetro' : 'parámetros'}`
 }
 
 // ─── Sub-componentes de tabs ──────────────────────────────────────────────────
@@ -130,8 +144,15 @@ function TabSubject({ exercise }) {
           // `fizzbuzz` ninguno. Es justo el fallo de «está bien hecho y no
           // funciona»: con la guarda `if (argc != 2)` copiada de la ficha,
           // el programa rechaza la única forma correcta de llamarlo.
-          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa' ? argumentosDe(exercise).texto : 'recibe parámetros de función'],
-          ['¿Qué recibe?',      exercise.archivosEsperados?.[0]?.replace('.c', '') ?? '—'],
+          // Para una función decía «recibe parámetros de función», que es
+          // contestar «sí» a «¿cuántos?». El número sale del prototipo.
+          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa'
+            ? argumentosDe(exercise).texto
+            : parametrosDeFuncion(exercise)],
+          // Decia el nombre del fichero: la ficha de `ft_strlen` contestaba
+          // «ft_strlen» a «¿que recibe?». Ahora sale del prototipo que el
+          // propio subject obliga a copiar, o de los argumentos de verdad.
+          ['¿Qué recibe?',      queRecibe(exercise)],
           ['¿Qué transforma?',  exercise.descripcion?.split('.')[0] ?? '—'],
           ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver la pestaña Soluciones'],
         ].map(([q, a]) => (

@@ -15,13 +15,26 @@ import clsx from 'clsx'
        397 px fuera, a 1280, 1440, 1680 y 1920. Tres pestañas siempre fuera,
        y cuáles dependía de dónde hubiera quedado el scroll.
 
-   LA SOLUCIÓN
-   -----------
-   No encoger la letra —eso solo retrasa el problema y castiga la vista—, sino
-   caer en la cuenta de que la etiqueta solo hace falta en la pestaña ABIERTA.
-   Las demás se reconocen por el icono, y su nombre sigue disponible en el
-   `title` y en `aria-label`, así que ni el ratón ni el lector de pantalla
-   pierden nada. Diez iconos más una etiqueta entran de sobra en 848 px.
+   LA SOLUCIÓN, Y LA CORRECCIÓN DE LA PRIMERA
+   ------------------------------------------
+   No encoger la letra: eso solo retrasa el problema y castiga la vista.
+
+   El primer intento fue dejar la etiqueta SOLO en la pestaña abierta y
+   reconocer las demás por el icono. Cabía, y era un error: la captura de la
+   ficha de ejercicio enseñaba nueve glifos grises —un cerebro, un rayo, unas
+   espadas, un mando, un microscopio, un trofeo— sin un nombre. Nadie adivina
+   cuál es el depurador. Un `title` solo aparece si ya sospechas dónde posar
+   el ratón, y la tira es justamente el sitio de la pantalla donde no se puede
+   adivinar: es el mapa.
+
+   Lo que sí sobraba era el ancho de los nombres, no los nombres. Así que:
+
+     · La tira de la ficha (`pastilla`) enseña SIEMPRE la etiqueta y tiene
+       `flex-wrap`: si no caben en una fila, bajan a la siguiente. Dos filas
+       de pastillas se leen; diez iconos mudos, no.
+     · La del panel de práctica (`panel`) no puede partirse en dos filas
+       —está pegada al borde del panel—, así que ahí la etiqueta sigue solo
+       en la pestaña abierta. Son seis y el contexto es más estrecho.
 
    El mecanismo es el mismo en los dos sitios; el aspecto no. Por eso la tira
    es una sola y el estilo entra por `variante`.
@@ -33,6 +46,7 @@ const VARIANTES = {
     tira: 'flex flex-wrap gap-1',
     boton: (on) => (on ? 'tab-button-active' : 'tab-button'),
     icono: 14,
+    siempreEtiqueta: true,
   },
   /** Borde inferior pegado al panel: el modo de práctica. */
   panel: {
@@ -45,6 +59,7 @@ const VARIANTES = {
           : 'border-transparent text-zinc-500 hover:bg-zinc-100/50 hover:text-zinc-800'
       ),
     icono: 14,
+    siempreEtiqueta: false,
   },
 }
 
@@ -76,7 +91,7 @@ export default function TabStrip({ tabs, activa, onChange, variante = 'pastilla'
             className={estilo.boton(on)}
           >
             {Icono && <Icono size={estilo.icono} />}
-            {on && <span>{label}</span>}
+            {(on || estilo.siempreEtiqueta) && <span>{label}</span>}
             {insignia?.(id)}
           </button>
         )

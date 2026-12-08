@@ -19,9 +19,20 @@ test('nadie vuelve a escribir los totales por nivel a mano', () => {
   // veían navegando por niveles y la barra de progreso mentía. Una constante
   // duplicada no se actualiza en los dos sitios; por eso aquí se prohíbe.
   const culpables = []
-  for (const f of ['src/components/layout/Sidebar.jsx', 'src/pages/Home.jsx', 'src/pages/ExerciseList.jsx']) {
+  const sitios = [
+    'src/components/layout/Sidebar.jsx',
+    'src/components/layout/Header.jsx',
+    'src/pages/Home.jsx',
+    'src/pages/ExerciseList.jsx',
+  ]
+  for (const f of sitios) {
     const txt = readFileSync(join(ROOT, f), 'utf8')
     if (/\btotal:\s*\d+/.test(txt)) culpables.push(`${f}: total: <número>`)
+    // La cabecera lo tenía como constante: `const TOTAL_EXERCISES = 30`,
+    // con 56 en disco. El contador marcaba 187 % y la barra se llenaba en
+    // el ejercicio 30.
+    const constante = [...txt.matchAll(/\bconst\s+TOTAL\w*\s*=\s*\d+/g)].map((m) => m[0])
+    if (constante.length) culpables.push(`${f}: ${constante.join(' ')}`)
     // Un "0/47 ejercicios" escrito en el texto de la interfaz envejece igual.
     // Ojo con `bg-black/50`: en Tailwind esa barra es opacidad, no un conteo,
     // así que solo cuenta la que sale de una expresión JSX o lleva la palabra
