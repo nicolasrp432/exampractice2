@@ -261,6 +261,12 @@ function planDeMarco(pasos, opts) {
   // Carril más largo primero: la fila principal arriba, las demás debajo.
   carriles.sort((a, b) => b.maxLen - a.maxLen)
 
+  // Se calcula antes del return porque de el depende si se dibujan los
+  // argumentos del programa.
+  const vacio =
+    carriles.length === 0 && arrays.length === 0 && nodos.length === 0 &&
+    contadores.length === 0 && caracteres.length === 0
+
   return {
     carriles,
     arrays,
@@ -269,13 +275,27 @@ function planDeMarco(pasos, opts) {
     contadores,
     caracteres,
     escala: escalaDe(visto, contadores),
+    // El marco de `main` casi nunca tiene nada que dibujar: sus variables
+    // son `argc`, un numero que no cambia, y `argv`, que el instrumentador
+    // captura como direccion. Medido, 24 de los 56 ejercicios abrian el
+    // escenario EN BLANCO por esto, y el alumno pulsaba «ver la solucion
+    // ejecutandose» para no ver nada hasta avanzar tres o cuatro pasos.
+    //
+    // Los argumentos si los conocemos: son los que se le pasan al programa
+    // en el terminal. Dibujarlos aqui une las dos mitades de la pagina —lo
+    // que escribes en `./solution "hola"` y lo que entra en la funcion— que
+    // es justo lo que un primer fotograma tiene que decir.
+    // Solo donde el marco no dibuja NADA mas. Con una regla mas suelta se
+    // probo en pantalla y salian las dos cosas que se venian a quitar:
+    // en `first_word` el mismo texto dos veces (la fila de argv y el carril
+    // que ya existia), y en `max` la barra de `tab` —que son esos mismos
+    // tres numeros— montada encima de las cajas de argv.
+    argumentos: vacio ? (opts.args || []).map(String) : [],
     // `sceneAt` dibuja con el plan DEL MARCO, no con el de cabeza, asi que
     // estos dos tienen que viajar hasta aqui o el modo bits no se entera.
     bits: Boolean(opts.bits),
     bitVars: opts.bitVars,
-    vacio:
-      carriles.length === 0 && arrays.length === 0 && nodos.length === 0 &&
-      contadores.length === 0 && caracteres.length === 0,
+    vacio,
   }
 }
 
@@ -348,6 +368,23 @@ export function sceneAt(planCompleto, step) {
   const items = []
   let y = 0
 
+  // 0bis. Los argumentos del programa, solo en el marco de `main`. Una caja
+  //       por argumento con su `argv[n]` debajo: lo mismo que se ve escrito
+  //       en el terminal, puesto donde empieza la ejecucion.
+  if (plan.argumentos?.length) {
+    plan.argumentos.forEach((a, i) => {
+      items.push({
+        key: `ar_${i}`, x: i, y, h: 1,
+        label: a === '' ? '""' : a,
+        sub: `argv[${i + 1}]`,
+        tone: 'base',
+      })
+    })
+    // Sin etiqueta: `argv[1]`, `argv[2]`... debajo de cada caja ya lo dicen,
+    // y un cartel encima tapaba la primera caja cuando solo hay tres.
+    y += 2
+  }
+
   // 0. Los arrays de enteros, arriba del todo: cuando hay uno, ES el
   //    algoritmo. En `sort_int_tab` el cursor señala la celda que se está
   //    comparando y las barras cambian de altura al intercambiarse, que es
@@ -370,10 +407,15 @@ export function sceneAt(planCompleto, step) {
         toneOf: (_n, i) => (activos.has(i) ? 'accent' : 'base'),
       })
     )
-    items.push({
-      type: 'callout', key: `lbl_${arr.nombre}`, x: -1, y, z: 0,
-      text: arr.nombre, dx: -56, dy: 0, tone: 'base',
-    })
+    // La etiqueta solo si hay fila que etiquetar: en `max`, `tab` existe
+    // desde la primera linea de `main` pero esta vacio hasta el bucle, y el
+    // cartel se quedaba con su linea apuntando al aire.
+    if (valores.length) {
+      items.push({
+        type: 'callout', key: `lbl_${arr.nombre}`, x: -1, y, z: 0,
+        text: arr.nombre, dx: -56, dy: 0, tone: 'base',
+      })
+    }
     cursores.forEach((c, n) =>
       items.push(pointer(`pa_${arr.nombre}_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
     )

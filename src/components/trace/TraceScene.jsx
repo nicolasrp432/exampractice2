@@ -70,13 +70,24 @@ function PlanPanel({ desglose, notas, linea, fn }) {
 
 export default function TraceScene({ steps = [], source = '', stdout = '', args = [], desglose = null }) {
   const pasos = useMemo(() => (steps || []).filter((s) => Number.isInteger(s.line)), [steps])
-  const player = useStepPlayer(pasos.length, { speed: 650 })
-  const paso = pasos[player.index]
 
   const plan = useMemo(
     () => planScene(pasos, { fuente: source, args }),
     [pasos, source, args]
   )
+
+  // Una traza empieza en `main`, y en `main` suele no haber todavía nada que
+  // dibujar: `tab` está vacío, `len` vale 0. Medido sobre los 56 recorridos,
+  // 24 abrían el escenario EN BLANCO y había que avanzar tres o cuatro pasos
+  // a mano para ver el primer dibujo. Se abre en el primer paso que dibuja;
+  // la barra y el botón de atrás siguen llegando al paso 0.
+  const inicio = useMemo(() => {
+    const i = pasos.findIndex((p) => sceneAt(plan, p).some((it) => it.type !== 'callout'))
+    return i < 0 ? 0 : i
+  }, [plan, pasos])
+
+  const player = useStepPlayer(pasos.length, { speed: 650, inicio })
+  const paso = pasos[player.index]
   const items = useMemo(() => (paso ? sceneAt(plan, paso) : []), [plan, paso])
   const notas = useMemo(() => anotarTraza(desglose, source), [desglose, source])
 

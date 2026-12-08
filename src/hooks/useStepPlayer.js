@@ -20,6 +20,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
  * @param {number}  [options.baseDelayMs=800]  duración de un paso a velocidad 1×
  * @param {boolean} [options.keyboard=true]    atajos ← → espacio Inicio Fin
  * @param {number}  [options.initialSpeed=1]
+ * @param {number}  [options.inicio=0]         paso en el que abrir y al que
+ *                                             vuelve «volver al principio»
  * @param {(i:number)=>void} [options.onStep]  aviso al cambiar de paso
  */
 export function useStepPlayer(total, options = {}) {
@@ -28,13 +30,19 @@ export function useStepPlayer(total, options = {}) {
     baseDelayMs = 800,
     keyboard = true,
     initialSpeed = 1,
+    inicio = 0,
     onStep = null,
   } = options
 
   const count = Math.max(0, Number(total) || 0)
   const last = Math.max(0, count - 1)
+  // Una traza empieza en `main`, y `main` casi siempre tarda unos pasos en
+  // tener algo que ensenar. Abrir ahi dejaba el escenario en blanco hasta que
+  // el alumno avanzaba a mano. `inicio` no recorta nada: la barra sigue
+  // llegando al paso 0 y el boton de atras tambien.
+  const arranque = Math.min(Math.max(0, Number(inicio) || 0), last)
 
-  const [index, setIndexRaw] = useState(0)
+  const [index, setIndexRaw] = useState(arranque)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(initialSpeed)
   const onStepRef = useRef(onStep)
@@ -59,6 +67,11 @@ export function useStepPlayer(total, options = {}) {
     setIndexRaw((i) => Math.min(i, last))
   }, [last])
 
+  // Al cambiar de secuencia, abrir donde toca.
+  useEffect(() => {
+    setIndexRaw(arranque)
+  }, [arranque])
+
   const next = useCallback(() => {
     setIndexRaw((i) => (i >= last ? (loop ? 0 : last) : i + 1))
   }, [last, loop])
@@ -68,9 +81,9 @@ export function useStepPlayer(total, options = {}) {
   }, [last, loop])
 
   const reset = useCallback(() => {
-    setIndexRaw(0)
+    setIndexRaw(arranque)
     setPlaying(false)
-  }, [])
+  }, [arranque])
 
   const toEnd = useCallback(() => setIndexRaw(last), [last])
 
@@ -78,10 +91,10 @@ export function useStepPlayer(total, options = {}) {
     setPlaying((p) => {
       if (p) return false
       // Pulsar play al final reinicia en lugar de no hacer nada.
-      setIndexRaw((i) => (i >= last ? 0 : i))
+      setIndexRaw((i) => (i >= last ? arranque : i))
       return last > 0
     })
-  }, [last])
+  }, [last, arranque])
 
   // Avance automático
   useEffect(() => {
