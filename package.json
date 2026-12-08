@@ -9,7 +9,8 @@
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "test": "node --test",
-    "validate": "node src/utils/validateData.js"
+    "validate": "node src/utils/validateData.js",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",
