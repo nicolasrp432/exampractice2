@@ -186,3 +186,107 @@ test('con el breakpoint en una línea real no se da esa explicación', () => {
   s = runCommand(s, 'run')
   assert.doesNotMatch(lastOut(s).text, /no llegó a ejecutarse/)
 })
+
+/* ── El fuente en la sesión ──────────────────────────────────────────────────
+   Una traza sin `sourceLine`, como la que graba el generador de lecciones: los
+   pasos solo traen línea, función y variables. gdb de verdad, al avanzar,
+   imprime el número Y el código de esa línea; sin el fuente en la sesión esto
+   respondía solo el número, que es la mitad de lo que hace útil el comando. */
+const SIN_FUENTE = [
+  { line: 1, functionName: 'main', variables: [{ name: 'a', value: '1' }] },
+  { line: 2, functionName: 'main', variables: [{ name: 'a', value: '2' }] },
+  { line: 3, functionName: 'main', variables: [{ name: 'a', value: '3' }] },
+]
+const FUENTE = 'int main(void)\n{\n\tint a = 1;\n\treturn (0);\n}'
+
+test('next imprime la línea Y su código, como gdb', () => {
+  let s = createSession(SIN_FUENTE, { source: FUENTE })
+  s = runCommand(s, 'break 1')
+  s = runCommand(s, 'run')
+  s = runCommand(s, 'next')
+  assert.equal(lastOut(s).text, '2\t{')
+  s = runCommand(s, 'next')
+  // Se conserva la indentación: gdb también la imprime, y en C es información.
+  assert.equal(lastOut(s).text, '3\t\tint a = 1;')
+})
+
+test('sin fuente no se inventa código: solo el número', () => {
+  let s = createSession(SIN_FUENTE)
+  s = runCommand(s, 'break 1')
+  s = runCommand(s, 'run')
+  s = runCommand(s, 'next')
+  assert.equal(lastOut(s).text, '2')
+})
+
+test('el sourceLine del paso manda sobre el fuente de la sesión', () => {
+  // Las trazas del código del alumno traen su propia línea; esa es la buena.
+  let s = createSession(steps, { source: FUENTE })
+  s = runCommand(s, 'break 15')
+  s = runCommand(s, 'run')
+  s = runCommand(s, 'next')
+  assert.match(lastOut(s).text, /while \(s\[i\]\)/)
+})
+
+test('list enseña una ventana con la línea actual marcada', () => {
+  let s = createSession(SIN_FUENTE, { source: FUENTE })
+  s = runCommand(s, 'break 3')
+  s = runCommand(s, 'run')
+  const t = runCommand(s, 'list').log.at(-1).text
+  assert.match(t, /^=>\s+3\t\tint a = 1;$/m, t)
+  assert.match(t, /^\s+1\tint main\(void\)$/m, t)
+  assert.match(t, /^ {2}\s*5\t\}$/m, t)
+})
+
+test('watch no acepta un símbolo que print dice que no existe', () => {
+  // Las dos respuestas no pueden ser verdad a la vez, y una herramienta para
+  // aprender gdb que contradice a gdb enseña mal.
+  let s = createSession(SIN_FUENTE, { source: FUENTE })
+  assert.match(evalExpr(s, 'noexiste'), /No symbol "noexiste"/)
+  s = runCommand(s, 'watch noexiste')
+  assert.equal(lastOut(s).kind, 'err')
+  assert.match(lastOut(s).text, /No symbol "noexiste"/)
+  assert.equal(s.watchpoints.length, 0)
+})
+
+test('watch sí acepta una variable que la traza conoce', () => {
+  let s = createSession(SIN_FUENTE, { source: FUENTE })
+  s = runCommand(s, 'watch a')
+  assert.equal(lastOut(s).kind, 'out')
+  assert.equal(s.watchpoints.length, 1)
+})
+
+test('watch respeta el alcance: una local de otra función no se ve desde main', () => {
+  // `i` existe en la traza, pero dentro de `helper`. Paradps en `main`, gdb
+  // responde lo mismo a `print i` que a `watch i`, y aquí también.
+  let s = createSession(steps)
+  s = runCommand(s, 'break 22')   // `main`, donde solo hay `i`... usamos otra
+  s = runCommand(s, 'run')
+  // En el paso 1 de esta traza de juguete solo hay `i`; probamos con `c`,
+  // que aparece mas adelante y no en el marco inicial.
+  s = runCommand(s, 'watch c')
+  assert.equal(lastOut(s).kind, 'err', JSON.stringify(lastOut(s)))
+  assert.match(lastOut(s).text, /No symbol "c"/)
+})
+
+test('watch antes de run acepta cualquier nombre que la traza conozca', () => {
+  // gdb deja poner un watchpoint antes de arrancar; no hay marco que mirar.
+  let s = createSession(steps)
+  s = runCommand(s, 'watch c')
+  assert.equal(lastOut(s).kind, 'out')
+  assert.equal(s.watchpoints.length, 1)
+})
+
+test('una lista enlazada se lee como una lista, no con el byte separador', () => {
+  // Pasaba en el panel de variables del depurador: `head` salía como `␁3␁5`.
+  // El 0x01 es cómo viaja el dato, no algo que el alumno deba ver.
+  const conLista = [{
+    line: 70, functionName: 'main',
+    variables: [{ name: 'head', type: 'str[]', value: '\u00013\u00015\u00018' }],
+  }]
+  let s = createSession(conLista)
+  s = runCommand(s, 'break 70')
+  s = runCommand(s, 'run')
+  s = runCommand(s, 'info locals')
+  assert.equal(lastOut(s).text, 'head = 3 → 5 → 8 → NULL')
+  assert.match(evalExpr(s, 'head'), /3 → 5 → 8 → NULL/)
+})

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { Play, Loader2 } from 'lucide-react'
 import TraceScene from '@/components/trace/TraceScene'
+import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    El recorrido visual de la solución oficial de ESTE ejercicio.
@@ -36,37 +37,16 @@ import TraceScene from '@/components/trace/TraceScene'
    deja un trozo por ejercicio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const RECORRIDOS = import.meta.glob('../../data/lecciones/*.json')
-
-/** La traza se guarda compacta —`vars` como tuplas— para no triplicar el peso. */
-function aPasos(datos) {
-  return (datos?.pasos || []).map((p) => ({
-    line: p.line,
-    functionName: p.fn,
-    variables: (p.vars || []).map(([name, type, value, changed]) => ({
-      name,
-      type,
-      value,
-      changed: changed === 1,
-    })),
-  }))
-}
-
 export default function RecorridoOficial({ exercise }) {
   const [estado, setEstado] = useState('cerrado') // cerrado | cargando | abierto | nada
   const [datos, setDatos] = useState(null)
 
   const cargar = useCallback(async () => {
-    const carga = RECORRIDOS[`../../data/lecciones/${exercise?.id}.json`]
-    if (!carga) { setEstado('nada'); return }
     setEstado('cargando')
-    try {
-      const mod = await carga()
-      setDatos(mod.default || mod)
-      setEstado('abierto')
-    } catch {
-      setEstado('nada')
-    }
+    const datos = await cargarRecorrido(exercise?.id)
+    if (!datos) { setEstado('nada'); return }
+    setDatos(datos)
+    setEstado('abierto')
   }, [exercise?.id])
 
   if (!exercise?.id || estado === 'nada') return null

@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -21,6 +21,8 @@ import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
 import InputPlayground from '@/components/simulator/InputPlayground'
 import LogicAnimator from '@/components/simulator/LogicAnimator'
 import GdbStepper from '@/components/gdb/GdbStepper'
+import DebugLab from '@/components/gdb/DebugLab'
+import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
 // El Dojo es lo único de esta página donde el alumno ESCRIBE, así que es lo
 // único que necesita Monaco. Importado de forma normal metía sus 2,2 MB en la
 // carga de cualquier ejercicio —también en móvil, también si nunca se abre la
@@ -220,15 +222,118 @@ function TabSimulador({ exercise }) {
   )
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   La pestaña de depuración del ejercicio.
+
+   QUÉ HABÍA Y POR QUÉ NO BASTABA
+   ------------------------------
+   Un reproductor de una traza escrita a mano. El alumno veía pasos
+   precalculados y leía un tutorial de gdb aparte: nunca ponía un breakpoint,
+   nunca escribía `print`, nunca se equivocaba y lo descubría. Pediste
+   «desarrollar el debug de los ejercicios PARA APRENDER A USARLO», y mirar no
+   es usar.
+
+   QUÉ HAY AHORA
+   ------------
+   El laboratorio que ya existía en /practicar, aquí, sobre la traza REAL de la
+   solución oficial de este ejercicio —la misma que graba el generador
+   compilando y ejecutando el código de verdad—. Se escriben comandos de gdb y
+   responden como gdb: `break 12`, `next`, `print i`, `info locals`, `bt`.
+
+   Y existe antes de escribir una línea: el alumno que abre un ejercicio que no
+   sabe hacer puede depurar la solución para entender por qué funciona. Con su
+   propio código, el mismo laboratorio está en /practicar.
+
+   LA SESIÓN COMENTADA NO SE TIRA
+   ------------------------------
+   Sigue a un clic, como segunda vista. Son dos cosas distintas: una explica
+   con palabras lo que pasa en cada paso, la otra te deja equivocarte. Quitar
+   la primera para meter la segunda habría sido cambiar un hueco por otro.
+   ──────────────────────────────────────────────────────────────────────────── */
 function TabGDB({ exercise }) {
+  const [vista, setVista] = useState('lab')
+  const [datos, setDatos] = useState(null)
+  const [estado, setEstado] = useState('cargando')
+
+  useEffect(() => {
+    let vivo = true
+    setEstado('cargando')
+    cargarRecorrido(exercise.id).then((d) => {
+      if (!vivo) return
+      setDatos(d)
+      setEstado(d ? 'listo' : 'nada')
+    })
+    return () => { vivo = false }
+  }, [exercise.id])
+
+  const pasos = useMemo(() => (datos ? aPasos(datos) : []), [datos])
+  const entrada = datos?.args?.length
+    ? datos.args.map((a) => (a === '' ? '""' : a)).join(' ')
+    : 'sin argumentos'
+
   return (
-    <GdbStepper
-      exercise={exercise}
-      steps={exercise.gdbSteps}
-      caminos={exercise.gdbCaminos}
-      title={`GDB — ${exercise.nombre}`}
-      exerciseConceptos={exercise.conceptos || []}
-    />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex rounded-lg border border-line bg-sunk p-0.5">
+          {[
+            ['lab', 'Depurar tú', 'Comandos de gdb de verdad sobre la traza real'],
+            ['comentada', 'Sesión comentada', 'Los mismos pasos, explicados con palabras'],
+          ].map(([id, label, ayuda]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setVista(id)}
+              title={ayuda}
+              className={clsx(
+                'rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors',
+                vista === id ? 'bg-surface text-ink shadow-sm' : 'text-ink-faint hover:text-ink-soft'
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {vista === 'lab' && estado === 'listo' && (
+          <code
+            className="rounded-md border border-line bg-sunk px-1.5 py-0.5 text-[11px] text-ink-soft"
+            style={{ fontVariantLigatures: 'none' }}
+          >
+            ./{exercise.id} {entrada}
+          </code>
+        )}
+      </div>
+
+      {vista === 'comentada' ? (
+        <GdbStepper
+          exercise={exercise}
+          steps={exercise.gdbSteps}
+          caminos={exercise.gdbCaminos}
+          title={`GDB — ${exercise.nombre}`}
+          exerciseConceptos={exercise.conceptos || []}
+        />
+      ) : estado === 'cargando' ? (
+        <div className="rounded-xl border border-line bg-surface p-5 text-center text-[13px] text-ink-soft">
+          Cargando la traza real de la solución…
+        </div>
+      ) : (
+        <>
+          <DebugLab
+            code={datos?.fuente || ''}
+            steps={pasos}
+            file={`${exercise.id}.c`}
+            vacio="Este ejercicio todavía no tiene traza grabada. En «Sesión comentada» tienes los pasos explicados, y en /practicar puedes depurar tu propio código."
+          />
+          {estado === 'listo' && (
+            <p className="text-[11px] leading-relaxed text-ink-faint">
+              Es la solución oficial ejecutada de verdad. Las direcciones van
+              anonimizadas (<code>0xa1</code>, <code>0xa2</code>…): la real cambia en
+              cada ejecución y de un puntero aquí solo importa si es el mismo que
+              otro o no.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 

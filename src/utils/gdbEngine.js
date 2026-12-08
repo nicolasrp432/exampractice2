@@ -17,6 +17,8 @@
    el mismo, y los comandos que se aprenden aquí funcionan tal cual en gdb.
    ──────────────────────────────────────────────────────────────────────────── */
 
+import { textoDeValor } from './trace/sceneFromTrace.js'
+
 /** Línea de un paso de traza, con los dos nombres que usan los parsers. */
 export function lineOf(step) {
   return step?.lineNumber ?? step?.line ?? null
@@ -30,11 +32,19 @@ export function findVar(step, name) {
   return varsOf(step).find((v) => v.name === name) ?? null
 }
 
-/** Estado inicial del depurador. */
-export function createSession(steps = [], { file = 'programa.c' } = {}) {
+/**
+ * Estado inicial del depurador.
+ *
+ * `source` no es decorativo: gdb, al avanzar, imprime el numero de linea Y el
+ * codigo de esa linea. Sin el fuente aqui, `next` respondia `15` y nada mas,
+ * que es justo la mitad de la informacion que hace util el comando. El alumno
+ * que aprende aqui y luego abre gdb de verdad tiene que ver lo mismo.
+ */
+export function createSession(steps = [], { file = 'programa.c', source = '' } = {}) {
   return {
     steps,
     file,
+    lineas: String(source || '').split('\n'),
     index: 0,
     running: false,      // ¿ha empezado la ejecución? (antes de `run` no)
     breakpoints: [],     // [{ id, line, enabled }]
@@ -199,6 +209,20 @@ export function runCommand(session, input) {
 
     case 'watch': {
       if (!arg) return err(s, 'Falta la expresión. Prueba: watch i')
+      // `print i` decia «No symbol "i"» y `watch i` lo aceptaba igual. Las dos
+      // respuestas no pueden ser verdad, y una herramienta para aprender gdb
+      // que contradice a gdb es peor que no tenerla: se aprende mal.
+      //
+      // El alcance es el que mira gdb: con el programa parado, lo que hay en
+      // ESTE marco —`i` es local de otra funcion y desde `main` no se ve—; sin
+      // arrancar todavia, cualquier nombre que la traza llegue a conocer.
+      const nombre = arg.match(/^[A-Za-z_]\w*/)?.[0]
+      if (nombre) {
+        const visible = s.running
+          ? Boolean(findVar(s.steps[s.index], nombre))
+          : s.steps.some((st) => findVar(st, nombre))
+        if (!visible) return err(s, `No symbol "${nombre}" in current context.`)
+      }
       const wp = { id: s.nextId, expr: arg, enabled: true }
       s = { ...s, watchpoints: [...s.watchpoints, wp], nextId: s.nextId + 1 }
       return out(s, `Hardware watchpoint ${wp.id}: ${arg}`)
@@ -254,7 +278,7 @@ export function runCommand(session, input) {
       if (what.startsWith('local')) {
         const vs = varsOf(s.steps[s.index])
         if (!vs.length) return out(s, 'No locals.')
-        return out(s, vs.map((v) => `${v.name} = ${v.value}`).join('\n'))
+        return out(s, vs.map((v) => `${v.name} = ${textoDeValor(v)}`).join('\n'))
       }
       if (what.startsWith('break')) {
         if (!s.breakpoints.length && !s.watchpoints.length) return out(s, 'No breakpoints or watchpoints.')
@@ -286,9 +310,20 @@ export function runCommand(session, input) {
     }
 
     case 'list': {
+      // gdb ensena diez lineas alrededor de la actual, con `=>` en ella. Decir
+      // solo "el codigo esta a la izquierda" no ensenaba que hace `list`.
       const st = s.steps[s.index]
       const line = lineOf(st) ?? 1
-      return out(s, `Línea actual: ${s.file}:${line}\n(El código está a la izquierda, con la línea marcada.)`)
+      const total = s.lineas?.length ?? 0
+      if (!total) return out(s, `Línea actual: ${s.file}:${line}`)
+      const desde = Math.max(1, line - 4)
+      const hasta = Math.min(total, desde + 9)
+      const cuerpo = []
+      for (let n = desde; n <= hasta; n++) {
+        const txt = lineaFuente(s, n).replace(/\s+$/, '')
+        cuerpo.push(`${n === line ? '=>' : '  '} ${String(n).padStart(2)}\t${txt}`)
+      }
+      return out(s, cuerpo.join('\n'))
     }
 
     case 'quit':
@@ -300,12 +335,20 @@ export function runCommand(session, input) {
 }
 
 /** Texto que gdb imprime al pararse: función, línea y código. */
+/** El texto de una linea del fuente, 1-indexada como la cuenta gdb. */
+export function lineaFuente(session, n) {
+  if (!Number.isInteger(n) || n < 1) return ''
+  return session.lineas?.[n - 1] ?? ''
+}
+
 function describeStop(s) {
   const st = s.steps[s.index]
   if (!st) return s
   const line = lineOf(st)
-  const src = (st.sourceLine ?? '').trim()
-  return out(s, `${line}\t${src}`)
+  // El paso puede traer su propia linea de fuente (trazas del alumno); si no,
+  // se saca del codigo que se esta mostrando, que es el mismo que se depura.
+  const src = (st.sourceLine ?? lineaFuente(s, line)).replace(/\s+$/, '')
+  return out(s, src ? `${line}\t${src}` : `${line}`)
 }
 
 /** `break 18` → 18 · `break main` → línea donde empieza esa función. */
@@ -328,7 +371,8 @@ export function evalExpr(session, expr) {
   const e = expr.trim()
 
   const direct = findVar(step, e)
-  if (direct) return `$ = ${direct.value}${direct.type ? `   (${direct.type})` : ''}`
+  // Una lista se dice `3 -> 5 -> NULL`, no con el byte separador en crudo.
+  if (direct) return `$ = ${textoDeValor(direct)}${direct.type ? `   (${direct.type})` : ''}`
 
   const deref = e.match(/^\*\s*([A-Za-z_]\w*)$/)
   if (deref) {

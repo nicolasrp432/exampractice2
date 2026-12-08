@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Play, SkipForward, CornerDownRight, LogOut, FastForward, Trash2, Circle, Eye, Terminal, CircleDot } from 'lucide-react'
 import clsx from 'clsx'
 import { createSession, runCommand, lineOf, varsOf, HELP } from '@/utils/gdbEngine'
+import { textoDeValor } from '@/utils/trace/sceneFromTrace'
 import { progresoTour } from '@/utils/gdbTour'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -319,18 +320,18 @@ function Misiones({ session, onCmd }) {
 }
 
 export default function DebugLab({ code = '', steps = [], file = 'programa.c', vacio = null }) {
-  const [session, setSession] = useState(() => createSession(steps, { file }))
+  const [session, setSession] = useState(() => createSession(steps, { file, source: code }))
 
   // Si llega una traza nueva (el alumno recompiló), empezar de cero pero
   // conservar los breakpoints: perderlos en cada recompilación era molesto.
   useEffect(() => {
     setSession((prev) => ({
-      ...createSession(steps, { file }),
+      ...createSession(steps, { file, source: code }),
       breakpoints: prev.breakpoints,
       watchpoints: prev.watchpoints,
       nextId: prev.nextId,
     }))
-  }, [steps, file])
+  }, [steps, file, code])
 
   const cmd = useCallback((texto) => setSession((s) => runCommand(s, texto)), [])
 
@@ -418,7 +419,7 @@ export default function DebugLab({ code = '', steps = [], file = 'programa.c', v
                       {v.name}
                     </button>
                     <span className={clsx('truncate font-mono text-[12px] font-semibold', v.changed ? 'text-accent-ink' : 'text-ink')}>
-                      {v.value}
+                      {textoDeValor(v)}
                     </span>
                   </li>
                 ))}

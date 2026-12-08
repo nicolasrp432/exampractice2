@@ -45,6 +45,25 @@ function esLista(v) {
 }
 
 /** La carga de cada nodo de una lista; el `…` final dice que la cadena seguía. */
+/**
+ * Una lista enlazada, dicha como se dice en voz alta: `3 → 5 → NULL`.
+ *
+ * La carga de los nodos viaja separada por un 0x01 porque meter JSON dentro de
+ * JSON se rompia con la primera comilla sin escapar. Ese separador es un
+ * detalle del transporte: si llega a la pantalla, el alumno ve `0x013 0x015`,
+ * que no significa nada. Pasaba: estaba arreglado en la escena del recorrido y
+ * no en el panel de variables del depurador, porque habia dos copias del mismo
+ * formateo. Ahora hay una.
+ *
+ * El `NULL` del final no es adorno: es la condicion de parada del bucle.
+ */
+export function textoDeValor(v) {
+  if (v?.type !== 'str[]') return v?.value
+  const { textos, hayMas } = textosDe(v.value)
+  if (!textos.length && !hayMas) return v.value
+  return [...textos, hayMas ? '\u2026' : 'NULL'].join(' \u2192 ')
+}
+
 export function textosDe(valor) {
   const trozos = String(valor ?? '').split('\u0001')
   // El primer trozo es lo que hay ANTES del primer separador: siempre vacío en
