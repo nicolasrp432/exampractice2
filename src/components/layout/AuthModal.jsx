@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { auth, isConfigured } from '@/utils/firebase'
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from 'firebase/auth'
+import { useEffect } from 'react'
+import { isConfigured } from '@/utils/firebase'
+import { despertarSesion } from '@/utils/sesion'
 import { X, Mail, Lock, User, Sparkles, AlertCircle } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -11,6 +12,10 @@ export default function AuthModal({ isOpen, onClose }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+
+  // Al abrir el diálogo se pide el SDK, para que esté listo cuando pulse
+  // «entrar» y no haya una espera rara justo en ese momento.
+  useEffect(() => { if (isOpen && isConfigured) despertarSesion() }, [isOpen])
 
   if (!isOpen) return null
 
@@ -24,10 +29,15 @@ export default function AuthModal({ isOpen, onClose }) {
     setIsLoading(true)
 
     try {
+      // El SDK ya se pidió al abrir el diálogo; aquí solo se espera a que
+      // llegue. Las llamadas son exactamente las mismas de antes.
+      const fb = await despertarSesion()
+      if (!fb) throw new Error('No se pudo cargar el sistema de cuentas. Revisa tu conexión.')
+      const { signInWithEmailAndPassword, createUserWithEmailAndPassword } = await import('firebase/auth')
       if (isSignUp) {
-        await createUserWithEmailAndPassword(auth, email, password)
+        await createUserWithEmailAndPassword(fb.auth, email, password)
       } else {
-        await signInWithEmailAndPassword(auth, email, password)
+        await signInWithEmailAndPassword(fb.auth, email, password)
       }
       onClose()
     } catch (err) {
@@ -51,7 +61,10 @@ export default function AuthModal({ isOpen, onClose }) {
     setError('')
     setIsLoading(true)
     try {
-      await signInAnonymously(auth)
+      const fb = await despertarSesion()
+      if (!fb) throw new Error('No se pudo cargar el sistema de cuentas. Revisa tu conexión.')
+      const { signInAnonymously } = await import('firebase/auth')
+      await signInAnonymously(fb.auth)
       onClose()
     } catch (err) {
       setError(err.message)

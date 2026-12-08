@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { db, auth, isConfigured } from '../utils/firebase'
-import { doc, setDoc, getDoc, getDocs, collection, writeBatch } from 'firebase/firestore'
+import { firebaseYaCargado, nubeSiHaySesion as nube } from '../utils/firebase'
 
 const EXERCISE_IDS = [
   // Nivel 1
@@ -52,10 +51,11 @@ let firestoreOffline = false
 
 const saveToFirestore = async (id, data) => {
   if (firestoreOffline) return
-  const user = auth?.currentUser
-  if (!isConfigured || !db || !user || !user.uid) return
+  const n = await nube()
+  if (!n) return
+  const { doc, setDoc } = n.fs
   try {
-    const docRef = doc(db, `users/${user.uid}/progress`, id)
+    const docRef = doc(n.db, `users/${n.uid}/progress`, id)
     await setDoc(docRef, data, { merge: true })
   } catch (error) {
     if (error?.code === 'not-found' || error?.message?.includes('not found')) {
@@ -66,10 +66,11 @@ const saveToFirestore = async (id, data) => {
 
 const saveProfileToFirestore = async (profileData) => {
   if (firestoreOffline) return
-  const user = auth?.currentUser
-  if (!isConfigured || !db || !user || !user.uid) return
+  const n = await nube()
+  if (!n) return
+  const { doc, setDoc } = n.fs
   try {
-    const docRef = doc(db, `users/${user.uid}`)
+    const docRef = doc(n.db, `users/${n.uid}`)
     await setDoc(docRef, profileData, { merge: true })
   } catch (error) {
     if (error?.code === 'not-found' || error?.message?.includes('not found')) {
@@ -91,18 +92,23 @@ export const useProgressStore = create(
       setUser: (user) => set({ user }),
 
       logout: async () => {
-        if (auth) {
-          await auth.signOut()
+        // Sin SDK cargado no hay sesión que cerrar: solo se olvida aquí.
+        const pendiente = firebaseYaCargado()
+        if (pendiente) {
+          const fb = await pendiente
+          if (fb?.auth) await fb.auth.signOut()
         }
         set({ user: null })
       },
 
       syncWithCloud: async () => {
-        const user = auth?.currentUser
-        if (!isConfigured || !db || !user) return
+        const n = await nube()
+        if (!n) return
+        const { doc, setDoc, getDoc, getDocs, collection, writeBatch } = n.fs
+        const db = n.db
 
         try {
-          const uid = user.uid
+          const uid = n.uid
           
           // 1. Sincronizar ejercicios
           const querySnapshot = await getDocs(collection(db, `users/${uid}/progress`))

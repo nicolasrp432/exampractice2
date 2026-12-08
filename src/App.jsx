@@ -16,8 +16,7 @@ const MemoryPalace = lazy(() => import('@/pages/MemoryPalace'))
 const FlashcardsPage = lazy(() => import('@/pages/FlashcardsPage'))
 const LessonPage = lazy(() => import('@/pages/LessonPage'))
 
-import { auth, isConfigured } from '@/utils/firebase'
-import { onAuthStateChanged } from 'firebase/auth'
+import { observarSesion } from '@/utils/sesion'
 import { useProgressStore } from '@/store/progressStore'
 import { useFlashcardStore } from '@/store/flashcardStore'
 
@@ -34,14 +33,12 @@ export default function App() {
   const syncWithCloud = useProgressStore(s => s.syncWithCloud)
 
   useEffect(() => {
-    if (!isConfigured || !auth) return
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    // No se pide `onAuthStateChanged` aquí: esa función vive dentro de los
+    // 674 KB del SDK y pedirla obligaba a descargarlos en la portada, también
+    // para quien nunca inicia sesión. Ver utils/sesion.js.
+    const unsubscribe = observarSesion((user) => {
       if (user) {
-        setUser({
-          uid: user.uid,
-          email: user.email,
-          isAnonymous: user.isAnonymous
-        })
+        setUser(user)
         syncWithCloud()
         useFlashcardStore.getState().syncWithCloud()
       } else {
