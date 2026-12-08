@@ -35,8 +35,45 @@ function Visor({ children }) {
     </CuandoSeVe>
   )
 }
+import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import { PATTERN_ARCHETYPES } from '@/data/exerciseThinkingRegistry'
+
+/**
+ * El ejercicio del examen que mejor enseña cada pilar.
+ *
+ * Solo para los que no tenían nada. Donde ya hay un visor que funciona
+ * —memoria, bits, stack, listas— no se toca: cambiarlo por esto sería tirar
+ * algo que explica bien para poner otra cosa que también explica bien.
+ *
+ *   ascii-numbers → `rot_13` desplaza cada letra 13 posiciones: el bucle
+ *                   enseña el carácter y su número a la vez.
+ *   argc-argv     → `do_op` recibe TRES argumentos, así que se ve que argv no
+ *                   es «el argumento» sino una fila de ellos.
+ *   flags-state   → `str_capitalizer` lleva una bandera `capitalize` que se
+ *                   enciende y se apaga mientras recorre la frase.
+ */
+const EJERCICIO_DEL_PILAR = {
+  'ascii-numbers': 'rot_13',
+  'argc-argv': 'do_op',
+  'flags-state': 'str_capitalizer',
+}
+
+function PilarConEjercicio({ id }) {
+  const ejercicio = useMemo(() => allExercises.find((e) => e.id === id), [id])
+  if (!ejercicio) return null
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h3 className="text-sm font-bold text-zinc-800">Míralo en un ejercicio del examen</h3>
+        <Link to={`/ejercicio/${id}`} className="text-xs font-semibold text-blue-600 hover:underline">
+          {id} →
+        </Link>
+      </div>
+      <RecorridoOficial exercise={ejercicio} />
+    </div>
+  )
+}
 
 // ─── 8 Pilares Fundamentales ───────────────────────────────────────────────────
 const FUNDAMENTALS_MODULES = [
@@ -475,7 +512,16 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-indigo-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Interactúa con la Memoria en 3D</h3>
                   </div>
-                  <Visor><Memory3DVisualizer initialType="string" initialText="42 Madrid" /></Visor>
+                  {/* `pointers` y no `string`: los pilares 1 y 2 usaban el
+                      mismo visor abierto en la misma vista, así que enseñaban
+                      lo mismo dos veces. El 1 va de `&x` y `*ptr`; el 2, del
+                      `'\0'`. El componente ya sabía hacer las dos. */}
+                  <Visor>
+                    <Memory3DVisualizer
+                      initialType={selectedModule.id === 'memory-pointers' ? 'pointers' : 'string'}
+                      initialText="42 Madrid"
+                    />
+                  </Visor>
                 </div>
               )}
 
@@ -565,6 +611,23 @@ export default function Fundamentos() {
               )}
             </motion.div>
           </div>
+
+          {/* Tres pilares —ASCII, argc/argv y banderas— no tenían NINGÚN apoyo
+              visual: `interactive3D: 'none'` y punto. No hacía falta inventar
+              un visor para cada uno: ya hay 56 recorridos generados ejecutando
+              las soluciones de verdad, y para cada concepto hay un ejercicio
+              que lo enseña mejor que cualquier ejemplo de juguete. Es el mismo
+              componente que usa la ficha, con el mismo código.
+
+              A lo ancho de las doce columnas, no dentro de las ocho del
+              detalle: el recorrido trae su propia rejilla de dos columnas y
+              encajado en 653 px el dibujo se quedaba del tamaño de un sello
+              mientras media pantalla estaba en blanco. */}
+          {EJERCICIO_DEL_PILAR[selectedModule.id] && (
+            <div className="lg:col-span-12">
+              <PilarConEjercicio id={EJERCICIO_DEL_PILAR[selectedModule.id]} />
+            </div>
+          )}
         </div>
       )}
 

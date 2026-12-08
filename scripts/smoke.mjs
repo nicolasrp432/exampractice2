@@ -139,6 +139,11 @@ const SECUENCIAS = [
   ['/ejercicio/ft_strlen', ['GDB', 'Sesión comentada']],
   ['/ejercicio/sort_list', ['Lógica', 'Ver la solución oficial ejecutándose']],
   ['/ejercicio/do_op', ['main.c']],
+  // Los tres pilares que no tenian apoyo visual, cada uno con su ejercicio.
+  ['/fundamentos', ['5. El Código ASCII', 'Ver la solución oficial ejecutándose']],
+  ['/fundamentos', ['7. El Esqueleto de un Programa', 'Ver la solución oficial ejecutándose']],
+  ['/fundamentos', ['8.', 'Ver la solución oficial ejecutándose']],
+  ['/fundamentos', ['1. Memoria RAM y Punteros']],
 ]
 
 for (const [ruta, pasos] of SECUENCIAS) {

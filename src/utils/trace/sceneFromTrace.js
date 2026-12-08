@@ -244,8 +244,14 @@ function planDeMarco(pasos, opts) {
   // revés, `i` y `n` se marcaban como cursores del carril que luego se
   // borraba, y acababan sin fila a la que apuntar Y sin barra propia, porque
   // un cursor nunca se dibuja como escalar.
+  // Pero el descarte es solo para el carril INVENTADO, el `argv[1]` que se
+  // añade unas lineas mas arriba cuando el trazador solo tiene la direccion.
+  // Una cadena de verdad que llega como parametro se dibuja aunque mida uno:
+  // en `do_op 6 + 7`, `ft_atoi` recibe `str = "6"` y su marco se quedaba en
+  // blanco tres pasos seguidos —`result` y `sign` aun no existen—. Una celda
+  // con el "6" dice de donde sale el numero; el lienzo vacio no dice nada.
   for (let i = carriles.length - 1; i >= 0; i--) {
-    if (carriles[i].maxLen < 2) carriles.splice(i, 1)
+    if (carriles[i].maxLen < 2 && carriles[i].fijo !== undefined) carriles.splice(i, 1)
   }
 
   // Segunda pasada: un entero es un índice si se llama como un índice, se mueve

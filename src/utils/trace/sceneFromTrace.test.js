@@ -366,3 +366,22 @@ test('los 56 recorridos dibujan algo', () => {
   }
   assert.deepEqual(sinDibujo, [])
 })
+
+test('una cadena corta de verdad se dibuja; la inventada de argv no', () => {
+  // `do_op 6 + 7` llama a `ft_atoi("6")`. Descartar ese carril por medir uno
+  // dejaba el marco en blanco tres pasos seguidos, porque `result` y `sign`
+  // todavía no existen. Una celda con el "6" dice de dónde sale el número.
+  const corto = [
+    { line: 4, functionName: 'ft_atoi', variables: [{ name: 'str', type: 'char *', value: '6' }] },
+    { line: 5, functionName: 'ft_atoi', variables: [{ name: 'str', type: 'char *', value: '6' }] },
+  ]
+  assert.deepEqual(planScene(corto).carriles.map((c) => c.nombre), ['str'])
+
+  // El inventado sigue descartándose: en `tab_mult 9` era una celda quieta con
+  // el "9" mientras los cursores iban del 1 al 9 por fuera.
+  const inventado = [
+    { line: 1, functionName: 'main', variables: [{ name: 'argv', type: 'char *', value: '0x1' }, { name: 'i', type: 'int', value: '0' }] },
+    { line: 2, functionName: 'main', variables: [{ name: 'argv', type: 'char *', value: '0x1' }, { name: 'i', type: 'int', value: '1', changed: true }] },
+  ]
+  assert.deepEqual(planScene(inventado, { args: ['9'] }).carriles.map((c) => c.nombre), [])
+})
