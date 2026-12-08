@@ -100,6 +100,91 @@ En local funciona la capa 1 y no ves el bug. En Vercel/Firebase,
 (no hay gcc en serverless), así que **siempre** se usa la capa 2. De ahí que
 falle desplegado y no en tu máquina.
 
+### Lo que esta auditoría NO vio la primera vez
+
+Arriba digo «4 capas de compilación». Son cinco. La que faltaba es el terminal
+de los ejercicios, `/api/terminal/exec`, y tenía el mismo fallo por otro
+motivo: montaba la línea de comandos con comillas **dobles**.
+
+```js
+// server.ts, antes
+const safeArgsStr = args.map((a) => `"${String(a).replace(/"/g, '\\"')}"`).join(' ')
+cmdToRun = `./solution ${safeArgsStr}`
+```
+
+Dentro de comillas dobles el shell **sigue mirando**. Expande `$VAR`, ejecuta lo
+que haya entre acentos graves y se come las barras invertidas. Medido:
+
+```
+— lo que hacía (comillas dobles):
+./solution "`id -un`"   →  el programa recibía:  root
+./solution "$HOME"      →  el programa recibía:  /root
+
+— lo que hace ahora (comillas simples POSIX):
+./solution '`id -un`'   →  el programa recibe:   `id -un`
+./solution '$HOME'      →  el programa recibe:   $HOME
+```
+
+Para un alumno esto es el mismo «está bien hecho y no funciona» de la sección 1
+con otra cara: probaba su `ft_strlen` con el argumento `$HOME` y la longitud que
+salía no era la de los cinco caracteres que había escrito, sino la de la ruta
+expandida. Su código era correcto.
+
+Y hay una segunda cara, peor: el comando acaba en `exec()`, que lo pasa por
+`/bin/sh -c`. Un argumento con acentos graves **se ejecutaba** en la máquina que
+sirve la aplicación.
+
+#### El caso de gdb era distinto
+
+`-ex "run ARGS"` mete los argumentos dentro de una cadena que **gdb vuelve a
+trocear**, así que hay dos niveles de entrecomillado y el nuestro desaparece.
+Medidas las tres formas posibles con el argumento de nueve espacios de
+`rostring`:
+
+| Forma | Resultado |
+|---|---|
+| `-ex "run 'a b'"` | partido en nueve argumentos |
+| `set args 'a b'` + `startup-with-shell off` | las comillas llegan literales a argv |
+| `--args ./bin 'a b'` | **un argumento, intacto** |
+
+Ahora usa `--args`. gdb recibe el argv de verdad por su línea de comandos y lo
+protege él mismo.
+
+#### Y una tercera vía, en la ruta principal
+
+`/api/compile-local` pasaba los argumentos bien (`spawn` con array), por eso la
+sección 1 la dio por buena. Pero la casilla de **opciones del compilador** llega
+del cuerpo de la petición y se metía entera en una cadena que acababa en
+`/bin/sh -c`. Reproducido con el código antiguo:
+
+```
+comando: gcc -Wall -Wextra -Werror -O2 $(touch ANTES_PWNED) "./x.c" -o "./x"
+CONFIRMADO: el código antiguo ejecutaba la sustitución
+```
+
+Ahora esa llamada va por `execFile('gcc', [array])`, sin shell, y los flags
+pasan por una lista blanca (`src/utils/flagsGcc.js`): tiene que parecer un flag
+de gcc, no puede ser `-o` y no puede ser una ruta ni un `@fichero`. Lo que se
+descarta **se le dice al alumno**; un `-fsanitize` que desaparece en silencio
+sería otro «funciona mal y no sé por qué».
+
+Y el nombre del fichero, que llegaba del cuerpo de la petición y se usaba tal
+cual en un `path.join`, ahora se reduce a su nombre base: `../../../x.c` ya no
+escribe fuera del directorio de la sesión.
+
+#### La lección, que es la de siempre en este proyecto
+
+Había **cinco** copias del mismo entrecomillado POSIX escritas a mano en sitios
+distintos, y la del servidor era la que estaba mal. No es casualidad: el código
+duplicado se arregla una vez y se queda roto en los otros cuatro sitios. Ahora
+hay una (`src/utils/shellArgs.js`) y los demás la importan.
+
+Lo que lo hacía invisible es que la construcción del comando vivía **dentro del
+manejador de la petición**, donde no se puede probar sin levantar el servidor y
+mirarlo a mano. Movida a `src/utils/comandosTerminal.js`, hay ocho tests que
+compilan un C de verdad y comparan, byte a byte, el argv que recibe pasando por
+el terminal contra el que recibe ejecutándolo directamente.
+
 ---
 
 ## 2. BUG CRÍTICO — el simulador aprueba código roto

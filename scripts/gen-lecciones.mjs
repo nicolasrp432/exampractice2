@@ -45,6 +45,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { shellQuote, toShellArgString } from '../src/utils/shellArgs.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
@@ -85,7 +86,7 @@ const dir = mkdtempSync(join(tmpdir(), 'lecciones-'))
 function correr(bin, dir, id, args, full) {
   const errFile = join(dir, `${id}.err`)
   const outFile = join(dir, `${id}.out`)
-  const cmd = [JSON.stringify(bin), ...args.map((a) => `'${a.replace(/'/g, "'\\''")}'`)].join(' ')
+  const cmd = [shellQuote(bin), toShellArgString(args)].filter(Boolean).join(' ')
   try {
     execFileSync('bash', ['-c', `${cmd} 2>${JSON.stringify(errFile)} >${JSON.stringify(outFile)}`], { stdio: 'pipe' })
   } catch { /* un código de salida distinto de 0 no invalida la traza */ }
