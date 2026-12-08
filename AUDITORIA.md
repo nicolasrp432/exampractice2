@@ -1115,6 +1115,84 @@ empeoraría el primer uso. Las entradas sin anclar siguen leyéndose —solo no 
 encienden—, así que hoy el coste es que la mitad del panel está quieta, no que
 mienta. Es una decisión de producto.
 
+## T. `/fundamentos` se quedaba en blanco, y lo rompí yo
+
+`ReferenceError: scenario is not defined`. El visor de Stack Frames no dejaba
+un hueco: se llevaba por delante la página entera —React desmonta el árbol y el
+alumno ve blanco— en el pilar «Stack y Heap» y en la pestaña Laboratorio 3D.
+
+La causa es una línea que borré al unificar los cinco reproductores en
+`useStepPlayer` (`9aa4688`):
+
+```diff
+- const scenario = SCENARIOS.find((s) => s.id === activeScenarioId) || SCENARIOS[0]
+```
+
+El comentario que dejé justo encima —«Quinta copia del mismo reproductor. Ahora
+es el hook común»— quedó presidiendo un componente que ya no arrancaba.
+
+### Lo que importa más que la línea: por qué no lo vio nadie
+
+| Guardián | Por qué no lo vio |
+|---|---|
+| `vite build` | No resuelve identificadores. Compila sin rechistar. |
+| `npm run validate` | Mira los datos, no el código. |
+| `npm test` | Prueba funciones puras. No renderiza un solo componente. |
+| eslint | **No existe en el proyecto.** Es quien habría cantado `no-undef`. |
+
+Un error que tumba una ruta principal pasó por los cuatro. `scripts/smoke.mjs`
+es la red que faltaba y no añade dependencias —Playwright ya está en la
+máquina—: abre cada ruta, cada pestaña de la ficha y cada botón de Fundamentos,
+más seis recorridos de dos clics, porque este fallo vivía *dentro* de una
+pestaña y un barrido de un nivel no lo habría pillado.
+
+Comprobado que la red funciona, que es la parte que suele saltarse: borrada
+otra vez la línea, `npm run smoke` falla nombrando el error y el camino exacto;
+restaurada, pasa. No está en `npm test` porque necesita el build servido.
+
+## U. Tres pilares sin ningún apoyo visual, y un 3D que sí valía
+
+### Lo que faltaba
+
+De los ocho pilares, **tres no tenían nada**: `interactive3D: 'none'` y punto
+—ASCII, argc/argv y banderas de estado eran ocho párrafos y un cuestionario—.
+Y los pilares 1 y 2 compartían el mismo visor abierto en la misma vista,
+teniendo el componente las dos hechas (`'pointers'` y `'string'`).
+
+No hacía falta inventar un visor para cada uno: hay 56 recorridos generados
+ejecutando las soluciones de verdad, y para cada concepto hay un ejercicio del
+examen que lo enseña mejor que un ejemplo de juguete.
+
+| Pilar | Ejercicio | Qué se ve |
+|---|---|---|
+| ASCII | `rot_13` | el estado dice `c = r (114)`: la letra y su número a la vez |
+| argc/argv | `do_op` | recibe **tres** argumentos: argv no es «el argumento» sino una fila |
+| banderas | `str_capitalizer` | `capitalize` se enciende y se apaga recorriendo la frase |
+
+Mismo componente que la ficha, mismo código: cero contenido nuevo que mantener.
+Va a lo ancho de las doce columnas porque, medido, encajado en los 653 px del
+detalle el dibujo quedaba del tamaño de un sello con media pantalla en blanco.
+
+### Y una corrección a lo que dije antes
+
+Había planteado sustituir los cuatro visores 3D «con datos a mano». Mirados en
+el navegador, **no son «3D sin sentido»**: el de memoria enseña «42 C School»
+como fila de chars con índices, direcciones, un cursor `*ptr` que la recorre y
+el `'\0'` en rojo; el de stack, un marco etiquetado con `int a = 42 [0x1000]` y
+seis pasos narrados. El 3D que no tenía sentido era el de la **ficha del
+ejercicio**, que elegía escena entre ocho arquetipos por palabras del `id` —ver
+la sección E—, y ese ya está sustituido. Cambiar estos habría sido tirar algo
+que explica bien porque el dato sea ilustrativo, y en una página de
+*fundamentos* un dato ilustrativo es lo correcto.
+
+### De paso: una cadena corta de verdad se dibuja
+
+`do_op 6 + 7` llama a `ft_atoi("6")`, y descartar ese carril por medir un solo
+carácter dejaba el marco en blanco tres pasos seguidos. El descarte era para el
+`argv[1]` inventado —el de `tab_mult 9`, una celda quieta mientras los cursores
+iban por fuera—, no para un parámetro. Los pasos sin dibujo bajan de 56 a 49 de
+1709; en `do_op`, de 11 a 5.
+
 ## Lo que queda pendiente
 
 - **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
@@ -1136,10 +1214,10 @@ mienta. Es una decisión de producto.
   portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
   camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
   Firebase real.
-- **Los cuatro visores 3D de `/fundamentos`**: siguen con datos escritos a mano
-  (`initialValue={42}`, `initialValues={[42,13,7,99]}`) y no son de ningún
-  ejercicio. O se conectan a datos de verdad o se sustituyen por el sistema
-  isométrico; es una decisión de producto, no técnica.
+- **Sin eslint**: el proyecto no tiene ninguno, y por eso un `no-undef` llegó a
+  publicarse (sección T). `npm run smoke` cubre ahora lo que se ve al abrir la
+  página, pero un linter lo habría parado antes de compilar. Instalarlo
+  requiere permiso para añadir una dependencia de desarrollo.
 - **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
   pero no en portátil, donde el visor del pilar 1 cae en el pliegue. Medido,
   `/fundamentos` pasa de 1651 KB en móvil a 2174 KB en portátil. Es real, pero
