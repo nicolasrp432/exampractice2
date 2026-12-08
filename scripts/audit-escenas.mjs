@@ -22,7 +22,7 @@ const SOLO = soloArg ? (soloArg.split('=')[1] || argv[argv.indexOf(soloArg) + 1]
 const { buildFullCode } = await import(join(ROOT, 'src/utils/testHarnesses.js'))
 const { instrument } = await import(join(ROOT, 'src/utils/tracer/instrumenter.js'))
 const { parseTraceStream, attachOutputToLastStep } = await import(join(ROOT, 'src/utils/tracer/traceParser.js'))
-const { planScene, sceneAt, pareceDeBits } = await import(join(ROOT, 'src/utils/trace/sceneFromTrace.js'))
+const { planScene, sceneAt } = await import(join(ROOT, 'src/utils/trace/sceneFromTrace.js'))
 
 const base = join(ROOT, 'src/data/exercises')
 const exercises = []
@@ -85,7 +85,7 @@ for (const ex of exercises.filter((e) => !SOLO || SOLO.includes(e.id))) {
   fila.pasos = pasos.length
   if (!pasos.length) { fila.estado = 'sin-traza'; continue }
 
-  const plan = planScene(pasos.filter((p) => Number.isInteger(p.line)), { bits: pareceDeBits(v.codigo), args })
+  const plan = planScene(pasos.filter((p) => Number.isInteger(p.line)), { fuente: v.codigo, args })
   fila.carriles = plan.carriles?.length || 0
   fila.cursores = plan.indices?.length || 0
   fila.barras = (plan.contadores?.length || 0) + (plan.caracteres?.length || 0)

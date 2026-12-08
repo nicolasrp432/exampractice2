@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { planScene, sceneAt, pareceDeBits } from './sceneFromTrace.js'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { planScene, sceneAt, pareceDeBits, variablesDeBits } from './sceneFromTrace.js'
+
+const BASE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data')
 
 const paso = (line, vars) => ({
   line, functionName: 'main',
@@ -268,4 +273,96 @@ test('un ejercicio de bits escrito con aritmética también dibuja bits', () => 
   assert.equal(pareceDeBits('unsigned char reverse_bits(unsigned char octet)\n{\n\tbit = bit * 2 + octet % 2;\n\toctet = octet / 2;\n}'), true)
   // Y `print_hex` hace lo mismo en base 16: no es un ejercicio de bits.
   assert.equal(pareceDeBits('void ft_puthex(unsigned int n)\n{\n\tif (n >= 16)\n\t\tft_puthex(n / 16);\n\twrite(1, &base[n % 16], 1);\n}'), false)
+})
+
+/* ── Modo bits ───────────────────────────────────────────────────────────────
+   El dibujo solo miraba los ENTEROS, y el byte del que va el ejercicio es casi
+   siempre un `unsigned char octet`. Resultado medido sobre los 56 recorridos:
+   `swap_bits` no dibujaba nada, y `print_bits` dibujaba como byte su índice de
+   bucle —`i = 7` pintado `00000111`, que no dice nada del algoritmo— mientras
+   el octeto no salía. */
+
+const pasoBits = (vars) => ({
+  line: 4, functionName: 'print_bits',
+  variables: vars.map(([name, type, value]) => ({ name, type, value, changed: false })),
+})
+
+test('el byte de un ejercicio de bits es el char, no el índice', () => {
+  // El trazador escribe los chars como `\u0001 (1)`: el byte y su valor.
+  const pasos = [pasoBits([['octet', 'char', '\u0002 (2)'], ['i', 'int', '7']])]
+  const plan = planScene(pasos, { bits: true, args: [] })
+  const esc = sceneAt(plan, pasos[0])
+  const bits = esc.filter((c) => String(c.key).startsWith('b_octet_'))
+  assert.equal(bits.map((c) => c.label).join(''), '00000010', 'no dibuja el octeto')
+  assert.equal(esc.filter((c) => String(c.key).startsWith('b_i_')).length, 0, 'dibuja el índice como byte')
+})
+
+test('el índice señala qué bit se está mirando', () => {
+  // La estructura quieta y el cursor moviéndose: el mismo recurso que ya usan
+  // las cadenas y los arrays. `bitRow` va del bit 7 al 0, así que el bit k
+  // está en la columna 7-k.
+  const pasos = [pasoBits([['octet', 'char', '\u0002 (2)'], ['i', 'int', '6']])]
+  const plan = planScene(pasos, { bits: true, args: [] })
+  const cur = sceneAt(plan, pasos[0]).find((c) => String(c.key).startsWith('pb_octet_i'))
+  assert.ok(cur, 'no hay cursor')
+  assert.equal(cur.text, 'i = 6')
+  assert.equal(cur.x, 1, 'el bit 6 es la segunda columna')
+})
+
+test('solo se dibuja como byte lo que el código manipula bit a bit', () => {
+  // `print_bits` tiene dos chars en el marco: el octeto que descompone y el
+  // `c` que imprime ('0' o '1'). Los dos SON bytes, y dibujar los dos ponía
+  // en pantalla `00110000` —el ASCII del cero— compitiendo con el octeto.
+  const fuente = 'void print_bits(unsigned char octet) { char c = (octet >> i & 1) + 48; write(1, &c, 1); }'
+  const pasos = [pasoBits([['octet', 'char', '\u0002 (2)'], ['c', 'char', '0 (48)'], ['i', 'int', '6']])]
+  const plan = planScene(pasos, { fuente, args: [] })
+  // Pertenencia y no igualdad exacta: el reconocedor es una expresión
+  // regular sobre C, y en `octet >> i & 1` también se queda con `i`. Da
+  // igual, porque un índice no se dibuja nunca como byte (lo filtra
+  // `esByteDeBits`). Lo que no puede fallar es esto: el octeto entra y el
+  // char que se imprime no.
+  assert.ok(plan.bitVars.has('octet'), 'pierde el octeto')
+  assert.ok(!plan.bitVars.has('c'), 'cuela el `&c` de write como si fuera un and')
+  const esc = sceneAt(plan, pasos[0])
+  assert.equal(esc.filter((x) => String(x.key).startsWith('b_octet_')).length, 8)
+  assert.equal(esc.filter((x) => String(x.key).startsWith('b_c_')).length, 0, 'dibuja el char impreso')
+})
+
+test('sin fuente se dibujan todos los bytes: mejor de más que nada', () => {
+  // El guion de auditoría y las pruebas llaman sin fuente. Dejar la escena
+  // vacía ahí sería peor que el ruido que acabamos de quitar.
+  const pasos = [pasoBits([['octet', 'char', '\u0002 (2)']])]
+  const esc = sceneAt(planScene(pasos, { bits: true, args: [] }), pasos[0])
+  assert.equal(esc.filter((x) => String(x.key).startsWith('b_octet_')).length, 8)
+})
+
+test('`% 2` y `/ 2` cuentan como manipular bits', () => {
+  // Es como se escribe la descomposición binaria sin operadores de bits, y
+  // `pareceDeBits` ya lo reconoce para activar el modo.
+  assert.deepEqual([...variablesDeBits('while (n > 0) { bit = n % 2; n = n / 2; }')].sort(), ['n'])
+})
+
+test('un índice fuera de 0..7 no señala nada', () => {
+  // Si `i` ya salió del bucle, señalar una columna que no existe sería mentir.
+  const pasos = [pasoBits([['octet', 'char', '\u0002 (2)'], ['i', 'int', '-1']])]
+  const plan = planScene(pasos, { bits: true, args: [] })
+  assert.equal(sceneAt(plan, pasos[0]).filter((c) => String(c.key).startsWith('pb_')).length, 0)
+})
+
+test('los 56 recorridos dibujan algo', () => {
+  // La propiedad que importa: ningún ejercicio se queda sin apoyo visual.
+  // Medido, `swap_bits` se quedaba sin él —es una sola expresión y su única
+  // variable es un char—.
+  const sinDibujo = []
+  for (const f of readdirSync(join(BASE, 'lecciones'))) {
+    const d = JSON.parse(readFileSync(join(BASE, 'lecciones', f), 'utf8'))
+    const pasos = (d.pasos || []).map((p) => ({
+      line: p.line, functionName: p.fn,
+      variables: (p.vars || []).map(([n, t, v, c]) => ({ name: n, type: t, value: v, changed: c === 1 })),
+    }))
+    const plan = planScene(pasos, { bits: pareceDeBits(d.fuente || ''), args: d.args || [] })
+    const dibuja = pasos.some((paso) => (sceneAt(plan, paso) || []).some((c) => c.type !== 'callout'))
+    if (!dibuja) sinDibujo.push(d.id)
+  }
+  assert.deepEqual(sinDibujo, [])
 })

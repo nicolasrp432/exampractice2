@@ -34,6 +34,36 @@ function esCaracter(v) {
   return v.type === 'char'
 }
 
+/**
+ * El numero que hay dentro de una variable, sea entero o char.
+ *
+ * El trazador escribe los chars como `\x01 (1)`: el byte y, entre parentesis,
+ * su valor. Para dibujar bits hace falta ese numero, no el caracter.
+ */
+function numeroDe(v) {
+  const bruto = String(v?.value ?? '')
+  const entre = bruto.match(/\((-?\d+)\)\s*$/)
+  if (entre) return Number(entre[1])
+  if (/^-?\d+$/.test(bruto.trim())) return Number(bruto.trim())
+  return null
+}
+
+/**
+ * En modo bits, ¿esta variable ES el byte del que va el ejercicio?
+ *
+ * Un `char` lo es por definicion. Un entero puede serlo, pero `i` y `j` casi
+ * nunca: en `print_bits`, `i` cuenta de 7 a 0 para recorrer los bits, y
+ * dibujar ese 7 como `00000111` no ensena nada sobre el algoritmo y ocupa el
+ * sitio del byte que si importa. Pasaba: se dibujaba el indice y no el octeto,
+ * porque el modo bits solo miraba los enteros y el octeto es un char.
+ */
+const INDICE = /^(?:i|j|k|n?[ij])$/
+function esByteDeBits(v, nombre) {
+  if (numeroDe(v) === null) return false
+  if (v.type === 'char') return true
+  return esEntero(v) && !INDICE.test(nombre)
+}
+
 /** ¿Es el contenido de un array de enteros, `[3,2,1]`? */
 function esArray(v) {
   return v.type === 'int[]' && v.value !== 'NULL'
@@ -239,7 +269,10 @@ function planDeMarco(pasos, opts) {
     contadores,
     caracteres,
     escala: escalaDe(visto, contadores),
+    // `sceneAt` dibuja con el plan DEL MARCO, no con el de cabeza, asi que
+    // estos dos tienen que viajar hasta aqui o el modo bits no se entera.
     bits: Boolean(opts.bits),
+    bitVars: opts.bitVars,
     vacio:
       carriles.length === 0 && arrays.length === 0 && nodos.length === 0 &&
       contadores.length === 0 && caracteres.length === 0,
@@ -270,8 +303,17 @@ export function planScene(steps, opts = {}) {
     porFn.get(fn).push(p)
   }
 
+  // Antes cada sitio que llamaba aqui tenia que acordarse de pasar
+  // `bits: pareceDeBits(fuente)`. Con `fuente` lo decide un solo sitio, y de
+  // paso sale la lista de variables que el codigo toca bit a bit.
+  const resuelto = {
+    ...opts,
+    bits: Boolean(opts.bits ?? pareceDeBits(opts.fuente)),
+    bitVars: opts.bitVars ?? variablesDeBits(opts.fuente),
+  }
+
   const marcos = new Map()
-  for (const [fn, suyos] of porFn) marcos.set(fn, planDeMarco(suyos, opts))
+  for (const [fn, suyos] of porFn) marcos.set(fn, planDeMarco(suyos, resuelto))
 
   // El marco con más pasos representa al plan para quien solo pregunta si hay
   // algo que dibujar, y da el reparto por defecto si un paso no dice función.
@@ -280,13 +322,14 @@ export function planScene(steps, opts = {}) {
   for (const [fn, suyos] of porFn) {
     if (suyos.length > masPasos) { masPasos = suyos.length; principal = fn }
   }
-  const cabeza = marcos.get(principal) || planDeMarco([], opts)
+  const cabeza = marcos.get(principal) || planDeMarco([], resuelto)
 
   return {
     ...cabeza,
     marcos,
     principal,
-    bits: Boolean(opts.bits),
+    bits: resuelto.bits,
+    bitVars: resuelto.bitVars,
     vacio: marcos.size === 0 || [...marcos.values()].every((m) => m.vacio),
   }
 }
@@ -396,15 +439,41 @@ export function sceneAt(planCompleto, step) {
 
   // 2. Un entero en modo bits se dibuja como byte: ahí el bit ES el significado.
   if (plan.bits) {
-    for (const c of plan.contadores) {
+    // El indice NO se dibuja como byte; se usa para senalar QUE bit se esta
+    // mirando. En `print_bits`, `i` va de 7 a 0: pintarlo como `00000111` no
+    // decia nada, y en cambio puesto como cursor sobre el octeto cuenta el
+    // algoritmo entero. Es el mismo recurso que usan las cadenas y los
+    // arrays aqui mismo: la estructura quieta, el cursor moviendose.
+    const indices = plan.contadores
+      .map((c) => ({ nombre: c.nombre, v: valorDe(step, c.nombre) }))
+      .filter((c) => c.v && INDICE.test(c.nombre))
+      .map((c) => ({ nombre: c.nombre, n: numeroDe(c.v) }))
+      .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n < 8)
+
+    // Los chars PRIMERO: el byte del que va el ejercicio suele ser un
+    // `unsigned char octet`, y antes no se dibujaba ninguno porque el modo
+    // bits solo miraba los enteros.
+    const tocados = plan.bitVars
+    for (const c of [...plan.caracteres, ...plan.contadores]) {
       const v = valorDe(step, c.nombre)
-      if (!v) continue
-      items.push(...bitRow(Number(v.value), { y, prefix: `b_${c.nombre}_` }))
+      if (!v || !esByteDeBits(v, c.nombre)) continue
+      // Si sabemos que variables toca el codigo bit a bit, solo esas. Si no
+      // lo sabemos (no llego el fuente), se dibujan todas: mejor de mas que
+      // dejar el ejercicio sin nada, que es de donde se viene.
+      if (tocados && tocados.size && !tocados.has(c.nombre)) continue
+      const n = numeroDe(v)
+      items.push(...bitRow(n, { y, prefix: `b_${c.nombre}_` }))
       items.push({
         type: 'callout', key: `lblb_${c.nombre}`, x: -1, y, z: 0,
-        text: `${c.nombre} = ${v.value}`, dx: -14, dy: 0, tone: v.changed ? 'accent' : 'base',
+        text: `${c.nombre} = ${n}`, dx: -14, dy: 0, tone: v.changed ? 'accent' : 'base',
       })
-      y += 2
+      // `bitRow` dibuja del bit 7 al 0, asi que la columna del bit k es 7-k.
+      indices.forEach((idx, k) =>
+        items.push(pointer(`pb_${c.nombre}_${idx.nombre}`, 7 - idx.n, y, `${idx.nombre} = ${idx.n}`, { dy: 54 + k * 20 }))
+      )
+      // 3 y no 2: cada celda lleva su `2^n` debajo, y con 2 las filas se
+      // montaban una encima de otra. Se vio en una captura, no en un test.
+      y += 3
     }
     return items
   }
@@ -453,6 +522,37 @@ export function sceneAt(planCompleto, step) {
   }
 
   return items
+}
+
+/**
+ * Que variables manipula el codigo BIT A BIT.
+ *
+ * Sin esto, el modo bits dibujaba como byte cualquier char que hubiera en el
+ * marco. En `print_bits` eso metia `c`, que guarda el caracter '0' o '1' que
+ * se va a imprimir: su fila decia `00110000`, el ASCII del cero. Es cierto
+ * —un char es un byte— y es ruido: compite por la pantalla con el octeto, que
+ * es de lo que va el ejercicio, y el alumno no tiene como saber cual mirar.
+ *
+ * Se decide por el codigo, igual que `pareceDeBits`: el nombre que aparece a
+ * un lado de `<<`, `>>`, `&`, `|`, `^`, o del `% 2`, `* 2`, `/ 2` con que se
+ * escriben esas mismas operaciones sin operadores.
+ */
+export function variablesDeBits(codigo) {
+  const src = String(codigo || '')
+  const nombres = new Set()
+  const apunta = (re) => { for (const m of src.matchAll(re)) nombres.add(m[1] || m[2]) }
+  // A la izquierda del operador: `octet >> i`, `n & 1`, `mascara |= ...`.
+  apunta(/\b([A-Za-z_]\w*)\s*(?:<<|>>|&(?!&)|\|(?!\|)|\^)=?/g)
+  // A la derecha, solo de una mascara y solo si el operador es binario de
+  // verdad, es decir si tiene operando a su izquierda. Sin ese `[\w)\]]` el
+  // `&c` de `write(1, &c, 1)` —coger la direccion, no hacer un and— metia a
+  // `c` en la lista, que es justo el ruido que se viene a quitar. La derecha
+  // de un desplazamiento no entra nunca: eso es cuantos bits, no el byte.
+  apunta(/[\w)\]]\s*(?:&(?!&)|\|(?!\|)|\^)\s*\(?\s*([A-Za-z_]\w*)/g)
+  // La descomposicion binaria escrita sin operadores de bits.
+  apunta(/\b([A-Za-z_]\w*)\s*[%*/]\s*2\b/g)
+  nombres.delete(undefined)
+  return nombres
 }
 
 /** ¿Este ejercicio va de bits? Lo dice su código, no su nombre. */

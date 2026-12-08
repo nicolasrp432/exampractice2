@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import IsometricStage from '@/components/iso/IsometricStage'
 import { CodePanel, DataPanel } from '@/components/lesson/panels'
 import useStepPlayer from '@/hooks/useStepPlayer'
-import { planScene, sceneAt, pareceDeBits, textoDeValor } from '@/utils/trace/sceneFromTrace'
+import { planScene, sceneAt, textoDeValor } from '@/utils/trace/sceneFromTrace'
 import { anotarTraza, notaPara } from '@/utils/trace/anotarTraza'
 import Desglose from '@/components/common/Desglose'
 
@@ -74,7 +74,7 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
   const paso = pasos[player.index]
 
   const plan = useMemo(
-    () => planScene(pasos, { bits: pareceDeBits(source), args }),
+    () => planScene(pasos, { fuente: source, args }),
     [pasos, source, args]
   )
   const items = useMemo(() => (paso ? sceneAt(plan, paso) : []), [plan, paso])

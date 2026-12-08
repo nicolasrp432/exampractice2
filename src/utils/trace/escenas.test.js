@@ -36,14 +36,20 @@ test('cada ejercicio produce al menos un par de pasos trazados', () => {
   assert.deepEqual(cortos.map((f) => `${f.id}: ${f.pasos} pasos`), [])
 })
 
-test('la lista de ejercicios sin movimiento está fijada y justificada', () => {
-  // Un dibujo quieto no siempre es un fallo: `swap_bits` es una sola
+test('ya no queda ningún ejercicio sin movimiento', () => {
+  // Esta lista tuvo a `swap_bits` dentro, con esta justificación: es una sola
   // expresión (`return ((octet << 4) | (octet >> 4));`) y ninguna variable
-  // cambia de valor en toda la traza, así que el dibujo quieto es fiel.
+  // cambia, así que un dibujo quieto era fiel.
   //
-  // Se fija la lista a propósito. Si mañana otro ejercicio aparece aquí será
-  // porque algo dejó de capturarse, no porque su código sea una expresión; y
-  // este test obliga a mirarlo en vez de dejarlo pasar como "ya iba así".
+  // Era fiel y era inútil. Lo que faltaba no era movimiento, era el dibujo:
+  // el modo bits solo miraba los ENTEROS, y el byte de estos ejercicios es un
+  // `unsigned char octet`. Se dibujaba el índice del bucle —`i = 7` pintado
+  // como `00000111`, que no dice nada— y no el octeto. Arreglado eso,
+  // `swap_bits` enseña sus ocho bits y el índice pasa a ser el cursor que
+  // señala qué bit se mira.
+  //
+  // La lista se deja fijada en vacío a propósito: si mañana aparece alguien
+  // aquí será porque algo dejó de capturarse, y habrá que mirarlo.
   const quietos = filas.filter((f) => f.estado === 'quieto').map((f) => f.id)
-  assert.deepEqual(quietos, ['swap_bits'])
+  assert.deepEqual(quietos, [])
 })
