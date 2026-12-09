@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useId, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Editor from '@/components/editor/EditorDeCodigo'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -31,6 +31,7 @@ import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import { PanelTabs, PanelTabsMovil } from '@/components/practice/panelTabs'
+import { panelDePestana } from '@/components/common/TabStrip'
 import EditorToolbar from '@/components/editor/EditorToolbar'
 import InteractiveTerminal from '@/components/terminal/InteractiveTerminal'
 import { registerCustomMonacoThemes } from '@/components/editor/editorThemes'
@@ -989,6 +990,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
   // Live trace hook (Python-Tutor-style stepper)
   const liveTrace = useLiveTrace()
 
+  const uidPanel = useId().replace(/:/g, '')
   const [activeTab, setActiveTab] = useState('enunciado') // 'enunciado' | 'moulinette' | 'mnemotecnia' | 'run' | 'tutor'
   const [compileMode, setCompileMode] = useState(null)
 
@@ -1779,6 +1781,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
             className="shrink-0 flex flex-col bg-white border-l border-zinc-200 overflow-hidden"
           >
             <PanelTabs
+              uid={uidPanel}
               activa={activeTab}
               onChange={setActiveTab}
               insignia={(id) =>
@@ -1796,7 +1799,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
             />
 
             {/* Active Tab Panel Content */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div {...panelDePestana(uidPanel, activeTab)} className="flex-1 overflow-y-auto p-4">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}

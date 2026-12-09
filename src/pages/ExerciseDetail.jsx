@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
+import { useState, useEffect, useId, useMemo, lazy, Suspense } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronLeft, ChevronRight, Play, ClipboardList,
   Gamepad2, Microscope, Shuffle, Trophy, Trash2, Copy, Check, Brain,
-  Swords, Sparkles, Code2, Zap,
+  Swords, Sparkles, Code2, Zap, BookOpen,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { anteriorDe, siguienteDe } from '@/data/vecinos'
@@ -34,7 +34,7 @@ const DojoLadder = lazy(() => import('@/components/dojo/DojoLadder'))
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
-import TabStrip from '@/components/common/TabStrip'
+import TabStrip, { panelDePestana } from '@/components/common/TabStrip'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
 // El orden es el del trabajo real sobre un ejercicio de examen: leerlo,
@@ -57,6 +57,63 @@ const TABS = [
   { id: 'flashcards',icono: Zap,           label: 'Tarjetas'    },
   { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia' },
 ]
+
+/* ─────────────────────────────────────────────────────────────────────────
+   DIEZ PUERTAS IGUALES NO SON UN MAPA
+
+   Medido sobre el panel real (`[role="tabpanel"]`, que hasta hoy no existía:
+   el script anterior media la página entera y daba 8/8 en todo), con siete
+   ejercicios:
+
+     pestaña        letras  alto    dibujo
+     Subject          1001   718     0/7
+     Lógica           2925  1736     7/7
+     main.c           1239   543     0/7
+     Dojo              911  1224     0/7
+     GDB              1655   758     0/7
+     Simulador        1821  1651     7/7
+     Pruébate         1670  1305     0/7
+     Soluciones        868   732     0/7
+     Tarjetas         1463   806     0/7
+     Mnemotecnia      1728   898     0/7
+
+   15.281 letras por ejercicio repartidas en diez pastillas del mismo tamaño,
+   el mismo color y el mismo peso. Ocho de las diez son texto puro. La tira no
+   dice qué viene antes ni para qué sirve cada una: el alumno que acaba de
+   abrir `rot_13` tiene que elegir entre «Dojo», «GDB» y «Pruébate» sin saber
+   en qué se diferencian.
+
+   Lo que hace falta no es menos contenido —cada pestaña hace algo distinto y
+   de verdad—, es ORDEN. Las diez caen en cuatro intenciones, y son las cuatro
+   fases por las que pasa quien prepara un examen:
+
+     entender → ejecutar → practicar → memorizar
+
+   Así la tira de arriba son cuatro decisiones, no diez, y la de abajo nunca
+   pasa de tres. Y `activeTab` sigue siendo la única fuente de verdad: el
+   grupo abierto se DEDUCE de la pestaña, así que el localStorage, los enlaces
+   y el estado que ya había siguen funcionando sin tocarlos.
+   ───────────────────────────────────────────────────────────────────────── */
+const RECORRIDO = [
+  { id: 'entender',  icono: BookOpen, label: 'Entender',  tabs: ['subject', 'logica'] },
+  { id: 'ejecutar',  icono: Play,     label: 'Ejecutar',  tabs: ['mainlab', 'simulador', 'gdb'] },
+  { id: 'practicar', icono: Swords,   label: 'Practicar', tabs: ['dojo', 'pruebate', 'variantes'] },
+  { id: 'memorizar', icono: Brain,    label: 'Memorizar', tabs: ['flashcards', 'historia'] },
+]
+
+/** Toda pestaña vive en exactamente un paso; si alguna se queda fuera, falla. */
+const PASO_DE_TAB = Object.fromEntries(
+  RECORRIDO.flatMap((g) => g.tabs.map((t) => [t, g.id]))
+)
+
+/* Las pestañas de cada paso, calculadas una sola vez. El orden lo manda
+   RECORRIDO, no TABS: dentro de «Ejecutar» se ve el programa montado, luego
+   se mira correr narrado y solo después se depura a mano. Filtrar TABS lo
+   habría dejado en main.c → GDB → Simulador, que es el orden alfabético de
+   otra lista, no el de aprender. */
+const TABS_DEL_PASO = Object.fromEntries(
+  RECORRIDO.map((g) => [g.id, g.tabs.map((id) => TABS.find((t) => t.id === id))])
+)
 
 const STATUS_CONFIG = {
   dominado:    { label: 'Dominado',    bg: 'bg-green-100',  text: 'text-green-700',  border: 'border-green-200'  },
@@ -582,6 +639,10 @@ export default function ExerciseDetail() {
   const progreso = useProgressStore(s => s.ejercicios[id])
   const marcarEstado = useProgressStore(s => s.marcarEstado)
 
+  // Raíz de identificadores compartida por la tira y su panel: sin esto el
+  // `aria-controls` de cada pestaña no apunta a nada.
+  const uidTabs = useId().replace(/:/g, '')
+
   const [activeTab, setActiveTab] = useState(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY))?.[id] ?? 'subject' }
     catch { return 'subject' }
@@ -620,6 +681,14 @@ export default function ExerciseDetail() {
 
   const estado = progreso?.estado ?? 'no_iniciado'
   const statusCfg = STATUS_CONFIG[estado]
+
+  // El paso abierto se deduce de la pestaña, nunca se guarda aparte: dos
+  // estados para una sola cosa es cómo se desincronizan las interfaces.
+  // Sin `useMemo`: esto va DESPUÉS de los `return` de carga y de «no existe»,
+  // y un hook detrás de un return temprano es el error #310 de React. La
+  // lista ya está calculada arriba, así que aquí no hay nada que memorizar.
+  const pasoActivo = PASO_DE_TAB[activeTab] ?? RECORRIDO[0].id
+  const tabsDelPaso = TABS_DEL_PASO[pasoActivo]
 
   const tabContent = {
     subject:    <TabSubject exercise={exercise} />,
@@ -681,17 +750,32 @@ export default function ExerciseDetail() {
         </div>
       </div>
 
-      {/* ── Tabs ──
+      {/* ── El recorrido, y dentro las pestañas de ese paso ──
           Antes: diez etiquetas, 1245 px de tira en 848 px de hueco, metidas en
           un `overflow-x-auto scrollbar-none`. Tres pestañas quedaban siempre
           fuera de la vista y cuáles dependía de dónde hubiera parado el
-          scroll, que además no se veía. */}
-      <TabStrip tabs={TABS} activa={activeTab} onChange={setActiveTab} />
+          scroll, que además no se veía. Después caben, pero diez puertas
+          iguales siguen sin ser un mapa: ver el comentario de RECORRIDO. */}
+      <div className="space-y-2">
+        <TabStrip
+          variante="ruta"
+          modo="grupo"
+          etiqueta="Fases del estudio"
+          tabs={RECORRIDO}
+          activa={pasoActivo}
+          onChange={(gid) => {
+            const g = RECORRIDO.find((x) => x.id === gid)
+            if (g) setActiveTab(g.tabs[0])
+          }}
+        />
+        <TabStrip uid={uidTabs} tabs={tabsDelPaso} activa={activeTab} onChange={setActiveTab} />
+      </div>
 
       {/* ── Contenido del tab activo ── */}
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTab}
+          {...panelDePestana(uidTabs, activeTab)}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}

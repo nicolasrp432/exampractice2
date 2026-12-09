@@ -38,11 +38,12 @@ export const PANEL_TABS = [
  * porque la ficha del ejercicio tenía exactamente el mismo problema, peor: 10
  * etiquetas, 1245 px de tira en 848 px de hueco.
  *
- * @param {{activa: string, onChange: (id: string) => void, insignia?: (id: string) => React.ReactNode}} props
+ * @param {{activa: string, onChange: (id: string) => void, uid?: string, insignia?: (id: string) => React.ReactNode}} props
  */
-export function PanelTabs({ activa, onChange, insignia }) {
+export function PanelTabs({ activa, onChange, insignia, uid }) {
   return (
     <TabStrip
+      uid={uid}
       tabs={PANEL_TABS}
       activa={activa}
       onChange={onChange}
@@ -52,18 +53,25 @@ export function PanelTabs({ activa, onChange, insignia }) {
   )
 }
 
-/** La misma lista abajo en móvil, donde sí cabe la etiqueta porque va debajo. */
+/* La misma lista abajo en móvil, donde sí cabe la etiqueta porque va debajo.
+
+   Y donde NO son pestañas. Decía `role="tablist"` con `aria-selected`, y es
+   mentira en dos sentidos: al volver a tocar la abierta se cierra —un grupo de
+   pestañas no admite «ninguna seleccionada»— y lo que abre es un cajón modal
+   sobre el editor, no un panel hermano de la tira. Un lector de pantalla
+   anunciaba «pestaña 3 de 6, seleccionada» para un botón que acababa de abrir
+   un diálogo. Lo que son es un grupo de botones de despliegue: `aria-expanded`
+   dice la verdad y es lo que el patrón de divulgación espera. */
 export function PanelTabsMovil({ activa, onChange, insignia }) {
   return (
-    <div className="flex items-center justify-around bg-white px-1 py-1.5" role="tablist">
+    <div className="flex items-center justify-around bg-white px-1 py-1.5" role="group" aria-label="Paneles de contexto">
       {PANEL_TABS.map(({ id, icono: Icono, label, labelMovil }) => {
         const on = activa === id
         return (
           <button
             key={id}
             type="button"
-            role="tab"
-            aria-selected={on}
+            aria-expanded={on}
             // En móvil la pestaña abierta se cierra al volver a tocarla: el
             // panel es un cajón que tapa el editor, no una vista fija.
             onClick={() => onChange(on ? null : id)}
