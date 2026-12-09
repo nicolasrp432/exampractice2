@@ -80,6 +80,29 @@ test('cada guion tiene título, idea y de 4 a 8 compases', async () => {
   }
 })
 
+test('los datos embebidos en un guion siguen coincidiendo con su traza', async () => {
+  // Un compás con `escena` propia dibuja datos que no vienen de la traza: la
+  // rejilla de `flood_fill`, la tira de salida de `fizzbuzz`, la tabla de
+  // `tab_mult`, los huecos de memoria de `ft_swap`. Eso está bien —el dato
+  // existe, en el código o en la salida—, pero es copiado, y lo copiado se
+  // queda viejo. Un guion que embeba datos exporta `verificar(recorrido)`, y
+  // aquí se ejecuta: si una solución cambia y se regeneran las trazas, salta.
+  let comprobados = 0
+  for (const id of ids) {
+    const mod = await import(join(GUIONES, `${id}.js`))
+    const conEscena = mod.default.compases.some((c) => c.escena)
+    if (!conEscena) continue
+    assert.equal(
+      typeof mod.verificar, 'function',
+      `${id}: tiene compases con escena propia y no exporta verificar()`
+    )
+    const rec = JSON.parse(readFileSync(join(LECCIONES, `${id}.json`), 'utf8'))
+    assert.ok(mod.verificar(rec), `${id}: los datos del guion ya no coinciden con su traza`)
+    comprobados++
+  }
+  assert.ok(comprobados >= 4, `solo se comprobaron ${comprobados} guiones con escena propia`)
+})
+
 test('cada compás cae en un paso de la traza y dibuja algo', async () => {
   for (const id of ids) {
     const g = (await import(join(GUIONES, `${id}.js`))).default

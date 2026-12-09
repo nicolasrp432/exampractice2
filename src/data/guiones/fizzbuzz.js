@@ -1,3 +1,50 @@
+/* La salida del programa no pasa por la traza: el instrumentador guarda las
+   variables, no lo que se escribe en el terminal. Pero está grabada en el
+   recorrido (`stdout`), y es justo lo que explica este ejercicio: viendo los
+   quince primeros de un tirón se ve POR QUÉ el 15 tiene que preguntarse antes
+   que el 3 y el 5.
+
+   `verificar` comprueba contra ese `stdout` que esta lista no se ha quedado
+   vieja; lo ejecuta el test de los guiones. Sin eso, un cambio en la solución
+   dejaría aquí un dibujo que ya no es el del programa. */
+
+/** Los quince primeros de `stdout`, en orden. */
+const SALIDA = ['1', '2', 'fizz', '4', 'buzz', 'fizz', '7', '8', 'fizz', 'buzz', '11', 'fizz', '13', '14', 'fizzbuzz']
+
+/** El número en curso: `i` en `main`, `n` dentro de `ft_putnbr`. */
+const enCurso = (paso) => {
+  const v = (paso?.variables || []).find((x) => x.name === 'i' || x.name === 'n')
+  return v ? Number(v.value) : null
+}
+
+/**
+ * La tira de salida, con lo ya escrito en firme y lo que falta en gris.
+ *
+ * EN UNA SOLA FILA, y lo probé en dos de ocho: salía peor. En la proyección
+ * isométrica la fila de delante tapa a la de atrás, y aquí las etiquetas son
+ * largas —«fizzbuzz» no cabe en una losa—, así que medio «fizz», el 7 y el 8
+ * quedaban detrás. La rejilla de `flood_fill` sí se lee en cinco filas porque
+ * sus etiquetas son de UN carácter. En una fila se va en diagonal y las losas
+ * salen más pequeñas, pero se leen las dieciséis.
+ */
+const tira = (paso) => {
+  const n = enCurso(paso)
+  const items = SALIDA.map((texto, k) => ({
+    key: `s${k}`,
+    x: k, y: 0, h: 1,
+    label: texto,
+    tone: n && k + 1 === n ? 'accent' : n && k + 1 < n ? 'base' : 'ghost',
+    hatch: Boolean(n && k + 1 === n),
+  }))
+  items.push({ key: 'mas', x: SALIDA.length, y: 0, h: 1, label: '…100', tone: 'ghost' })
+  return items
+}
+
+export const verificar = (recorrido) => {
+  const reales = String(recorrido.stdout).trim().split('\n').slice(0, SALIDA.length)
+  return reales.join() === SALIDA.join()
+}
+
 export default {
   titulo: 'fizzbuzz',
   idea: 'Un bucle del 1 al 100 y tres condiciones en el orden correcto: la del 15 va primero o nunca se cumple.',
@@ -9,7 +56,8 @@ export default {
       aviso: 'La condición es i <= 100, no i < 100. Con < el 100 no sale y la Moulinette falla por un solo número.',
       lineas: [12, 14, 15],
       en: { linea: 14 },
-      pie: 'El contador en su valor inicial.',
+      escena: tira,
+      pie: 'La salida del programa. En gris, lo que aún no se ha escrito.',
     },
     {
       tag: 'IMPRIMIR',
@@ -18,7 +66,8 @@ export default {
       aviso: 'printf no está permitido. De ahí sale la función auxiliar: convertir un entero a caracteres es trabajo tuyo.',
       lineas: [23, 24, 25, 26],
       en: { linea: 25, vez: 1 },
-      pie: 'Primera vuelta: toca imprimir el número.',
+      escena: tira,
+      pie: 'Encendido, lo que sale en esta vuelta: el propio número.',
     },
     {
       tag: 'ORDEN',
@@ -27,7 +76,8 @@ export default {
       aviso: 'Si preguntas por el 3 primero, el 15 entra por ahí y nunca llega a «fizzbuzz»: 15, 30, 45... todos saldrían como «fizz». Es el fallo clásico.',
       lineas: [17, 18, 19, 20],
       en: { linea: 20, vez: 1 },
-      pie: 'Tercera vuelta del contador.',
+      escena: tira,
+      pie: 'Mira la posición 15 de la tira: eso es lo que el orden protege.',
     },
     {
       tag: 'MÚLTIPLOS',
@@ -35,15 +85,18 @@ export default {
       cuerpo: 'i % 5 == 0 pregunta si al dividir entre cinco no sobra nada. Es la forma de preguntar «¿es múltiplo?» en C: no hay operador de divisibilidad.',
       lineas: [21, 22],
       en: { linea: 22, vez: 1 },
-      pie: 'Quinta vuelta: múltiplo de cinco.',
+      escena: tira,
+      pie: 'Quinta posición: «buzz», porque 5 es múltiplo de 5 y no de 3.',
     },
     {
       tag: 'RECURSIÓN',
-      titulo: 'Diez se parte en uno y cero',
-      cuerpo: 'ft_putnbr(10) se llama a sí misma con 10 / 10 = 1, que ya cabe en un dígito y se escribe. Al volver escribe 10 % 10 = 0. El orden de la pila pone los dígitos en su sitio.',
+      titulo: 'Once se parte en uno y uno',
+      cuerpo: 'ft_putnbr(11) se llama a sí misma con 11 / 10 = 1, que ya cabe en un dígito y se escribe. Al volver escribe 11 % 10 = 1. El orden de la pila pone los dígitos en su sitio.',
+      aviso: 'Si escribes el resto ANTES de la llamada, el número sale al revés: 11 da igual, pero 123 saldría 321.',
       lineas: [3, 5, 6, 7],
       en: { linea: 6 },
-      pie: 'El marco de la llamada, con el número por partir.',
+      escena: tira,
+      pie: 'Posición 11 de la tira: el número que se está partiendo en dígitos.',
     },
     {
       tag: 'AVANCE',
@@ -51,7 +104,8 @@ export default {
       cuerpo: 'i++ al final del cuerpo, fuera de los if. Pase lo que pase en la decisión, el contador sube: olvidarlo dentro de una rama cuelga el programa.',
       lineas: [28, 29, 30],
       en: { linea: 28, vez: 11 },
-      pie: 'El contador ya avanzado.',
+      escena: tira,
+      pie: 'El contador ya en 12, y la tira escrita hasta ahí.',
     },
   ],
 }

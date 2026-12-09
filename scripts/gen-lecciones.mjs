@@ -149,16 +149,21 @@ function mejorCaso(ex, bin, dir, full) {
   // tampoco, así que no gana el más largo: gana el más cercano a LEGIBLE.
   const distancia = (c) => Math.abs(c.pasos.length - LEGIBLE)
 
-  let mejor = null
-  for (const c of candidatos) {
-    if (
-      !mejor ||
-      c.cobertura > mejor.cobertura ||
-      (c.cobertura === mejor.cobertura && distancia(c) < distancia(mejor))
-    ) {
-      mejor = c
-    }
+  // Y si tambien empatan ahi, gana el que trae MAS argumentos. El caso que lo
+  // pide es `paramsum`, que suma `argc - 1`: no tiene bucle, asi que ejecutar
+  // `./a.out a` y `./a.out 1 2 3 4 5` toca las mismas lineas y da las mismas
+  // nueve pasos. Empatado todo, ganaba el primero de la lista —un solo
+  // argumento— y la leccion de un ejercicio sobre CONTAR argumentos enseñaba
+  // uno. Los argumentos se dibujan en el escenario, asi que mas argumentos es
+  // literalmente mas dibujo, y aqui ademas es el tema del ejercicio.
+  const mejorQue = (c, m) => {
+    if (c.cobertura !== m.cobertura) return c.cobertura > m.cobertura
+    if (distancia(c) !== distancia(m)) return distancia(c) < distancia(m)
+    return c.args.length > m.args.length
   }
+
+  let mejor = null
+  for (const c of candidatos) if (!mejor || mejorQue(c, mejor)) mejor = c
   return mejor
 }
 

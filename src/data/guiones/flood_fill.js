@@ -23,6 +23,35 @@ const rejilla = (filas, marca = null, extras = []) => [
   ...extras,
 ]
 
+/**
+ * Que lo dibujado siga siendo lo que hace el programa.
+ *
+ * Tres cosas, y ninguna es «lo leí y me cuadra»: que `ZONA` sea el literal del
+ * código, que `RELLENA` sea la salida de verdad, y que rellenar `ZONA` desde
+ * `begin` por el mismo criterio del ejercicio dé exactamente `RELLENA`. Esto
+ * último es lo que impide que el dibujo del último compás sea una suposición.
+ */
+export const verificar = (recorrido) => {
+  const literal = String(recorrido.fuente)
+    .split('\n')
+    .map((l) => (l.match(/"([01]+)"/) || [])[1])
+    .filter(Boolean)
+  if (literal.join() !== ZONA.join()) return false
+
+  const bloques = String(recorrido.stdout).trim().split(/\n\s*\n/)
+  if (bloques.length < 2 || bloques[1].split('\n').join() !== RELLENA.join()) return false
+
+  const tab = ZONA.map((f) => f.split(''))
+  const color = tab[BY][BX]
+  const rellenar = (x, y) => {
+    if (y < 0 || y >= tab.length || x < 0 || x >= tab[0].length || tab[y][x] !== color) return
+    tab[y][x] = 'F'
+    rellenar(x - 1, y); rellenar(x + 1, y); rellenar(x, y - 1); rellenar(x, y + 1)
+  }
+  rellenar(BX, BY)
+  return tab.map((f) => f.join('')).join() === RELLENA.join()
+}
+
 export default {
   titulo: 'flood_fill',
   idea: 'Marcar la celda y llamarse a sí misma en las cuatro vecinas: la marca es lo que hace parar.',
