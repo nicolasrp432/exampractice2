@@ -303,6 +303,12 @@ function planDeMarco(pasos, opts) {
     // que ya existia), y en `max` la barra de `tab` —que son esos mismos
     // tres numeros— montada encima de las cajas de argv.
     argumentos: vacio ? (opts.args || []).map(String) : [],
+    // Y aparte, los argumentos a secas: el marco puede dibujar mucho y aun
+    // asi tener PASOS sueltos sin nada —la llave de apertura, las
+    // declaraciones, antes de que ninguna variable tenga valor—. `sceneAt`
+    // los usa como ultimo recurso para ese paso concreto. Medido: 55 de los
+    // 1709 pasos abrian el escenario en blanco, y `max` abria seis seguidos.
+    args: (opts.args || []).map(String),
     // `sceneAt` dibuja con el plan DEL MARCO, no con el de cabeza, asi que
     // estos dos tienen que viajar hasta aqui o el modo bits no se entera.
     bits: Boolean(opts.bits),
@@ -372,7 +378,42 @@ const valorDe = (step, nombre) => (step?.variables || []).find((v) => v.name ===
  * La escena de UN paso, con el reparto ya fijado.
  * Devuelve `items` para <IsometricStage>.
  */
+/** Una caja por argumento con su `argv[n]` debajo: lo que se escribe en el
+ *  terminal, puesto donde empieza la ejecucion. Sin cartel encima: los `sub`
+ *  ya lo dicen, y un titulo tapaba la primera caja cuando solo hay tres. */
+function filaDeArgumentos(args, y) {
+  return args.map((a, i) => ({
+    key: `ar_${i}`, x: i, y, h: 1,
+    label: a === '' ? '""' : a,
+    sub: `argv[${i + 1}]`,
+    tone: 'base',
+  }))
+}
+
+/* ULTIMO RECURSO. Si el paso no dibuja nada, y estamos en el marco donde vive
+   `argv` —o sea, en `main`—, se pinta la linea de comandos. No es relleno: en
+   `int i;`, antes de que ninguna variable tenga valor, el unico estado que
+   existe de verdad ES lo que se tecleo en el terminal.
+
+   Por PASO y no por marco, que es la diferencia con el bloque 0bis de
+   `escenaDe`: `max` dibuja su array `tab` casi todo el rato, asi que su marco
+   no cuenta como vacio, y aun asi abria con seis pasos seguidos en blanco. Y
+   por paso no duplica: donde el array ya se dibuja, esta fila no se anade.
+
+   Va envolviendo y no dentro porque `escenaDe` tiene un `return` temprano
+   —el modo bits— que se lo saltaba. Medido: 55 pasos en blanco de 1709 en 13
+   ejercicios; metido dentro bajaban a 10, pero `print_bits` conservaba los
+   seis suyos justamente por ese return. Envolviendo quedan 4. */
 export function sceneAt(planCompleto, step) {
+  const items = escenaDe(planCompleto, step)
+  if (items.length) return items
+  const plan = planCompleto?.marcos?.get(step?.functionName || '') ?? planCompleto
+  if (!plan?.args?.length) return items
+  if (!(step?.variables || []).some((v) => v.name === 'argv')) return items
+  return filaDeArgumentos(plan.args, 0)
+}
+
+function escenaDe(planCompleto, step) {
   if (!planCompleto || !step) return []
   // El dibujo sigue al marco de pila: dentro de `ft_putnbr` se ven SUS
   // variables, no las de `main`, igual que hace la tabla de Estado.
@@ -384,16 +425,7 @@ export function sceneAt(planCompleto, step) {
   //       por argumento con su `argv[n]` debajo: lo mismo que se ve escrito
   //       en el terminal, puesto donde empieza la ejecucion.
   if (plan.argumentos?.length) {
-    plan.argumentos.forEach((a, i) => {
-      items.push({
-        key: `ar_${i}`, x: i, y, h: 1,
-        label: a === '' ? '""' : a,
-        sub: `argv[${i + 1}]`,
-        tone: 'base',
-      })
-    })
-    // Sin etiqueta: `argv[1]`, `argv[2]`... debajo de cada caja ya lo dicen,
-    // y un cartel encima tapaba la primera caja cuando solo hay tres.
+    items.push(...filaDeArgumentos(plan.argumentos, y))
     y += 2
   }
 

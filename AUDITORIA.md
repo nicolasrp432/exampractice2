@@ -1199,17 +1199,32 @@ iban por fuera—, no para un parámetro. Los pasos sin dibujo bajan de 56 a 49 
   arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
   primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
   tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
-- **Los 56 ejercicios en un solo trozo**: `ejercicios-*.js` pesa 497 KB y se
-  descarga entero para ver uno. Partirlo pide una API asíncrona y tocar los 23
-  sitios que usan `allExercises`; varios de ellos (catálogo, buscador,
-  simulador de examen) los necesitan todos de verdad, así que el ahorro real
-  es menor de lo que parece.
+- ~~**Los 56 ejercicios en un solo trozo**~~ — **hecho**, sección Y. Y la
+  excusa que hay escrita arriba era falsa: «varios de ellos los necesitan
+  todos de verdad». Ninguno los necesitaba. Lo que necesitaban era el
+  **catálogo** —id, nombre, nivel— que ya existía, y el ejercicio concreto que
+  se está mirando.
 - **Decidir qué es el desglose**: pseudocódigo para leer antes de escribir, o
   el código literal de la solución para que el panel «El plan» se encienda con
-  la traza. Hoy es lo primero y el anclaje se queda en el 43 %. Ver la sección S.
-- **Lecciones visuales escritas a mano**: solo `repeat_alpha`. El recorrido
-  generado desde la traza cubre los 56, pero una lección redactada enseña el
-  *porqué*, no solo el *qué*.
+  la traza. Hoy es lo primero. Medido sobre los 56: de las **249 líneas de
+  desglose, solo 60 (24 %) casan literalmente** con alguna línea de
+  `versiones[0].codigo`, y 55 de los 56 ejercicios tienen al menos una que no
+  casa. No es desorden: es que el desglose está escrito para leerse —`if
+  minúscula: n = c - 'a' + 1;`, `else if (i % 15 == 0) ...fizzbuzz`— y, cuando
+  sí es código, la **Norma 42 prohíbe declarar e inicializar en la misma
+  línea**, así que el desglose dice `int i = 0;` donde la solución tiene `int
+  i;` y, cuatro líneas más abajo, `i = 0;`. Cualquier anclaje automático sobre
+  esto acertaría en una parte y señalaría la línea equivocada en el resto, que
+  es peor que no señalar ninguna.
+- **Lecciones visuales escritas a mano**: solo `repeat_alpha`, ahora sí
+  visible —está en la pestaña Lógica, sección Y—. El recorrido generado desde
+  la traza cubre los 56, pero una lección redactada enseña el *porqué*, no
+  solo el *qué*. Faltan **55**, y el coste real es el de `repeat_alpha`: 209
+  líneas, siete pasos, cada uno con su escena, su texto de 40 palabras, sus
+  líneas de código y su trampa. Es trabajo de contenido, no de código, y
+  conviene decidirlo con los ojos abiertos: unas 11 000 líneas escritas a
+  mano, ejercicio por ejercicio. Generarlas desde el desglose no vale, por lo
+  dicho en el punto anterior.
 - **Firebase en el navegador**: los 674 KB ya no se descargan sin sesión (la
   portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
   camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
@@ -1616,3 +1631,68 @@ El `li` encogía por debajo de 84 px —`min-w-0` se lo permite— y el botón s
 salía por encima del vecino. **El ancho mínimo tiene que estar en el elemento
 flexible, no en su hijo.** Ahora el riel envuelve en dos filas en vez de hacer
 scroll horizontal. Medido con Playwright: 7 rótulos, 0 pares que se pisen.
+
+## Z. Cincuenta y cinco pasos con la caja vacía
+
+La sección W medía si cada ejercicio **dibuja algo**: ninguno se quedaba sin
+apoyo visual. Esa medida era demasiado generosa, y se me pasó por cómo la
+escribí: `pasos.some(...)`. Con que UN paso de los 48 dibujara algo, el
+ejercicio contaba como resuelto.
+
+La pregunta buena no es si el ejercicio dibuja algo. Es **si al alumno le
+aparece una caja vacía al pulsar «siguiente»**.
+
+Medido paso a paso sobre las 56 trazas: **55 pasos de 1709 abrían el
+escenario en blanco, repartidos en 13 ejercicios**. Y no en cualquier sitio:
+
+| ejercicio | en blanco | de |
+|---|---|---|
+| `max` | 6 | 20 |
+| `print_bits` | 6 | 34 |
+| `sort_int_tab` | 6 | 34 |
+| `ft_swap` | 5 | 13 |
+| `ft_range` / `ft_rrange` | 5 | 33 |
+| `do_op` | 5 | 35 |
+
+En `max` los seis son los **seis primeros**. El alumno pulsa «ver la solución
+oficial ejecutándose», y lo que ve es un rectángulo vacío; tiene que avanzar
+seis veces para que aparezca algo. Es exactamente el fallo que esta sección
+del proyecto venía a arreglar, sobreviviendo dentro del arreglo.
+
+### Por qué
+
+Ya existía una regla para esto —el bloque `0bis` de `sceneAt`, que dibuja la
+línea de comandos cuando el marco de `main` no tiene nada más— y estaba
+escrita **por marco**: `argumentos: vacio ? args : []`. `max` dibuja su array
+`tab` durante catorce de sus veinte pasos, así que su marco no es «vacío», así
+que no recibía los argumentos **en ningún paso**, incluidos los seis en los que
+no había absolutamente nada más que enseñar.
+
+La regla era estricta a propósito, y por buenas razones medidas en su momento:
+con una más suelta, `first_word` enseñaba el mismo texto dos veces y en `max`
+la barra de `tab` se montaba encima de las cajas de `argv`.
+
+### El arreglo
+
+Por **paso**, no por marco, y como último recurso: si un paso no dibuja nada,
+y en ese paso existe `argv` —o sea, estamos en `main`—, se pinta la línea de
+comandos. Los dos problemas de la regla suelta desaparecen solos: donde el
+array ya se dibuja, el paso no está vacío y la fila no se añade.
+
+Y va **envolviendo** a la función, no dentro: `sceneAt` tenía un `return`
+temprano para el modo bits que se saltaba cualquier cosa puesta al final.
+Metido dentro, los blancos bajaban de 55 a 10 y `print_bits` conservaba los
+seis suyos justamente por ese `return`. Envolviendo quedan **4**.
+
+Los cuatro que quedan no tienen arreglo por esta vía, y da igual cuánto se
+insista:
+
+- **`ft_swap`, 2**: son la llave y `int tmp;` dentro de `ft_swap`, donde no hay
+  `argv` ni ninguna variable con valor. Pintar ahí los argumentos del programa
+  sería enseñar el estado de otro marco de pila.
+- **`fizzbuzz`, 2**: no recibe argumentos, así que no hay línea de comandos que
+  pintar, y en esas dos líneas no vive ninguna variable.
+
+`sceneFromTrace.test.js` vigila ahora los **pasos**, no los ejercicios, con
+esos dos ejercicios declarados por nombre: cualquier paso nuevo que salga en
+blanco rompe la prueba.

@@ -371,6 +371,40 @@ test('los 56 recorridos dibujan algo', () => {
   assert.deepEqual(sinDibujo, [])
 })
 
+test('casi ningún PASO deja el escenario en blanco', () => {
+  // Que un ejercicio dibuje «algo» no basta: `max` dibujaba su array casi
+  // todo el rato y abría con SEIS pasos seguidos con la caja vacía, que es
+  // justo donde el alumno le da a «ver la solución ejecutándose».
+  //
+  // Medido antes de arreglarlo: 55 pasos en blanco de 1709, en 13 ejercicios.
+  const enBlanco = []
+  let total = 0
+  for (const f of readdirSync(join(BASE, 'lecciones'))) {
+    const d = JSON.parse(readFileSync(join(BASE, 'lecciones', f), 'utf8'))
+    const pasos = (d.pasos || []).map((p) => ({
+      line: p.line, functionName: p.fn,
+      variables: (p.vars || []).map(([n, t, v, c]) => ({ name: n, type: t, value: v, changed: c === 1 })),
+    }))
+    const plan = planScene(pasos, { fuente: d.fuente, args: d.args || [] })
+    pasos.forEach((paso, i) => {
+      total++
+      if (!(sceneAt(plan, paso) || []).length) enBlanco.push(`${d.id}#${i} L${paso.line} (${paso.functionName})`)
+    })
+  }
+  assert.ok(total > 1500, `solo se recorrieron ${total} pasos`)
+
+  // Los que quedan, y por qué no tienen arreglo por esta vía:
+  //  · ft_swap: son la llave y `int tmp;` DENTRO de `ft_swap`, donde no hay
+  //    `argv` ni nada con valor todavía. Dibujar ahí los argumentos del
+  //    programa sería enseñar el estado de otro marco.
+  //  · fizzbuzz: no recibe argumentos, así que no hay línea de comandos que
+  //    pintar, y en esas dos líneas no hay ninguna variable viva.
+  const permitidos = /^(ft_swap|fizzbuzz)#/
+  const inesperados = enBlanco.filter((x) => !permitidos.test(x))
+  assert.deepEqual(inesperados, [], 'pasos nuevos con el escenario vacío')
+  assert.ok(enBlanco.length <= 4, `pasos en blanco: ${enBlanco.length} (${enBlanco.join(', ')})`)
+})
+
 test('una cadena corta de verdad se dibuja; la inventada de argv no', () => {
   // `do_op 6 + 7` llama a `ft_atoi("6")`. Descartar ese carril por medir uno
   // dejaba el marco en blanco tres pasos seguidos, porque `result` y `sign`
