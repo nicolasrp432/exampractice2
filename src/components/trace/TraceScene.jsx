@@ -202,7 +202,14 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
       {/* `items-start` + `sticky`: el dibujo es la referencia de todo lo demás.
           Si se va de pantalla al bajar a leer el plan, el panel deja de ser el
           pie de foto de lo que estás viendo y vuelve a ser texto suelto. */}
-      <div className="grid items-start gap-3 lg:grid-cols-[1.25fr_1fr]">
+      {/* `1fr` es `minmax(auto, 1fr)`, y ese `auto` es el min-content de la
+          columna: un bloque de código con líneas largas y sin cortar empuja
+          la columna derecha hasta su línea más larga y aplasta el dibujo. En
+          `ft_list_remove_if` el escenario quedaba en 100x60 px, un sello de
+          correos, mientras EL PLAN ocupaba el ancho entero. Con
+          `minmax(0,1fr)` la derecha puede encoger y las fracciones vuelven a
+          significar lo que dicen. */}
+      <div className="grid items-start gap-3 lg:grid-cols-[1.25fr_minmax(0,1fr)]">
         <div className="space-y-3 lg:sticky lg:top-0">
           <div className="overflow-hidden rounded-xl border border-line bg-paper">
             <IsometricStage items={items} />
