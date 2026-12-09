@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { planScene, sceneAt, pareceDeBits, variablesDeBits } from './sceneFromTrace.js'
+import { planScene, sceneAt, pareceDeBits, variablesDeBits, textoDeValor } from './sceneFromTrace.js'
 
 const BASE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data')
 
@@ -388,4 +388,27 @@ test('una cadena corta de verdad se dibuja; la inventada de argv no', () => {
     { line: 2, functionName: 'main', variables: [{ name: 'argv', type: 'char *', value: '0x1' }, { name: 'i', type: 'int', value: '1', changed: true }] },
   ]
   assert.deepEqual(planScene(inventado, { args: ['9'] }).carriles.map((c) => c.nombre), [])
+})
+
+test('un char de control se lee por su código, no por su glifo', () => {
+  // `./print_bits 2` guarda un `unsigned char` que vale 2, y 2 es STX. La
+  // tabla de Estado enseñaba el glifo crudo: un cuadradito que no dice nada.
+  assert.equal(textoDeValor({ type: 'char', value: '\u0002 (2)' }), '\\x02 (2)')
+  assert.equal(textoDeValor({ type: 'char', value: 'H (72)' }), 'H (72)')
+  // Los que ya tenían símbolo propio lo conservan.
+  assert.equal(textoDeValor({ type: 'char', value: '  (32)' }), '␣ (32)')
+  // Y un entero no se toca.
+  assert.equal(textoDeValor({ type: 'int', value: '42' }), '42')
+})
+
+test('el bit que se mira se enciende en el octeto, no solo en la flecha', () => {
+  // `print_bits` son 34 pasos. Sin esto las ocho casillas no cambiaban nunca:
+  // el tono lo fijaba el valor del bit, y el alumno veía dos dibujos en todo
+  // el recorrido.
+  const pasos = [pasoBits([['octet', 'char', '\u0002 (2)'], ['i', 'int', '5']])]
+  const plan = planScene(pasos, { bits: true, args: [] })
+  const celdas = sceneAt(plan, pasos[0]).filter((c) => String(c.key).startsWith('b_octet_'))
+  assert.equal(celdas.length, 8, 'se dibuja el byte entero')
+  const encendidas = celdas.filter((c) => c.tone === 'accent').map((c) => c.key)
+  assert.deepEqual(encendidas, ['b_octet_5'], 'solo la del bit que mira `i`')
 })

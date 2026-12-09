@@ -1339,3 +1339,63 @@ Dos fallos propios encontrados al construirlo:
   tiene más que su `i`, salía como un cubo gigante con un 12 dentro y media
   pantalla en blanco debajo. Nada se entiende mejor por estar más grande. El
   dibujo ya no pasa de su tamaño natural y `height` es un techo, no una medida.
+
+---
+
+## W. Medir si cada dibujo dice algo, y un intento que la prueba tumbó
+
+Con el recorrido ya en los 56 ejercicios, la pregunta siguiente es si el dibujo
+**se mueve**. Métrica: cuántas imágenes distintas ve el alumno a lo largo de la
+traza (firma de cajas: posición, etiqueta y tono).
+
+Ninguno sale con una sola imagen. Cuatro salían con tres o menos:
+
+| ejercicio | pasos | imágenes distintas |
+|---|---|---|
+| `print_bits` | 34 | **2** |
+| `swap_bits` | 5 | 2 |
+| `is_power_of_2` | 7 | 3 |
+| `fprime` | 35 | **3** |
+
+### W.1. `print_bits`: 34 pasos, dos dibujos
+
+El byte se dibujaba bien y el bit en curso salía en una flecha debajo, pero
+`bitRow` no recibía `toneOf`: el tono de cada casilla lo fijaba **el valor del
+bit**, no cuál se estaba mirando. Las ocho casillas no cambiaban en toda la
+traza. Y es el ejercicio donde el dibujo es *todo* el contenido.
+
+Ahora se enciende la casilla que señala `i`. Que el 1 siga distinguiéndose no
+dependía del color —lleva trama y lleva su etiqueta—, así que el color quedaba
+libre para lo único que se mueve.
+
+De paso, `octet` salía en la tabla de Estado como un cuadradito: `./print_bits 2`
+guarda un `unsigned char` que vale 2, y 2 es STX. Ahora `\x02 (2)`.
+
+### W.2. El intento que la prueba tumbó, y hacía bien
+
+`fprime` dibuja `argv[1]` = `"12"`, quieta, 35 pasos, mientras `n` baja
+12 → 6 → 3 → 1 sin que se vea. Medí cuántos marcos tienen un carril **y además**
+contadores que no sirven de cursor: **19**, y son los que llevan el algoritmo
+(`result` y `sign` de `ft_atoi`, `words` de `ft_split`, `swapped` de
+`sort_list`, `capitalize` de `str_capitalizer`). Parecía un hallazgo claro.
+
+Lo implementé —el acumulador dibujado junto al carril— y falló una prueba que ya
+estaba escrita: *«con carril, los escalares no se dibujan: ya están en la
+tabla»*, razonada así: **un número dentro de un cubo es una tabla con pasos de
+más**. Tenía razón, y además es literalmente el defecto que este encargo pedía
+quitar: la misma variable dos veces.
+
+Lo revertí entero, incluido el código auxiliar que había añadido para sostenerlo
+(`señalados`, el parámetro `y0` de `valueBars`). Deja escrito en el sitio por
+qué no se hace, para que no se vuelva a intentar.
+
+**La métrica medía mal.** `fprime` tiene tres dibujos porque `fprime` no recorre
+ninguna estructura: es aritmética pura. Un diagrama no puede añadir ahí nada que
+la tabla no dé ya. Lo que de verdad le faltaba era la frase por paso, y eso está
+desde la tanda anterior.
+
+Dos intentos de colocación fallaron antes de llegar ahí, y los dos los vi en una
+captura, no razonándolos: apartar las barras a la derecha tapaba el `\0` de la
+cadena, y mandarlas al fondo tapaba el rótulo `argv[1]`. En esta proyección
+`sy = (x+y)·24 − z·26`, así que una barra de altura 6 se levanta 156 px y se mete
+en la fila de arriba **haga lo que haga** con `x` y con `y`.

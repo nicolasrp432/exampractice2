@@ -17,6 +17,11 @@ export function displayChar(ch) {
   if (ch === '\t') return '⇥'
   if (ch === '\n') return '↵'
   if (ch === '\0' || ch === undefined) return '\\0'
+  // Cualquier otro carácter de control, por su código. `print_bits 2` guarda
+  // un `unsigned char` que vale 2, y 2 es STX: la tabla de Estado enseñaba el
+  // glifo crudo, que no se lee ni dice nada. `\x02` sí.
+  const cod = String(ch).charCodeAt(0)
+  if (cod < 32 || cod === 127) return '\\x' + cod.toString(16).padStart(2, '0')
   return ch
 }
 

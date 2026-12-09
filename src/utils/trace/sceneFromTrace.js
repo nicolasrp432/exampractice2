@@ -88,6 +88,12 @@ function esLista(v) {
  * El `NULL` del final no es adorno: es la condicion de parada del bucle.
  */
 export function textoDeValor(v) {
+  // Un `char` llega del trazador como `H (72)`. Si la letra es de control, el
+  // glifo crudo viaja hasta la tabla de Estado y allí no hay quien lo lea.
+  if (v?.type === 'char') {
+    const m = String(v.value ?? '').match(/^([\s\S]) \((\d+)\)$/)
+    if (m) return `${displayChar(m[1])} (${m[2]})`
+  }
   if (v?.type !== 'str[]') return v?.value
   const { textos, hayMas } = textosDe(v.value)
   if (!textos.length && !hayMas) return v.value
@@ -519,7 +525,20 @@ export function sceneAt(planCompleto, step) {
       // dejar el ejercicio sin nada, que es de donde se viene.
       if (tocados && tocados.size && !tocados.has(c.nombre)) continue
       const n = numeroDe(v)
-      items.push(...bitRow(n, { y, prefix: `b_${c.nombre}_` }))
+      // El bit que se está mirando se enciende EN EL OCTETO, no solo en una
+      // flecha debajo. Antes `bitRow` no recibía `toneOf`, así que el tono lo
+      // fijaba el valor del bit y las ocho casillas no cambiaban en toda la
+      // traza: `print_bits` son 34 pasos y el alumno veía dos dibujos. Que el
+      // 1 siga distinguiéndose no depende del tono —lleva trama y lleva su
+      // etiqueta—, así que el color queda libre para lo que sí se mueve.
+      const columnas = new Set(indices.map((idx) => idx.n))
+      items.push(
+        ...bitRow(n, {
+          y,
+          prefix: `b_${c.nombre}_`,
+          toneOf: columnas.size ? (bit, i) => (columnas.has(i) ? 'accent' : 'base') : null,
+        })
+      )
       items.push({
         type: 'callout', key: `lblb_${c.nombre}`, x: -1, y, z: 0,
         text: `${c.nombre} = ${n}`, dx: -14, dy: 0, tone: v.changed ? 'accent' : 'base',
@@ -550,6 +569,18 @@ export function sceneAt(planCompleto, step) {
   //    no estaba contemplado aquí: `size` y `temp` se dibujaban en x=0, y=0,
   //    que es LA MISMA CELDA que el primer elemento de `tab`. Dos cubos en el
   //    mismo sitio, uno tapando al otro.
+  // 3. Escalares sueltos. Un número dentro de un cubo es una tabla con pasos
+  //    de más, así que SOLO se dibujan cuando no hay ninguna estructura que
+  //    recorrer: ahí el diagrama no compite con la tabla de Estado, y lo
+  //    que se compara es la magnitud.
+  //
+  //    Lo intenté al revés —dibujar también el acumulador cuando hay carril,
+  //    porque son 19 marcos los que tienen uno sin dibujar— y la prueba de
+  //    aquí al lado tenía razón: `n` en un cubo junto a `n` en la tabla es la
+  //    misma variable dos veces. Que `fprime` enseñe tres dibujos en 35 pasos
+  //    no es un fallo del dibujante; es que `fprime` no recorre nada, y una
+  //    estructura inventada para rellenar sería peor que la cadena quieta.
+  //    Lo que faltaba ahí era la frase de cada paso, y eso ya está.
   if (!plan.carriles.length && !(plan.arrays || []).length && !(plan.nodos || []).length) {
     const sueltos = [...plan.contadores, ...plan.caracteres]
       .map((c) => ({ c, v: valorDe(step, c.nombre) }))

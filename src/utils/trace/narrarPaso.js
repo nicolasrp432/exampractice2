@@ -33,7 +33,8 @@ export function valorEnFrase(v) {
   // `char` llega del trazador como `H (72)`: la letra y su ASCII. En una frase
   // se lee mejor con la letra entrecomillada y el número detrás.
   if (tipo === 'char') {
-    const m = bruto.match(/^(.) \((\d+)\)$/)
+    // `.+` y no `.`: un carácter de control ya viene escapado como `\x02`.
+    const m = bruto.match(/^(.+) \((\d+)\)$/)
     return m ? `'${m[1]}' (${m[2]})` : bruto
   }
   if (tipo === 'char *') return `"${bruto}"`
