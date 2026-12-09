@@ -631,8 +631,19 @@ int main(int argc, char **argv) {
     }
   });
 
-  // ─── Vite Middleware o Servidor Estático ───
-  if (process.env.NODE_ENV !== 'production') {
+  /* ─── Vite Middleware o Servidor Estático ───
+     La condición era `NODE_ENV !== 'production'`, y ni `npm run dev` ni
+     `npm start` ponían la variable. Así que `node dist/server.cjs` —el
+     arranque de producción, el que corre sobre lo compilado— se metía por la
+     rama de desarrollo y servía el `index.html` de Vite con react-refresh,
+     ignorando `dist/` entero. Se vio pidiendo la raíz con curl: no traía el
+     `<script src="/registerSW.js">`, así que **el service worker no se
+     registraba nunca y la PWA no existía en producción**.
+
+     Ahora el desarrollo se pide de forma explícita y lo demás es producción,
+     que es lo que corresponde a un fichero que solo existe tras compilar. Los
+     dos scripts de `package.json` ponen la variable igualmente. */
+  if (process.env.NODE_ENV === 'development') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },

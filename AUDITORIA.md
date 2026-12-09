@@ -27,10 +27,10 @@ como no te fías, lees el texto; como el texto es inmenso, abandonas.
 ## Índice
 
 Las secciones **1–8** son la auditoría inicial: qué estaba mal y con qué
-evidencia. Las **A–Z** son cada arreglo según se fue haciendo, en orden,
-con lo que se midió antes y después —incluidos los intentos que fallaron y
-las veces que medí mal—. «Lo que queda pendiente», al final, es el estado
-de hoy.
+evidencia. Las **A–Z** y **AA–AD** son cada arreglo según se fue haciendo,
+en orden, con lo que se midió antes y después —incluidos los intentos que
+fallaron y las veces que medí mal—. «Lo que queda pendiente», al final, es
+el estado de hoy.
 
 - [Resumen sin anestesia](#resumen-sin-anestesia)
 - [1. BUG CRÍTICO — los argumentos se rompen al compilar](#1-bug-crítico--los-argumentos-se-rompen-al-compilar)
@@ -69,6 +69,10 @@ de hoy.
 - [Y. 504 KB de datos para enseñar un ejercicio](#y-504-kb-de-datos-para-enseñar-un-ejercicio)
 - [Z. Cincuenta y cinco pasos con la caja vacía](#z-cincuenta-y-cinco-pasos-con-la-caja-vacía)
 - [Lo que queda pendiente](#lo-que-queda-pendiente)
+- [AA. El botón del tutor tapaba el final de todas las páginas](#aa-el-botón-del-tutor-tapaba-el-final-de-todas-las-páginas)
+- [AB. La prueba que cierra el bug número 1: los 56, por la interfaz de verdad](#ab-la-prueba-que-cierra-el-bug-número-1-los-56-por-la-interfaz-de-verdad)
+- [AC. `npm start` arrancaba el servidor de DESARROLLO](#ac-npm-start-arrancaba-el-servidor-de-desarrollo)
+- [AD. 5,84 MB que el service worker se bajaba por detrás](#ad-584-mb-que-el-service-worker-se-bajaba-por-detrás)
 
 ---
 
@@ -1810,7 +1814,58 @@ describiste. `first_word` tiene siete, y sus entradas son:
 `"hello world"` es literalmente tu frase: *«parece que recibiera dos argumentos
 pero es solo uno»*. Pasa, y pasan las siete.
 
-## AC. 5,84 MB que el service worker se bajaba por detrás
+## AC. `npm start` arrancaba el servidor de DESARROLLO
+
+Esto salió comprobando lo de la sección siguiente, y es más gordo que lo que
+iba buscando.
+
+`server.ts` decide así:
+
+```js
+if (process.env.NODE_ENV !== 'production') {   // ← servidor de desarrollo
+```
+
+Y **ninguno de los dos scripts ponía la variable**: `"dev": "tsx server.ts"`,
+`"start": "node dist/server.cjs"`. Así que `npm start` —el arranque de
+producción, el que corre sobre `dist/server.cjs`, un fichero que solo existe
+después de compilar— se metía por la rama de desarrollo, levantaba Vite en
+modo middleware y servía el `index.html` del proyecto. **`dist/` entero se
+ignoraba.**
+
+Se ve pidiendo la raíz:
+
+```
+$ curl -s http://localhost:3000/ | grep -c registerSW
+0
+$ curl -s http://localhost:3000/ | grep -c react-refresh
+1
+```
+
+Consecuencias, por orden de gravedad:
+
+1. **La PWA no existía en producción.** El `<script src="/registerSW.js">` lo
+   inyecta `vite-plugin-pwa` en `dist/index.html`, y ese HTML no se servía
+   nunca. El service worker no se registraba; `navigator.serviceWorker
+   .getRegistrations()` devolvía `[]`. Sin modo sin conexión, sin instalación
+   en la pantalla de inicio, sin caché.
+2. El navegador recibía módulos sin minificar y compilados al vuelo.
+3. `npm run build` producía 176 ficheros que no los leía nadie.
+
+Arreglado al revés: el desarrollo se pide explícitamente
+(`NODE_ENV === 'development'`) y lo demás es producción, que es lo que
+corresponde a un binario que solo existe tras compilar. Y los dos scripts
+ponen la variable, por si alguien lanza el fichero a mano.
+
+Comprobado después: la raíz trae `registerSW`, no trae `react-refresh`, el
+service worker se registra en `/sw.js` y deja **181 entradas** en
+`workbox-precache-v2`. El `/api/compile-local` sigue respondiendo.
+
+> Y por honestidad: las pruebas de la sección AB las había corrido contra
+> este servidor, o sea **contra el build de desarrollo sin saberlo**. El
+> código de la aplicación es el mismo y el resultado no cambia, pero la
+> afirmación no valía hasta repetirlas contra producción de verdad. Repetidas.
+
+## AD. 5,84 MB que el service worker se bajaba por detrás
 
 Las secciones P, X e Y sacaron Monaco, Firebase y los 56 ejercicios de la
 carga inicial de cada ruta. Medido el `dist` después de todo eso, el service
