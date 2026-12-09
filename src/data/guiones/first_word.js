@@ -1,11 +1,19 @@
+/* `verificar` congela el caso contra el que está escrito este texto. No
+   comprueba la prosa —eso no se puede automatizar—, pero impide que el caso
+   cambie por debajo y deje el guion mintiendo. Pasó: al mejorar la elección
+   automática de casos, cuatro guiones se quedaron con frases falsas y los 225
+   tests siguieron en verde. Esto rompe el test y obliga a releer. */
+export const verificar = (recorrido) =>
+  JSON.stringify(recorrido.args) === '["\\thello there"]' && recorrido.stdout.trim() === 'hello'
+
 export default {
   titulo: 'first_word',
   idea: 'Saltar los espacios de delante, imprimir hasta el siguiente separador, y pararse ahí.',
   compases: [
     {
       tag: 'ENTRADA',
-      titulo: 'Dos espacios antes de la palabra',
-      cuerpo: 'El argumento llega con basura delante. La primera palabra no empieza en la posición cero: empieza donde deje de haber espacios y tabuladores.',
+      titulo: 'Un tabulador antes de la palabra',
+      cuerpo: 'El argumento empieza por un tabulador. La primera palabra no empieza en la posición cero: empieza donde deje de haber espacios y tabuladores, y el tabulador cuenta igual que el espacio.',
       aviso: 'Si argc no es exactamente 2, hay que imprimir solo el salto de línea. Un argumento de más también es un caso de error.',
       lineas: [3, 7, 9],
       en: { linea: 4 },
@@ -30,7 +38,7 @@ export default {
     {
       tag: 'CORTAR',
       titulo: 'La primera palabra, no la línea',
-      cuerpo: 'Con «  hello» no hay más separadores y el bucle llega al \\0. Con «  hello world» pararía en el espacio y «world» no se imprimiría: eso es lo que se pide.',
+      cuerpo: 'Aquí el bucle no llega al \\0: para en el espacio que hay detrás de «hello», y «there» no se imprime. Eso es justo lo que se pide, la PRIMERA palabra.',
       lineas: [15, 18, 19],
       en: { linea: 18, vez: 5 },
       pie: 'El cursor al final de la palabra.',

@@ -2320,3 +2320,343 @@ la prosa —de las 92 citas «...» de los 56 guiones, 35 son ejemplos genérico
 legítimos— pero sí congela el caso contra el que se escribió el texto. Ya pasó
 una vez: al mejorar la elección de casos de prueba, cuatro guiones se quedaron
 con afirmaciones falsas y los 225 tests siguieron en verde.
+
+## AH. Dos lecciones sin salida, y la causa era un segfault del trazador
+
+De las 56 trazas, dos tenían `stdout` vacío: `ft_list_foreach` y
+`ft_list_remove_if`. Compilé las dos a mano, sin instrumentar, y las dos
+imprimen lo que deben. Instrumentadas, mueren con SIGSEGV.
+
+La causa: el trazador sondea las variables de puntero recorriéndolas como
+listas para poder dibujarlas. Después del bucle que libera los nodos, `head` y
+`tail` apuntan a memoria liberada, y el sondeo de la línea siguiente los
+recorría. El guardia que ya existía era de ámbito de bloque, así que protegía el
+interior del `while` y no lo de después:
+
+```js
+// antes: solo el bloque que contiene el free
+tramos.push([desde, hasta])
+// ahora: desde el free hasta el final de la función
+tramos.push([desde, Infinity])
+```
+
+Una vez arreglado, las dos corren y su salida coincide con la de la versión sin
+instrumentar. Lecciones con `stdout` vacío: 2 → 0.
+
+Lo que hay que llevarse: el único síntoma visible era un campo vacío en un
+JSON. No había error en consola, ni test rojo, ni nada en la pantalla. Un dato
+que falta no grita.
+
+## AI. El presupuesto de pasos premiaba al arnés
+
+`ft_list_remove_if` guardaba 30 pasos de `push_back` —el arnés que monta la
+lista— y 3 de la función del ejercicio, con la recursión entera fuera de la
+traza. No era un error de cálculo: el reparto cogía un tramo contiguo, y lo
+contiguo premia lo que se ejecuta ANTES, que es siempre el montaje.
+
+La regla nueva no es una métrica, es una prioridad declarada: **la función que
+se llama como el ejercicio se queda con la mitad del presupuesto como mínimo**.
+El arnés no se evalúa en el examen.
+
+```
+antes  {"main":14,"push_back":30,"ft_list_remove_if":3,"cmp_int":1}
+ahora  {"main":13,"push_back":13,"ft_list_remove_if":16,"cmp_int":6}
+```
+
+Dos defectos más salieron al tirar de ese hilo, los dos del mismo molde —coger
+un prefijo en vez de muestrear—:
+
+- El relleno de las demás funciones era otro tramo contiguo, y `cmp_int`, que
+  se llama al final, se quedó sin un solo paso: el compás que habla de ella
+  apuntaba al vacío.
+- El reparto por función se quedaba con los primeros n−1 pasos y el último. En
+  una función tres veces más larga que su cuota desaparecía su mitad final, y
+  con ella el bucle de copia de `extract_word`, que es exactamente lo que
+  explica el compás `COPIAR` de `ft_split`.
+
+Los dos usan ya el mismo `muestrear(lista, cuota)`: pasos repartidos a lo largo
+de la ejecución, con el último siempre dentro.
+
+## AJ. El muestreo no puede adivinar qué línea importa, y no tiene por qué
+
+Arreglar el muestreo rompió `ft_split`. Arreglar `ft_split` rompió `flood_fill`.
+Las dos veces el síntoma fue el mismo: un compás caía en el paso 0 porque el
+presupuesto había tirado justo el paso que ese compás explica.
+
+Toqué el muestreo dos veces para que pasara el test de un ejercicio y rompiera
+el de otro. A la tercera paré: **el muestreo no tiene que adivinarlo, los
+guiones ya lo dicen.** Cada compás lleva un `en: {linea, vez}`, y eso es un
+dato que el generador puede leer.
+
+Ahora lo lee. `pasosDeAnclas()` resuelve cada ancla con la MISMA regla que usa
+la aplicación —`pasoDe()`— y esos pasos entran en la traza antes de que se
+reparta nada. El presupuesto se gasta en lo que sobra.
+
+El detalle que lo hace exacto: de cada línea anclada se guardan las `vez`
+PRIMERAS vueltas, no solo la que toca. Si en la traza completa la tercera vuelta
+por la línea 13 es la que pide el compás, en la traza guardada sigue siendo la
+tercera, porque las dos anteriores también están. Las anclas dejan de depender
+del presupuesto.
+
+Esto no arregla dos ejercicios: cierra la clase entera de fallo.
+
+## AK. Seis copias de cuatro líneas, y tres de una función de conversión
+
+El usuario pidió que el código se reutilice. Lo que había:
+
+| Copias | Qué | Dónde acabó |
+|---|---|---|
+| 6 | leer una variable del paso | `_lib/paso.js` |
+| 3 | `aPasos()`, abrir la forma compacta | `utils/pasosCompactos.js` |
+| 2 | el ajuste del `i++` del trazador | `_lib/paso.js` (`cursorTras`) |
+
+Dos de esas seis copias se llamaban igual —`dato`— y devolvían tipos
+distintos: una el texto y otra el número, en ficheros vecinos. Eso no es
+duplicación, es una trampa para quien lea el siguiente. Ahora son `varDe` y
+`numDe`, con el nombre diciendo cuál es cuál.
+
+Y la de `aPasos()` era peor que duplicación. El test tenía su propia copia,
+byte a byte, **así que comprobaba su copia y no la que corre en la
+aplicación**: si la de verdad se rompiera, el test seguiría en verde. No se
+podía importar la buena porque vivía pegada a un `import.meta.glob`, que solo
+existe dentro de Vite. La función es pura; ahora vive aparte y el módulo de Vite
+la re-exporta. La tercera copia, en el test del narrador, además perdía el campo
+`salto`: narraba pasos que no son los que la aplicación narra.
+
+## AL. Los dibujos que no dibujaban: 35 → 3
+
+Un compás «flaco» es el que pinta dos piezas o menos, medido a través de
+`construirLeccion` como lo ve el alumno. Al empezar la sesión eran 35 de 314.
+Ahora son 3, y los tres son honestos: `ANTES` y `DESPUÉS` de `ft_swap` son dos
+enteros, y `CERRAR` de `paramsum` es la salida y el `\n`.
+
+Los cuatro últimos ejercicios en caer tenían SEIS escenas genéricas cada uno,
+es decir: las variables crudas del paso, seis veces.
+
+- **`rev_wstr`** es «dónde están los dos cursores dentro de la cadena» y
+  dibujaba `ac`, `av`, `i`, `end`, `printed` como losas sueltas. Ahora: la tira
+  de caracteres con el tramo `[i, end)` marcado, que es literalmente lo que
+  `write(1, &av[1][i], end - i)` manda. Y el primer compás pone la entrada
+  arriba y la salida abajo con cada palabra del mismo tono en las dos: los
+  bloques cambian de orden, las letras de dentro no.
+- **`ft_itoa`** es «rellenar un buffer de derecha a izquierda» y no dibujaba el
+  buffer. Encima `res` miente mientras no esté completo: el trazador lo lee como
+  cadena C desde el índice 0, que todavía es basura, así que sale `""`. Lo que
+  se dibuja ahora se deriva de `len`, que es el índice que baja.
+- **`ft_strdup`** tenía además dos compases anclados en la MISMA línea, la 33.
+  `EL +1` se fue a la 32 —«el estado justo antes de reservar», que es lo que
+  dice su propio pie— y `SI FALLA` se quedó en la 33, con `dest` ya asignado.
+- **`paramsum`** es «`argc` cuenta el programa también» y dibujaba `argc` y una
+  dirección. Ahora dibuja la línea de órdenes, con `argv[0]` fuera de la cuenta.
+
+## AM. Afirmaciones falsas que ningún test puede ver
+
+Los 225 tests comprueban que cada compás cae en un paso real y que dibuja algo.
+No comprueban que lo que el texto dice sea verdad. Para eso hay que mirar el
+dato, uno a uno. Lo que salió:
+
+- `ft_list_foreach`, compás `AVANZAR`: el pie decía «el cursor en el último
+  nodo». Con tres nodos y en la primera vuelta, el cursor está en el segundo.
+- `ft_list_foreach`, compás `EL NULL`: anclado en la vuelta 2 de la línea 13,
+  donde todavía queda un nodo. El NULL es la vuelta 3.
+- `ft_list_foreach`: el mismo compás decía «estado en main» estando dentro de
+  la función.
+- `ft_list_foreach`: un `subDe` recibía dos argumentos y usaba tres, así que la
+  comparación era contra `undefined` y NINGÚN nodo decía `next → NULL`. El valor
+  por defecto de `_lib/lista.js` ya hacía bien lo que ese override intentaba.
+- `ft_list_remove_if`: `EL CURSOR` y `DOS CAMINOS` caían en el mismo paso, y
+  `COMPARAR` estaba al final cuando la comparación ocurre antes de elegir rama.
+- `ft_list_remove_if`, compás `ENCADENAR`: decía palabra por palabra el
+  argumento de `DOBLE PUNTERO`, y lo decía sobre `push_back`, que es el arnés.
+  Fuera; en su sitio, el resultado, que no se veía en ninguna parte.
+- `rev_wstr`, compás `AL FINAL`: el pie decía «el cursor camino del final» y el
+  paso que le toca tiene `i = 18`, que ya es el final.
+- `listaConCursor` con cursor negativo —«ninguno en concreto», que es lo que
+  pide el compás de la comparación— ponía la etiqueta en x = −2, a la izquierda
+  del primer nodo.
+- `paramsum`: la escena rellenaba `c` con el valor que VA a tener, en un paso
+  anterior a su asignación.
+
+`escenaRecorrido` merece su propia línea. Modela recorrer una lista SIN borrar,
+que es `ft_list_foreach` y `ft_list_size`. Usarlo en `ft_list_remove_if`
+dibujaba `1 2 3` en el segundo nivel cuando el nodo 1 ya estaba liberado: la
+escena contradecía al pie, que dice justo lo contrario. Un nodo que el cursor
+dejó atrás está liberado si y solo si su dato coincidía con la referencia, y eso
+es derivable. Se deriva. Forzar un helper a hacer las dos cosas habría sido peor
+que tener dos.
+
+## AN. Elegir el caso a mano cuando la métrica elige mal
+
+El generador escoge, de los tests del ejercicio, el caso más ilustrativo por
+métricas —pasos, cobertura, que no sea degenerado—. Tres veces eligió un caso
+que dejaba la prosa mintiendo. Ahora un ejercicio puede declarar
+`casoLeccion: 'test_65'` y el generador obedece, avisando si ese id no existe.
+
+Lo usan `swap_bits` (0x41 → 0x14, el mismo caso que su propio quiz y sus
+`gdbSteps`), `is_power_of_2` y `last_word`, al que hubo que añadirle un test
+nuevo porque ninguno de los suyos ilustraba el texto.
+
+No es una métrica mejor: es un escape para cuando el autor del guion sabe algo
+que la métrica no puede saber.
+
+## AO. Lo que los tests no ven: el encuadre, el solapamiento y el recorte
+
+Otra vuelta de lo mismo que ya pasó con `do_op` y `union`: los 225 tests dicen
+que la escena no está vacía, nunca que se lea. Cinco defectos más, cazados en
+capturas del build de producción:
+
+1. **Dos filas largas se cruzan.** En proyección isométrica una fila va en
+   diagonal, y dos filas paralelas desplazadas se interleavan. La entrada y la
+   salida de `rev_wstr`, de dieciocho caracteres cada una, quedaban una encima
+   de la otra, ilegibles. Una losa por PALABRA —que además es la unidad de la
+   que habla el compás— cabe y se lee.
+2. **«Debajo» no es subir `y`.** En `paramsum` las losas de resumen estaban en
+   `y = 2` y cruzaban por encima de la fila de `argv`. Lo que queda debajo sube
+   x E y a la vez.
+3. **La callout cae donde va el subtítulo.** Las dos cosas se dibujan bajo la
+   misma losa. En `ft_list_foreach` «malloc #1: el nodo» tapaba
+   «node→next · línea 41». Las callouts de cursor van ahora encima.
+4. **El encuadre reservaba ±34 px por subtítulo, fuera cual fuera su largo.**
+   Uno de veinte caracteres se salía por la izquierda y se leía «ode→next». El
+   ancho se calcula ahora del texto, como ya se hacía con las callouts. Esto
+   arregla el recorte en las 56 lecciones, no solo en la que lo destapó.
+5. **Una losa alta tapa a su vecina**, que ya estaba apuntado, y se repitió en
+   las escenas nuevas: todas las filas van con `h: 1` y el estado lo lleva el
+   tono.
+
+La regla que sale de las dos rondas: **el test comprueba que el dato exista; que
+se vea hay que mirarlo.** No conozco forma de automatizar esto que no sea
+comparar capturas, y una prueba de capturas en un proyecto que cambia los
+dibujos a diario da más falsos positivos que defectos.
+
+---
+
+## AP. Basura de memoria presentada como dato: `ft_strcpy`
+
+El primer compás de `ft_strcpy` dibujaba tres losas con este contenido:
+
+```
+�  \x03  \0
+```
+
+No es un error de dibujo. Es lo que el trazador lee: `main` declara
+`char dst[4096]` sin inicializar y el trazador lo guarda leyéndolo como cadena
+C desde el índice 0. Los bytes que hubiera ahí ese día salían a pantalla con el
+mismo aspecto que un dato del programa.
+
+La ironía es que el compás habla justo de eso —«main declara dst[4096] y pasa
+su dirección»— y su aviso dice *«ft_strcpy no mira el tamaño de dest»*. El hueco
+vacío **sí** es lo que hay que enseñar; lo que no se puede enseñar son los bytes
+concretos que tocaron, como si significaran algo.
+
+El arreglo no es leer `dest` con más cuidado, es **no leerlo**. Lo fiable es
+hasta dónde el destino coincide con el origen:
+
+```js
+let n = 0
+while (n < d.length && n < s.length && d[n] === s[n]) n++
+```
+
+Eso da 0, 0, 1, 5, 7, 7 en los seis compases: exacto, y nunca basura. Las
+casillas no escritas se dibujan como `?` en fantasma, que es lo que son.
+
+Lo mismo valía para `ft_strdup`, así que la escena vive en
+`_lib/cadena.js` como `copiaEnCurso(origen, destino)` y la usan los dos. Quince
+líneas duplicadas menos.
+
+### Tres defectos más, encontrados solo en captura
+
+1. **El rótulo tapaba el `sub` de su propia losa.** `dest · el hueco de main`
+   estaba anclado en x=0 con `dy: 70`, exactamente donde se dibuja el `sub` de
+   esa losa. Los rótulos de fila van ahora **después** de la última losa
+   (`x = largo + 2`), donde no hay nada que tapar.
+2. **Dos rótulos superpuestos** al final de la fila de destino. Resuelto por lo
+   mismo.
+3. **Una mentira numérica.** La escena ponía `i = 5` donde el panel ESTADO
+   mostraba `i = 4`. Las dos eran correctas y por eso era peor: el trazador
+   guarda el estado **después** de la línea, así que tras `dest[i] = src[i]` hay
+   cinco bytes escritos y `i` todavía vale 4. La escena mostraba bytes escritos
+   y lo etiquetaba como índice. Ahora marca la casilla con «aquí escribe», sin
+   número: el valor exacto ya está en ESTADO y no hay dos fuentes que puedan
+   discrepar.
+
+## AQ. La cuarta corrección de la misma métrica
+
+La métrica de «compases mudos» volvió a mentir, y por cuarta vez por el mismo
+motivo: **medía algo distinto de lo que decía medir.** Ordenaba las losas de un
+carácter por `x` ignorando `y`, de modo que una escena de dos filas quedaba
+entrelazada —`a?b?c?1?2?3?!?`— y se marcaba como muda. El resultado fue que
+`ft_strcpy` pasó de 3/6 a **6/6 mudos justo después de arreglarlo**.
+
+| versión | qué medía | por qué estaba mal |
+|---|---|---|
+| v1 | ¿alguna losa coincide con algún carácter del argumento? | `rostring` colaba: su argumento lleva un «2» y sus losas son números |
+| v2 | ¿hay tres o más losas de un carácter? | los dígitos también son de un carácter |
+| v3 | ¿las losas, en orden, reproducen tres caracteres seguidos? | `displayChar(' ')` pinta `␣`, así que `epur_str` salía mudo dibujando la cadena |
+| v4 | lo mismo, **fila por fila** | — |
+
+Medición final, con la métrica ya honesta: **13 de 175**, de los cuales 6 son
+`flood_fill`, que dibuja una rejilla de 40 celdas y no una fila de caracteres
+—falso positivo conocido—. Los 7 restantes son compases cuyo asunto no es la
+cadena: un `return NULL`, el tamaño de un `malloc`, el conjunto de caracteres de
+`ft_strcspn`. Partíamos de 35.
+
+La regla, otra vez y ya van cuatro: **cuando una comprobación da verde en algo
+que no has mirado, lo primero de lo que hay que dudar es de la comprobación.**
+Aquí dio rojo en algo que sí había mirado, que es la versión afortunada.
+
+## AR. El ejercicio sin lección y el sistema paralelo que lo escondía
+
+`repeat_alpha` no tenía guion. Había 55 guiones y 56 ejercicios.
+
+El barrido de 56 lecciones en el navegador decía «✓ todos limpios» porque
+recorre **los guiones que hay**, no los ejercicios que hay: una comprobación
+que no puede fallar por lo que falta. Lo mismo la tarea marcada como «dar
+lección guiada a los 56 ejercicios», que estaba en 55.
+
+No saltaba a la vista porque el ejercicio **sí** mostraba una lección, de un
+segundo sistema:
+
+```
+src/data/lessons/          ← lecciones escritas enteras a mano
+src/data/guiones/          ← guion de 20 líneas + la traza real
+```
+
+`LeccionDelEjercicio.jsx` prefería el primero cuando existía. Existía para un
+solo ejercicio, con 212 líneas de escenas dibujadas a mano y una constante
+`WORD = 'abc'` que no sale de ninguna ejecución: datos inventados con el aspecto
+de datos reales. El propio `index.js` de ese sistema calculaba que las 56
+lecciones serían «unas 11 000 líneas».
+
+La razón documentada para mantenerlo era una sola: *«su escena enseña la entrada
+y la salida a la vez, que la traza no da»*. Es cierto —el programa escribe con
+`write` y no guarda la salida en ninguna variable— y cabe en veinte líneas de
+escena (`entradaYSalida`), porque la salida se puede derivar del argumento.
+
+Cubierto eso:
+
+- guion nuevo para `repeat_alpha`, con dos escenas propias: el **perfil de
+  alturas** (cada letra levanta tanto como su posición en el alfabeto: la «x»
+  es una torre de 24, la «A» una losa plana) y las **copias del bucle de
+  dentro**;
+- `src/data/lessons/` borrado entero, índice incluido;
+- la rama que lo elegía, fuera de `LeccionDelEjercicio.jsx`.
+
+Un camino menos para pintar lo mismo. Con dos, el que se usa poco se queda
+atrás sin que nadie lo note, que es exactamente lo que había pasado.
+
+### Lo que el test sí atrapó
+
+Al escribir el guion, dos fallos salieron solos:
+
+```
+repeat_alpha/DOS BLOQUES: cae en el paso 8, anterior al 13 del compás de antes
+repeat_alpha/EL BUCLE DE DENTRO: cae en el paso 17, anterior al 45
+```
+
+El primero porque la traza guardada no tenía ningún paso en la línea del `else`
+y `pasoDe` caía hacia atrás; se arregló **regenerando la traza**, que es
+justamente lo que el presupuesto por anclas de la sección AJ hace. El segundo
+era un error de orden mío: el bucle de dentro pertenece a la «l» (i=1) y yo lo
+había puesto después del «;» (i=4). La comprobación de monotonía lo dijo sin
+que hiciera falta abrir el navegador.

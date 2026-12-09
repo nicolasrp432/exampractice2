@@ -353,10 +353,15 @@ export default function IsometricStage({
       const { topFace, leftFace, rightFace } = facesOf(it.x ?? 0, it.y ?? 0, it.z ?? 0, h)
       for (const face of [topFace, leftFace, rightFace]) for (const [a, b] of face) touch(a, b)
       if (it.sub) {
+        /* El ancho se calcula a partir del texto, como ya se hacía con las
+           callouts. Con un ±34 fijo, un subtítulo de veinte caracteres se salía
+           del encuadre por la izquierda y se veía «ode→next» en vez de
+           «node→next». Se vio en una captura: ningún test mira el recorte. */
         const c = subCellOf(it)
         const f = project(c.x, c.y)
-        touch(f.sx - 34, f.sy + TILE_H + 6)
-        touch(f.sx + 34, f.sy + TILE_H + 6)
+        const w = Math.max(68, String(it.sub).length * 7 + 12)
+        touch(f.sx - w / 2, f.sy + TILE_H + 6)
+        touch(f.sx + w / 2, f.sy + TILE_H + 6)
       }
       if (it.pips) touch(project(it.x ?? 0, it.y ?? 0).sx, project(it.x ?? 0, it.y ?? 0, it.z ?? 0).sy - h * LIFT - TILE_H - 14)
       if (it.type === 'callout') {

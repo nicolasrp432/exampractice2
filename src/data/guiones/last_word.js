@@ -1,3 +1,11 @@
+/* `verificar` congela el caso contra el que está escrito este texto. No
+   comprueba la prosa —eso no se puede automatizar—, pero impide que el caso
+   cambie por debajo y deje el guion mintiendo. Pasó: al mejorar la elección
+   automática de casos, cuatro guiones se quedaron con frases falsas y los 225
+   tests siguieron en verde. Esto rompe el test y obliga a releer. */
+export const verificar = (recorrido) =>
+  JSON.stringify(recorrido.args) === '["FOR THE KNIFE   "]' && recorrido.stdout.trim() === 'KNIFE'
+
 export default {
   titulo: 'last_word',
   idea: 'Encontrar la última palabra yendo desde el final: primero los espacios de la cola, después el principio de la palabra.',
@@ -46,7 +54,7 @@ export default {
     {
       tag: 'IMPRIMIR',
       titulo: 'Y del principio al final, inclusive',
-      cuerpo: 'start <= end, con el igual: end apunta a la última letra y hay que escribirla. Con un < estricto saldría «hell» en vez de «hello».',
+      cuerpo: 'start <= end, con el igual: end apunta a la última letra y hay que escribirla. Con un < estricto saldría «KNIF» en vez de «KNIFE».',
       lineas: [21, 23, 24],
       en: { linea: 23, vez: 1 },
       pie: 'Primera letra de la palabra enviada.',

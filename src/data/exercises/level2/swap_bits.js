@@ -166,6 +166,13 @@ unsigned char	swap_bits(unsigned char octet)
     },
   ],
 
+  /* El ejercicio no tiene ramas, así que todos los casos tocan las mismas
+     líneas y el selector automático de `gen-lecciones` no puede distinguir.
+     0x41 es el que usan el quiz y los pasos de GDB de este mismo ejercicio, y
+     es el único con los dos cuartetos distintos y no nulos: 0100 0001 pasa a
+     0001 0100 y el intercambio se VE. */
+  casoLeccion: 'test_65',
+
   tests: [
     { id: 'test_uno', descripcion: '1 (00000001) → 16 (00010000)', entrada: ['1'], salida: '16\n', tipo: 'normal' },
     { id: 'test_16', descripcion: '16 (00010000) → 1 (00000001)', entrada: ['16'], salida: '1\n', tipo: 'normal' },

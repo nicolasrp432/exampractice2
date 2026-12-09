@@ -27,6 +27,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { pasoDe, datosDe, construirLeccion } from '../utils/leccionDesdeGuion.js'
+import { aPasos } from '../utils/pasosCompactos.js'
 import { catalogo } from './catalogo.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -38,19 +39,6 @@ const A_MANO = new Set(['repeat_alpha'])
 const ids = readdirSync(GUIONES)
   .filter((f) => f.endsWith('.js') && f !== 'index.js' && !f.endsWith('.test.js'))
   .map((f) => f.slice(0, -3))
-
-const aPasos = (d) =>
-  (d?.pasos || []).map((p) => ({
-    line: p.line,
-    functionName: p.fn,
-    salto: p.s || 0,
-    variables: (p.vars || []).map(([name, type, value, changed]) => ({
-      name,
-      type,
-      value,
-      changed: changed === 1,
-    })),
-  }))
 
 test('los 56 ejercicios tienen lección guiada', () => {
   const sin = catalogo.filter((ex) => !ids.includes(ex.id) && !A_MANO.has(ex.id))

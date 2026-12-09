@@ -12,11 +12,8 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 import { barRow, pointer } from '../../../components/iso/scenes.js'
+import { numDe } from './paso.js'
 
-const dato = (paso, nombre) => {
-  const v = (paso?.variables || []).find((x) => x.name === nombre)
-  return v === undefined ? null : Number(v.value)
-}
 
 /**
  * @param {(min:number, max:number, i:number) => number} formula
@@ -24,11 +21,11 @@ const dato = (paso, nombre) => {
  */
 export function escenaRango(formula) {
   return (paso) => {
-    const min = dato(paso, 'min')
-    const max = dato(paso, 'max')
+    const min = numDe(paso, 'min')
+    const max = numDe(paso, 'max')
     if (min === null || max === null || max <= min) return []
     const n = max - min
-    const i = dato(paso, 'i')
+    const i = numDe(paso, 'i')
     const linea = paso?.line ?? 0
     const enMain = (paso?.functionName || 'main') === 'main'
 
@@ -36,7 +33,7 @@ export function escenaRango(formula) {
        memoria que el programa todavía no tiene. Lo que hay en ese punto son dos
        números, así que se dibujan los dos números. En main `arr` no aparece en
        el volcado de variables, pero ahí ya está reservado con seguridad. */
-    if (!enMain && dato(paso, 'arr') === null) {
+    if (!enMain && numDe(paso, 'arr') === null) {
       return [
         { key: 'min', x: 0, y: 0, h: 1, label: String(min), sub: 'min', tone: 'base' },
         { key: 'max', x: 2, y: 0, h: 1, label: String(max), sub: 'max', tone: 'base' },

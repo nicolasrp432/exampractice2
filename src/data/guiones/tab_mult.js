@@ -1,3 +1,5 @@
+import { numDe } from './_lib/paso.js'
+
 /* La tabla es la salida del programa, y la salida no pasa por la traza: el
    instrumentador guarda variables, no lo que se escribe en el terminal. Pero
    está grabada en el recorrido (`stdout`), y es lo único que enseña de qué va
@@ -11,10 +13,7 @@ const TABLA = [9, 18, 27, 36, 45, 54, 63, 72, 81]
 const N = 9
 
 /** El multiplicador en curso: `i` en `main`, `n` dentro de las auxiliares. */
-const enCurso = (paso) => {
-  const v = (paso?.variables || []).find((x) => x.name === 'i')
-  return v ? Number(v.value) : null
-}
+const enCurso = (paso) => numDe(paso, 'i')
 
 /**
  * Las nueve filas. Lo ya escrito en firme, lo que falta en gris, y la fila en

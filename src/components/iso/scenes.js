@@ -160,7 +160,7 @@ export function valueBars(values, opts = {}) {
 
 /** Los 8 bits de un byte, de bit 7 a bit 0 (como se imprimen). */
 export function bitRow(value, opts = {}) {
-  const { y = 0, prefix = 'b', bits = 8, toneOf = null } = opts
+  const { y = 0, prefix = 'b', bits = 8, toneOf = null, subOf = null } = opts
   const n = Number(value) || 0
   const out = []
   for (let i = bits - 1, col = 0; i >= 0; i--, col++) {
@@ -169,7 +169,9 @@ export function bitRow(value, opts = {}) {
       key: `${prefix}${i}`,
       x: col, y, h: 1,
       label: String(bit),
-      sub: `2^${i}`,
+      // La potencia es el rótulo por defecto, pero en swap_bits o reverse_bits
+      // lo que hay que leer no es 2^i sino de qué mitad viene cada bit.
+      sub: subOf ? subOf(bit, i) : `2^${i}`,
       tone: toneOf ? toneOf(bit, i) : bit ? 'accent' : 'base',
       hatch: bit === 1,
     })

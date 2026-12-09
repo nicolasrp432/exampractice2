@@ -8,13 +8,10 @@
    `verificar` comprueba que el caso siga siendo el mismo. */
 
 import { charRow } from '../../components/iso/scenes.js'
+import { numDe } from './_lib/paso.js'
 
 const N = 5 // el argumento del caso trazado
 
-const dato = (paso, nombre) => {
-  const v = (paso?.variables || []).find((x) => x.name === nombre)
-  return v === undefined ? null : Number(v.value)
-}
 
 const esPrimo = (x) => {
   if (x < 2) return false
@@ -24,8 +21,8 @@ const esPrimo = (x) => {
 
 /** Fase 1: el argumento es texto y hay que convertirlo dígito a dígito. */
 const lectura = (paso) => {
-  const i = dato(paso, 'i') ?? 0
-  const n = dato(paso, 'n')
+  const i = numDe(paso, 'i') ?? 0
+  const n = numDe(paso, 'n')
   const items = charRow(String(N), {
     toneOf: (_c, k) => (k < i ? 'accent' : 'ghost'),
     subOf: (_c, k) => `argv[1][${k}]`,
@@ -39,9 +36,9 @@ const lectura = (paso) => {
 
 /** Fase 2: del 2 a n, sumando los que pasan la prueba. */
 const suma = (paso) => {
-  const n = dato(paso, 'n') ?? N
-  const i = dato(paso, 'i')
-  const sum = dato(paso, 'sum')
+  const n = numDe(paso, 'n') ?? N
+  const i = numDe(paso, 'i')
+  const sum = numDe(paso, 'sum')
   const items = []
   for (let x = 2; x <= n; x++) {
     const primo = esPrimo(x)
@@ -69,8 +66,8 @@ const suma = (paso) => {
 
 /** Fase 3: dentro de is_prime, las divisiones que de verdad se hacen. */
 const criba = (paso) => {
-  const n = dato(paso, 'n') ?? 0
-  const i = dato(paso, 'i') ?? 2
+  const n = numDe(paso, 'n') ?? 0
+  const i = numDe(paso, 'i') ?? 2
   const linea = paso?.line ?? 0
   const items = [{ key: 'cand', x: 0, y: 0, h: 2, label: String(n), sub: 'candidato', tone: 'base' }]
   /* Se dibujan TODOS los divisores que probaría el bucle ingenuo (`i < n`) y

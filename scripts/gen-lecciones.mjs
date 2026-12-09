@@ -73,6 +73,8 @@ const exercises = []
 for (const lvl of readdirSync(base)) {
   for (const f of readdirSync(join(base, lvl))) exercises.push((await import(join(base, lvl, f))).default)
 }
+
+const ANCLAS = await cargarAnclas()
 exercises.sort((a, b) => a.nivel - b.nivel || a.id.localeCompare(b.id))
 
 const SALIDA = join(ROOT, 'src/data/lecciones')
@@ -152,7 +154,12 @@ function mejorCaso(ex, bin, dir, full) {
         (args.length > 1 && new Set(args).size < args.length) ||
         (args.length > 1 &&
           args.every((a) => Number.isNaN(Number(a))) &&
-          stdout.trim().length === args.join('').length),
+          stdout.trim().length === args.join('').length) ||
+        // 4. El caso identidad: la salida es el argumento tal cual. En un
+        //    ejercicio de TRANSFORMAR no enseña nada, porque no se ve ninguna.
+        //    `swap_bits 170` (10101010) y `swap_bits 255` son simétricos: el
+        //    byte sale igual que entró y el dibujo no cambia en ningún compás.
+        (args.length === 1 && stdout.trim() === args[0].trim()),
     }
   })
 
@@ -186,6 +193,21 @@ function mejorCaso(ex, bin, dir, full) {
     if (c.cobertura !== m.cobertura) return c.cobertura > m.cobertura
     if (distancia(c) !== distancia(m)) return distancia(c) < distancia(m)
     return c.args.length > m.args.length
+  }
+
+  /* Y por encima de todo lo anterior, lo que diga el ejercicio.
+     Las métricas de arriba son buenas donde hay ramas que cubrir. Donde no las
+     hay no distinguen nada: `swap_bits` es un `return` de una línea, así que
+     sus seis casos tocan las MISMAS líneas y dan los MISMOS pasos. Ganaba el
+     primero de la lista, `1`, cuyo byte es 00000001: con un solo bit encendido
+     el intercambio de cuartetos no se ve, y además la lección quedaba
+     contando una cosa mientras el quiz del mismo ejercicio pregunta por 0x41.
+     Ningún número automático sabe eso. Un `casoLeccion` con el id del test lo
+     dice en una línea, y si el id no existe se avisa en vez de callar. */
+  if (ex.casoLeccion) {
+    const pedido = ejecutados.find((c, k) => casos[k]?.id === ex.casoLeccion)
+    if (pedido) return pedido
+    console.warn(`  ! ${ex.id}: casoLeccion '${ex.casoLeccion}' no está en tests`)
   }
 
   let mejor = null
@@ -269,14 +291,37 @@ function colapsar(pasos, repes) {
  * Dentro de cada función, el mismo criterio que fuera: el principio seguido y
  * el último paso, que es donde está el resultado.
  */
-function repartir(pasos, tope) {
+/**
+ * Muestreo uniforme: `cuota` pasos repartidos a lo largo de `lista`, con el
+ * último SIEMPRE dentro. Coger un prefijo (los primeros n−1 y el último) era
+ * más simple y estaba mal: en una función tres veces más larga que su cuota
+ * desaparecía su mitad final, y con ella el bucle de copia de `extract_word`,
+ * que es justo lo que explica el compás COPIAR de `ft_split`.
+ */
+function muestrear(lista, cuota) {
+  if (lista.length <= cuota) return [...lista]
+  const salto = lista.length / cuota
+  const salen = []
+  for (let i = 0; i < cuota; i++) salen.push(lista[Math.floor(i * salto)])
+  const ultimo = lista[lista.length - 1]
+  if (salen[salen.length - 1] !== ultimo) salen[salen.length - 1] = ultimo
+  return salen
+}
+
+/**
+ * Reparto por función: se sirve primero a las que menos piden, y ninguna se
+ * queda sin al menos un paso. Lo usan los dos caminos que tienen que repartir
+ * un presupuesto —el reparto general y el relleno de lo que no es la función
+ * principal—, así que vive en un sitio y no en dos.
+ */
+function repartirPorFuncion(claves, deQuien, tope) {
   const orden = []
   const porFn = new Map()
-  pasos.forEach((idx, k) => {
-    const fn = pasos[k].functionName || 'main'
+  for (const k of claves) {
+    const fn = deQuien(k)
     if (!porFn.has(fn)) { porFn.set(fn, []); orden.push(fn) }
     porFn.get(fn).push(k)
-  })
+  }
   const cola = [...orden].sort((a, b) => porFn.get(a).length - porFn.get(b).length)
   let resto = tope
   let quedan = cola.length
@@ -284,30 +329,126 @@ function repartir(pasos, tope) {
   for (const fn of cola) {
     const suyos = porFn.get(fn)
     const cuota = Math.max(1, Math.floor(resto / quedan))
-    if (suyos.length <= cuota) {
-      elegidos.push(...suyos)
-      resto -= suyos.length
-    } else {
-      elegidos.push(...suyos.slice(0, cuota - 1), suyos[suyos.length - 1])
-      resto -= cuota
-    }
+    elegidos.push(...muestrear(suyos, cuota))
+    resto -= Math.min(suyos.length, cuota)
     quedan--
   }
   return [...new Set(elegidos)].sort((a, b) => a - b)
 }
 
-function elegir(pasos, tope) {
+/**
+ * Cuánto del presupuesto se lleva la función de la que va el ejercicio.
+ *
+ * El tramo contiguo premia lo que se ejecuta ANTES, y lo que se ejecuta antes
+ * es el arnés: el `push_back` que monta la lista. En `ft_list_remove_if` eso
+ * daba 30 pasos al arnés y 3 a la función del ejercicio, con la recursión
+ * entera —que es TODO el ejercicio— fuera de la traza. Y el reparto por
+ * funciones tampoco lo arreglaba, porque solo entra cuando alguna función se
+ * queda sin visitar, y aquí todas se visitaban.
+ *
+ * La regla: la función que se llama como el ejercicio se queda con la mitad
+ * del presupuesto como mínimo. No es una métrica, es una prioridad declarada,
+ * y es la correcta: el arnés no se evalúa en el examen.
+ */
+function reservarPrincipal(pasos, indices, tope, principal) {
+  if (!principal) return null
+  const suyos = indices.filter((k) => (pasos[k].functionName || 'main') === principal)
+  if (!suyos.length) return null
+  /* «Cabe» no es «entra»: con 16 pasos propios y un tope de 48 cabían de sobra,
+     y aun así el tramo contiguo los dejaba fuera porque el arnés iba delante.
+     La cuota es todo lo suyo si llega a la mitad del presupuesto, y la mitad si
+     se pasa. */
+  // Repartidos a lo largo de su propia ejecución, no solo el principio.
+  const mios = muestrear(suyos, Math.max(1, Math.floor(tope / 2)))
+
+  /* Y el resto del presupuesto, REPARTIDO entre las demás funciones. Con un
+     corte contiguo, `cmp_int` —que se llama al final— se quedaba sin un solo
+     paso y el compás que habla de ella apuntaba al vacío. */
+  const otros = indices.filter((k) => (pasos[k].functionName || 'main') !== principal)
+  const sitio = Math.max(0, tope - mios.length)
+  const resto = repartirPorFuncion(otros, (k) => pasos[k].functionName || 'main', sitio)
+  return [...new Set([...mios, ...resto])].sort((a, b) => a - b)
+}
+
+/**
+ * Los pasos que un guion NECESITA, resueltos con la misma regla que `pasoDe()`
+ * usa en la aplicación: la `vez`-ésima vuelta por una línea, o el primer paso
+ * que la pasa de largo si la línea no tiene sondeo.
+ *
+ * POR QUÉ ESTO EXISTE
+ * Sin esto, el presupuesto decide a ciegas y a veces tira justo el paso que un
+ * compás explica; el compás cae en el paso 0 y el recorrido retrocede. Lo
+ * descubrí tres veces seguidas, cada una tocando el muestreo a mano para que
+ * pasara el test de un ejercicio y rompiendo el de otro. El muestreo no puede
+ * adivinar qué línea importa: los guiones ya lo dicen, y basta con leerlos.
+ *
+ * Guardar las `vez` PRIMERAS vueltas de cada línea anclada, y no solo la que
+ * toca, es lo que hace exacta la correspondencia: si en la traza completa la
+ * tercera vuelta por la línea 13 es la que pide el compás, en la traza guardada
+ * sigue siendo la tercera, porque las dos anteriores también están.
+ */
+function pasosDeAnclas(pasos, indices, anclas) {
+  if (!anclas?.length) return []
+  const topes = new Map()
+  for (const a of anclas) topes.set(a.linea, Math.max(topes.get(a.linea) || 0, a.vez))
+  const fuerza = new Set()
+  for (const [linea, vez] of topes) {
+    const vueltas = indices.filter((k) => pasos[k].line === linea)
+    if (vueltas.length) {
+      for (const k of vueltas.slice(0, vez)) fuerza.add(k)
+      continue
+    }
+    const pasa = indices.find((k) => pasos[k].line > linea)
+    if (pasa !== undefined) fuerza.add(pasa)
+  }
+  return [...fuerza]
+}
+
+/**
+ * Las anclas de cada guion: `{linea, vez}` por compás. Se leen del guion, que
+ * es la única fuente de verdad sobre qué paso explica cada compás.
+ */
+async function cargarAnclas() {
+  const dir = new URL('../src/data/guiones/', import.meta.url)
+  const mapa = new Map()
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.js') && n !== 'index.js')) {
+    const guion = (await import(new URL(f, dir))).default
+    if (!guion?.compases) continue
+    mapa.set(
+      f.replace(/\.js$/, ''),
+      guion.compases
+        .map((c) => ({ linea: c.en?.linea ?? c.lineas?.[0], vez: Math.max(1, c.en?.vez || 1) }))
+        .filter((a) => Number.isInteger(a.linea))
+    )
+  }
+  return mapa
+}
+
+function elegir(pasos, tope, principal = null, anclas = null) {
   if (pasos.length <= tope) return pasos.map((_, i) => i)
-  const reducidos = colapsar(pasos, REPES)
-  if (reducidos.length <= tope) return reducidos
+  const colapsados = colapsar(pasos, REPES)
+  if (colapsados.length <= tope) return colapsados
+
+  // Lo que los compases explican no entra en el sorteo: entra siempre.
+  const obligados = new Set(pasosDeAnclas(pasos, colapsados, anclas))
+  const reducidos = colapsados.filter((k) => !obligados.has(k))
+  const sitio = Math.max(0, tope - obligados.size)
+  const cerrar = (elegidos) =>
+    [...new Set([...obligados, ...elegidos])].sort((a, b) => a - b)
+  if (reducidos.length <= sitio) return cerrar(reducidos)
+  tope = sitio
+
+  // Primero, que la función del ejercicio tenga sitio de sobra.
+  const reservado = reservarPrincipal(pasos, reducidos, tope, principal)
+  if (reservado) return cerrar(reservado)
+
   // El tramo contiguo de siempre sobre lo que queda…
   const contiguo = [...reducidos.slice(0, tope - 1), reducidos[reducidos.length - 1]]
   // …salvo que deje alguna función sin visitar: entonces se reparte.
   const todas = new Set(pasos.map((p) => p.functionName || 'main'))
   const vistas = new Set(contiguo.map((k) => pasos[k].functionName || 'main'))
-  if (vistas.size === todas.size) return contiguo
-  const repartido = repartir(reducidos.map((k) => pasos[k]), tope).map((i) => reducidos[i])
-  return repartido
+  if (vistas.size === todas.size) return cerrar(contiguo)
+  return cerrar(repartirPorFuncion(reducidos, (k) => pasos[k].functionName || 'main', tope))
 }
 
 /**
@@ -394,7 +535,7 @@ for (const ex of exercises.filter((e) => !SOLO || SOLO.includes(e.id))) {
   fila.cobertura = elegido.cobertura
   if (todos.length < MINIMO) { fila.motivo = `solo ${todos.length} pasos trazados`; continue }
 
-  const indices = elegir(todos, TOPE)
+  const indices = elegir(todos, TOPE, ex.id, ANCLAS.get(ex.id))
   const pasos = anonimizarDirecciones(remarcarCambios(indices.map((i) => todos[i]))).map((p, k) => {
     // `s` = cuántos pasos originales se saltan justo antes de este. Se guarda
     // para que el recorrido pueda decirlo en pantalla en lugar de disimularlo.

@@ -1,3 +1,5 @@
+import { varDe, numDe } from './_lib/paso.js'
+
 /* Cuatro escenas, una por fase: los tres argumentos como texto, la conversión
    dígito a dígito, la tabla de operadores con la rama que se cumple, y la
    recursión que devuelve el número a texto. La traza de un ejercicio
@@ -12,24 +14,16 @@ const ARGS = ['6', '*', '7']
 const RESULT = 42
 const OPS = ['+', '-', '*', '/', '%']
 
-const dato = (paso, nombre) => {
-  const v = (paso?.variables || []).find((x) => x.name === nombre)
-  return v === undefined ? null : v.value
-}
-const num = (paso, nombre) => {
-  const v = dato(paso, nombre)
-  return v === null ? null : Number(v)
-}
 /* El trazador guarda un char como «* (42)»: el glifo y su código. */
 const car = (paso, nombre) => {
-  const v = dato(paso, nombre)
+  const v = varDe(paso, nombre)
   return v === null ? null : String(v).trim().charAt(0)
 }
 
 /** Fase 1: tres argumentos, los tres texto. */
 const entrada = (paso) => {
-  const a = num(paso, 'a')
-  const b = num(paso, 'b')
+  const a = numDe(paso, 'a')
+  const b = numDe(paso, 'b')
   const op = car(paso, 'op')
   const estado = [
     a === null ? 'por convertir' : `a = ${a}`,
@@ -47,7 +41,7 @@ const entrada = (paso) => {
 
 /** Fase 2: dentro de ft_atoi, la única línea que hace el trabajo. */
 const conversion = (paso) => {
-  const result = num(paso, 'result') ?? 0
+  const result = numDe(paso, 'result') ?? 0
   const antes = Math.floor(result / 10)
   const digito = result % 10
   return [
@@ -60,8 +54,8 @@ const conversion = (paso) => {
 
 /** Fase 3: cinco condiciones en cadena y solo una se cumple. */
 const rama = (paso) => {
-  const a = num(paso, 'a')
-  const b = num(paso, 'b')
+  const a = numDe(paso, 'a')
+  const b = numDe(paso, 'b')
   const op = car(paso, 'op')
   /* Separados de dos en dos: en isométrico una losa alta tapa a su vecina
      inmediata, y con las cinco pegadas el operador que se cumple ocultaba al
@@ -95,7 +89,7 @@ const error = () => [
 
 /** Fase 4: la recursión que saca los dígitos en orden. */
 const salida = (paso) => {
-  const n = num(paso, 'n') ?? 0
+  const n = numDe(paso, 'n') ?? 0
   const digitos = String(RESULT).split('')
   // La cadena de llamadas: 42 → 4. El marco actual es el que tiene esta n.
   // De fuera adentro, que es el orden en que se llaman: 42 → 4.

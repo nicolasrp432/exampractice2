@@ -1,3 +1,5 @@
+import { numDe } from './_lib/paso.js'
+
 /* La salida del programa no pasa por la traza: el instrumentador guarda las
    variables, no lo que se escribe en el terminal. Pero está grabada en el
    recorrido (`stdout`), y es justo lo que explica este ejercicio: viendo los
@@ -12,10 +14,7 @@
 const SALIDA = ['1', '2', 'fizz', '4', 'buzz', 'fizz', '7', '8', 'fizz', 'buzz', '11', 'fizz', '13', '14', 'fizzbuzz']
 
 /** El número en curso: `i` en `main`, `n` dentro de `ft_putnbr`. */
-const enCurso = (paso) => {
-  const v = (paso?.variables || []).find((x) => x.name === 'i' || x.name === 'n')
-  return v ? Number(v.value) : null
-}
+const enCurso = (paso) => numDe(paso, 'i', 'n')
 
 /**
  * La tira de salida, con lo ya escrito en firme y lo que falta en gris.

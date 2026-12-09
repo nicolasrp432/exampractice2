@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { cargarLeccion, hayLeccion } from '@/data/lessons'
 import { cargarGuion, hayGuion } from '@/data/guiones'
 import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
 import { construirLeccion } from '@/utils/leccionDesdeGuion'
@@ -15,27 +14,26 @@ const LessonView = lazy(() => import('@/components/lesson/LessonView'))
    inalcanzable. No hacía falta una ruta nueva, hacía falta estar donde el
    alumno ya mira.
 
-   DOS ORÍGENES, UN SOLO RENDERIZADOR
-   ----------------------------------
-   `LessonView` pinta la lección venga de donde venga, y hay dos sitios de
-   donde puede venir:
+   UN SOLO ORIGEN
+   --------------
+   Un GUION (`src/data/guiones/`) más la traza real. El guion son veinte
+   líneas —los compases, con su texto y su número de línea— y la escena de
+   cada compás sale de `sceneAt` en el paso donde se ejecuta esa línea.
 
-   1. Una lección ESCRITA entera a mano (`src/data/lessons/`), con sus escenas
-      dibujadas una por una. Solo `repeat_alpha`, y gana cuando existe: su
-      escena enseña la entrada y la salida a la vez, que la traza no da.
-   2. Un GUION (`src/data/guiones/`) más la traza real. El guion son veinte
-      líneas —los compases, con su texto y su número de línea— y la escena de
-      cada compás sale de `sceneAt` en el paso donde se ejecuta esa línea.
-
-   Lo segundo es lo que escala a 56. Lo primero es lo que se escribe cuando un
-   ejercicio merece una escena que la traza no sabe dibujar.
+   Hubo un segundo origen: lecciones escritas enteras a mano en
+   `src/data/lessons/`, que ganaban cuando existían. Llegó a haber una, la de
+   `repeat_alpha`, con 212 líneas; su propio índice calculaba que las 56
+   serían unas 11 000. Lo único que daba y el guion no era ver la entrada y la
+   salida a la vez, y eso cabe en una escena de veinte líneas. Con 56 de 56
+   cubiertas por guion, mantener dos caminos para pintar lo mismo solo
+   garantiza que uno de los dos se quede atrás.
 
    El botón del último paso —«Ir a escribir el código»— lleva a `/practicar`,
    que es lo que `LessonView` esperaba desde el principio con su `onFinish`.
    ──────────────────────────────────────────────────────────────────────────── */
 
 export function tieneLeccion(id) {
-  return hayLeccion(id) || hayGuion(id)
+  return hayGuion(id)
 }
 
 export default function LeccionDelEjercicio({ id }) {
@@ -47,11 +45,6 @@ export default function LeccionDelEjercicio({ id }) {
     let vigente = true
     setLeccion(null)
     ;(async () => {
-      if (hayLeccion(id)) {
-        const l = await cargarLeccion(id)
-        if (vigente) setLeccion(l)
-        return
-      }
       const [guion, recorrido] = await Promise.all([cargarGuion(id), cargarRecorrido(id)])
       if (!vigente) return
       setLeccion(construirLeccion(guion, recorrido, aPasos(recorrido)))

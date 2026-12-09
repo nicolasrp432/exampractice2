@@ -183,6 +183,11 @@ int         is_power_of_2(unsigned int n)
     },
   ],
 
+  /* El truco se ve mejor cuanto más bits enciende el `n - 1`: con el 8,
+     00001000 pasa a 00000111 y no comparten ninguno. Con el 1 o el 2 la
+     resta deja casi todo a cero y el `and` parece trivial. */
+  casoLeccion: 'test_ocho',
+
   tests: [
     { id: 'test_uno', descripcion: '1 (2^0) → 1', entrada: ['1'], salida: '1\n', tipo: 'normal' },
     { id: 'test_dos', descripcion: '2 (2^1) → 1', entrada: ['2'], salida: '1\n', tipo: 'normal' },

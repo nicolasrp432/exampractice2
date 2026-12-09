@@ -1,3 +1,19 @@
+/* El primer compás pasa en `main`, donde las únicas variables son `argc` y
+   `argv`, y el trazador guarda `argv` como dirección. La escena genérica
+   dibujaba una losa con la cadena entera escrita dentro, que es exactamente lo
+   contrario de lo que dice el compás: «llega un puntero, no una cadena».
+   Ver `_lib/cadena.js`. */
+
+import { punteroACadena } from './_lib/cadena.js'
+
+const entrada = (paso, recorrido) => punteroACadena((recorrido?.args || [])[0], { nombre: 'argv[1]' })
+
+/** La lección cuenta los caracteres del único argumento: que la salida sea
+    su longitud es exactamente lo que afirma. */
+export const verificar = (recorrido) =>
+  (recorrido.args || []).length === 1 &&
+  recorrido.stdout.trim() === String(recorrido.args[0].length)
+
 export default {
   titulo: 'ft_strlen',
   idea: 'Contar caracteres hasta el \\0, porque en C nadie guarda la longitud aparte.',
@@ -8,6 +24,7 @@ export default {
       cuerpo: 'La función recibe la dirección del primer carácter. No recibe cuántos hay: eso nadie lo guarda. Tendrá que contarlos ella.',
       lineas: [1, 14],
       en: { linea: 12 },
+      escena: entrada,
       pie: 'Lo que se escribió en el terminal.',
     },
     {

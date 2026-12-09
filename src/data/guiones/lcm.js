@@ -10,14 +10,11 @@
    Dentro de gcd la escena cambia: lo que importa ahí es el paso de Euclides. */
 
 import { escenaEuclides } from './_lib/euclides.js'
+import { numDe } from './_lib/paso.js'
 
 const A = 4
 const B = 6
 
-const dato = (paso, nombre) => {
-  const v = (paso?.variables || []).find((x) => x.name === nombre)
-  return v === undefined ? null : Number(v.value)
-}
 
 const mcd = (x, y) => {
   while (y) {
@@ -33,8 +30,8 @@ const euclides = escenaEuclides({ rescate: 7, resto: 8, giro: 9, retorno: 11 })
 
 /** La identidad, pieza a pieza. Antes de la llamada el mcd todavía no existe. */
 const identidad = (paso) => {
-  const a = dato(paso, 'a') ?? A
-  const b = dato(paso, 'b') ?? B
+  const a = numDe(paso, 'a') ?? A
+  const b = numDe(paso, 'b') ?? B
   const linea = paso?.line ?? 0
   const sabido = (paso?.functionName || 'main') === 'main' || linea >= 18
   const items = [
@@ -58,8 +55,8 @@ const identidad = (paso) => {
 
 /** La escalera: por qué el resultado es el PRIMER múltiplo común. */
 const escalera = (paso) => {
-  const a = dato(paso, 'a') ?? A
-  const b = dato(paso, 'b') ?? B
+  const a = numDe(paso, 'a') ?? A
+  const b = numDe(paso, 'b') ?? B
   if (a === 0 || b === 0) return identidad(paso)
   const fin = (a / mcd(a, b)) * b
   const items = []

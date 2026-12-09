@@ -99,7 +99,11 @@ export function construirLeccion(guion, recorrido, pasos) {
       // de `repeat_alpha` ya construye las suyas así, y lo que se hace aquí es
       // dejar que el formato corto llegue donde llega el largo. Quien use el
       // hueco tiene que poder señalar de dónde sale cada caja.
-      scene: c.escena ? () => c.escena(paso) : () => (paso ? sceneAt(plan, paso) : []),
+      // Se le pasa también el recorrido: así una escena propia saca los
+      // argumentos y la salida de los datos grabados en vez de repetirlos como
+      // constantes dentro del guion, que es una copia más que puede quedarse
+      // vieja sin que nadie lo note.
+      scene: c.escena ? () => c.escena(paso, recorrido) : () => (paso ? sceneAt(plan, paso) : []),
       datos: datosDe(paso, c),
       caption: c.pie,
     }

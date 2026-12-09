@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { narrarTraza, valorEnFrase } from './narrarPaso.js'
+import { aPasos } from '../pasosCompactos.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const LECCIONES = join(AQUI, '..', '..', 'data', 'lecciones')
@@ -125,15 +126,6 @@ test('la vuelta cuenta los pasos por la misma línea y se reinicia en un marco n
 })
 
 test('las 56 trazas grabadas se narran sin inventar un «vuelve» que no pasó', () => {
-  const aPasos = (d) =>
-    (d.pasos || []).map((p) => ({
-      line: p.line,
-      functionName: p.fn,
-      variables: (p.vars || []).map(([name, type, value, changed]) => ({
-        name, type, value, changed: changed === 1,
-      })),
-    }))
-
   let total = 0
   let narrados = 0
   for (const f of readdirSync(LECCIONES)) {

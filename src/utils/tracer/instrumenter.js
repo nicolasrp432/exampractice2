@@ -643,14 +643,30 @@ function finDelBloque(cuerpo, base, posicion) {
 // desde el texto qué nombres son alias de qué nodo. `tramosMuertos` no sirve
 // aquí porque una posición en el texto no dice en qué iteración vamos: el
 // `free` de la primera vuelta ya ha ensuciado la línea de arriba en la
-// segunda. Así que la regla es de bloque: si un bloque libera, en ese bloque
-// no se dibuja ninguna lista. Se pierde el desmontaje del arnés, que no
-// enseña nada, y se gana que nunca salga un -1463779232 disfrazado de dato.
+// segunda. Así que la regla empieza en el bloque: si un bloque libera, en ese
+// bloque no se dibuja ninguna lista.
+//
+// Y NO TERMINA CON EL BLOQUE, que es lo que faltaba. El bucle de desmontaje de
+// `ft_list_foreach` y de `ft_list_remove_if` libera TODOS los nodos, así que
+// al salir de él `head` y `tail` siguen apuntando a memoria devuelta. El
+// sondeo de la primera línea de después recorría esa cadena y el programa
+// instrumentado **moría de un segfault**: la traza de los dos ejercicios se
+// cortaba a la mitad y su `stdout` quedaba vacío, mientras el mismo programa
+// sin instrumentar imprimía su salida sin problemas.
+//
+// Una vez que se ha liberado algo, el texto ya no permite saber qué nombres
+// apuntan todavía a nodos vivos. Así que desde el bloque que libera hasta el
+// final de la función no se dibuja ninguna lista. Lo que se pierde es el
+// desmontaje del arnés, que no enseña nada; lo que se gana es que la
+// herramienta que enseña a programar deje de hacer uso después de liberar.
 function bloquesQueLiberan(cuerpo, base) {
   const tramos = []
   const libera = /\bfree\s*\(/g
   let m
-  while ((m = libera.exec(cuerpo)) !== null) tramos.push(bloqueDe(cuerpo, base, base + m.index))
+  while ((m = libera.exec(cuerpo)) !== null) {
+    const [desde] = bloqueDe(cuerpo, base, base + m.index)
+    tramos.push([desde, Infinity])
+  }
   return tramos
 }
 

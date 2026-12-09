@@ -1,3 +1,11 @@
+/* `verificar` congela el caso contra el que está escrito este texto. No
+   comprueba la prosa —eso no se puede automatizar—, pero impide que el caso
+   cambie por debajo y deje el guion mintiendo. Pasó: al mejorar la elección
+   automática de casos, cuatro guiones se quedaron con frases falsas y los 225
+   tests siguieron en verde. Esto rompe el test y obliga a releer. */
+export const verificar = (recorrido) =>
+  JSON.stringify(recorrido.args) === '["8"]' && recorrido.stdout.trim() === '1'
+
 export default {
   titulo: 'is_power_of_2',
   idea: 'Una potencia de dos tiene un único bit a 1, y eso se comprueba con una resta y un and.',
@@ -13,7 +21,7 @@ export default {
     {
       tag: 'UN SOLO BIT',
       titulo: 'En binario, las potencias llevan un 1',
-      cuerpo: 'n vale 1, que es 00000001: un único bit encendido, el de 2⁰. Lo mismo vale para 2 (00000010), 4 (00000100) u 8 (00001000). Cualquier otro número tiene dos o más.',
+      cuerpo: 'n vale 8, que es 00001000: un único bit encendido, el de 2³. Lo mismo vale para 1 (00000001), 2 (00000010) o 4 (00000100). Cualquier otro número tiene dos o más.',
       lineas: [1, 2],
       en: { linea: 2 },
       pie: 'Los ocho bits del número, con uno solo encendido.',

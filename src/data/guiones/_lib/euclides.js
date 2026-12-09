@@ -1,3 +1,5 @@
+import { numDe } from './paso.js'
+
 /* ─────────────────────────────────────────────────────────────────────────────
    El algoritmo de Euclides, compartido por `pgcd` y por `lcm`.
 
@@ -15,10 +17,6 @@
    solo la línea dice en qué momento del baile está.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const dato = (paso, nombre) => {
-  const v = (paso?.variables || []).find((x) => x.name === nombre)
-  return v === undefined ? null : Number(v.value)
-}
 
 const celda = (key, x, label, sub, tone = 'base', h = 2) => ({
   key, x, y: 0, h, label: String(label), sub, tone, hatch: tone === 'accent',
@@ -33,9 +31,9 @@ const celda = (key, x, label, sub, tone = 'base', h = 2) => ({
  */
 export function escenaEuclides({ rescate, resto, giro, retorno }) {
   return (paso) => {
-    const a = dato(paso, 'a')
-    const b = dato(paso, 'b')
-    const tmp = dato(paso, 'tmp')
+    const a = numDe(paso, 'a')
+    const b = numDe(paso, 'b')
+    const tmp = numDe(paso, 'tmp')
     if (a === null || b === null) return []
     const linea = paso?.line ?? 0
     const items = []

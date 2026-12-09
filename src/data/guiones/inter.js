@@ -1,3 +1,5 @@
+import { cursorTras } from './_lib/paso.js'
+
 /* La tabla `seen[256]` no viaja en la traza: el instrumentador guarda su
    dirección (`0xa2`), no su contenido. Pero 256 casillas tampoco serían un
    dibujo: 250 estarían siempre vacías. Lo que SÍ enseña es el recorrido de
@@ -15,13 +17,8 @@ const INCREMENTO = 33 // `i++`: ahí i ya apunta al siguiente
 const DECIDIDO = [30, 31, 33] // write, marcado y fin de vuelta
 
 const paso1 = (paso) => {
-  const v = (paso?.variables || []).find((x) => x.name === 'i')
   const linea = paso?.line ?? 0
-  /* El trazador guarda el estado DESPUÉS de la línea, así que en el `i++` la i
-     ya apunta al carácter siguiente, que el programa todavía no ha mirado.
-     Resaltar ese sería señalar con el dedo algo que aún no ha pasado: el foco
-     va siempre en el carácter cuya suerte acaba de decidirse. */
-  const cur = v ? Number(v.value) - (linea === INCREMENTO ? 1 : 0) : -1
+  const cur = cursorTras(paso, [INCREMENTO])
   const salidos = new Set()
   return S1.split('').map((ch, k) => {
     const enS2 = S2.includes(ch)

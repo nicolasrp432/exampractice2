@@ -254,8 +254,16 @@ int		main(int argc, char **argv)
     },
   ],
 
+  /* Los casos de este ejercicio no tienen ramas distintas que cubrir, así que
+     el selector de `gen-lecciones` no los distingue. `test_completo` es el
+     único con las dos dificultades juntas: hay que buscar los dos extremos
+     de la palabra Y saltar la basura del final. */
+  casoLeccion: 'test_completo',
+
   tests: [
     { id: 'test_clasico', descripcion: '"FOR THE KNIFE" → "KNIFE"', entrada: ['FOR THE KNIFE'], salida: 'KNIFE\n', tipo: 'normal' },
+    // Las DOS dificultades a la vez: varias palabras y basura al final.
+    { id: 'test_completo', descripcion: '"FOR THE KNIFE   " → "KNIFE"', entrada: ['FOR THE KNIFE   '], salida: 'KNIFE\n', tipo: 'normal' },
     { id: 'test_trailing_spaces', descripcion: '"hello   " → "hello" (espacios finales)', entrada: ['hello   '], salida: 'hello\n', tipo: 'normal' },
     { id: 'test_leading_spaces', descripcion: '"   hello" → "hello"', entrada: ['   hello'], salida: 'hello\n', tipo: 'normal' },
     { id: 'test_una_palabra', descripcion: '"hello" → "hello"', entrada: ['hello'], salida: 'hello\n', tipo: 'normal' },

@@ -1,3 +1,5 @@
+import { cursorTras } from './_lib/paso.js'
+
 /* Las 256 casillas de `visto` no son un dibujo: 249 están siempre a cero y no
    viajan en la traza (el instrumentador guarda la dirección del array, no su
    contenido). Lo que sí enseña el ejercicio es que los dos bucles son UN solo
@@ -17,11 +19,8 @@ const INCREMENTOS = [23, 34] // los dos `i++`: ahí i ya apunta al siguiente
 
 /** Índice global (0..S1+S2) del cursor, a partir de la línea y de i. */
 const cursor = (paso) => {
-  const v = (paso?.variables || []).find((x) => x.name === 'i')
-  if (!v) return -1
-  /* En el `i++` la i ya apunta al carácter siguiente, que el programa aún no ha
-     mirado: el foco va en el que se acaba de decidir, nunca en el que viene. */
-  const i = Number(v.value) - (INCREMENTOS.includes(paso.line) ? 1 : 0)
+  const i = cursorTras(paso, INCREMENTOS)
+  if (i < 0) return -1
   if (paso.line >= 14 && paso.line <= 24) return i
   if (paso.line >= 25 && paso.line <= 35) return S1.length + i
   return -1

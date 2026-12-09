@@ -1,3 +1,17 @@
+/* El primer compás pasa en `main`, donde las únicas variables son `argc` y
+   `argv`, y el trazador guarda `argv` como dirección. La escena genérica
+   dibujaba una losa con la cadena entera escrita dentro, que es exactamente lo
+   contrario de lo que dice el compás: «llega un puntero, no una cadena».
+   Ver `_lib/cadena.js`. */
+
+import { punteroACadena } from './_lib/cadena.js'
+
+const entrada = (paso, recorrido) => punteroACadena((recorrido?.args || [])[0], { nombre: 'argv[1]' })
+
+/** ft_putstr escribe la cadena tal cual: la salida ES el argumento. */
+export const verificar = (recorrido) =>
+  (recorrido.args || []).length === 1 && recorrido.stdout === recorrido.args[0]
+
 export default {
   titulo: 'ft_putstr',
   idea: 'Imprimir sin printf: un byte por vuelta con write, hasta el \\0.',
@@ -8,6 +22,7 @@ export default {
       cuerpo: 'main pasa argv[1]. La función no recibe la cadena entera ni su longitud: recibe la dirección donde empieza y la promesa de que acaba en \\0.',
       lineas: [14, 17],
       en: { linea: 15 },
+      escena: entrada,
       pie: 'Lo que se escribió en el terminal.',
     },
     {
