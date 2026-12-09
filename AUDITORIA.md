@@ -2710,3 +2710,78 @@ Tres de los ocho pilares declaran `interactive3D: 'none'`: el 5 (ASCII), el 7
 concepto que rompe a todo el mundo en el examen— y hoy es texto. No lo he
 construido: no es un arreglo, es un pilar nuevo, y conviene decidirlo antes de
 escribirlo.
+
+## AT. Los dos pilares que eran solo texto, y una corrección mía
+
+Dije que «tres de los ocho pilares no tienen ningún apoyo visual». **Era
+falso**, y el error estuvo en leer una bandera en vez de la página: los tres
+declaran `interactive3D: 'none'`, pero debajo montan `PilarConEjercicio`, que
+despliega el recorrido completo de un ejercicio representativo —`rot_13` para
+ASCII, `do_op` para argc/argv, `str_capitalizer` para banderas—. Eso ya es
+apoyo visual, y lo había puesto yo antes en esta misma sesión.
+
+Lo que sí les faltaba es distinto, y más importante: **nada con lo que el
+alumno pueda probar su propio caso.** El recorrido de `do_op` enseña `do_op`;
+no deja escribir `./rev_wstr hello world` y ver que `argc` vale 3.
+
+### El pilar 7 y el fallo que suspende con el código bien
+
+Es el malentendido más caro del examen y hasta ahora era un párrafo:
+
+```
+./rev_wstr hello world      → argc = 3 → el if (argc != 2) se cumple
+./rev_wstr 'hello world'    → argc = 2 → el programa funciona
+```
+
+El alumno ve «no sale nada», revisa su algoritmo —que está bien— y pierde el
+ejercicio. `ArgvExplorer` trocea lo que escriba y dibuja el argv que sale,
+`argv[0]` aparte por ser el nombre del programa, el `NULL` de `argv[argc]`
+incluido, y debajo el veredicto del guardián con el arreglo concreto: *«Tu
+código puede estar perfecto. Lo que sobra son las comillas: prueba
+./rev_wstr 'hello world'»*.
+
+El troceo no es una aproximación: `splitShellLine` es la inversa de
+`shellQuote`, vive en el mismo fichero, y su prueba lo compara **contra
+/bin/sh** en seis líneas distintas, barras de escape y comillas dobles
+incluidas. Trece pruebas nuevas; 231 en total.
+
+### El pilar 5 y la resta hecha donde no toca
+
+`AsciiExplorer` aplica `c - 32`, `c + 32` o `c - '0'` al texto que escribas y
+dice cuántos caracteres **no** cumplen la condición. Ese es el punto: la resta
+sobre un dígito no da un error, da otro carácter perfectamente válido y
+absurdo, y por eso los ejercicios llevan el `if` delante. Leído así, el
+guardián deja de parecer burocracia.
+
+### Lo que costó, y lo que no
+
+Ninguno de los dos es un visor 3D. Reutilizan `IsometricStage` y `scenes.js`,
+los mismos que dibujan las 56 lecciones:
+
+| | peso |
+|---|---|
+| un visor three.js | ~512 KB compartidos |
+| `ArgvExplorer` | 3,5 KB (1,7 gzip) |
+| `AsciiExplorer` | 3,6 KB (1,8 gzip) |
+
+### Y un defecto más, visto solo en captura
+
+La primera versión del pilar 5 ponía la entrada arriba y el resultado delante,
+copiando a `copiaEnCurso`. **Se entrelazaron.** Allí funciona porque solo una
+losa lleva texto debajo; aquí lo llevan las ocho, y los números de una fila
+caían entre las losas de la otra. Es la cuarta vez que esta misma geometría me
+engaña, así que la regla queda escrita: *dos filas paralelas solo se leen si
+como mucho una de ellas lleva `sub` en cada losa.* Con una sola fila, la cuenta
+entera —`52 − 48 = 4`— cabe en el `sub` y no hay nada que cruzar.
+
+También en captura: el rótulo `argc = N` salía encima de `argv[0]` y su línea
+de guía tachaba la etiqueta. Movido a una celda a la izquierda, donde no hay
+losa.
+
+### Lo que sigue sin tener
+
+El pilar 8 (banderas) tiene el recorrido de `str_capitalizer` pero ningún
+cacharro con el que probar. No lo he construido porque, a diferencia de los
+otros dos, no tengo claro cuál sería el caso que el alumno querría teclear: una
+bandera es un `int` que cambia de 0 a 1 según lo que ya ha visto, y eso el
+recorrido paso a paso de un ejercicio real ya lo enseña mejor que un juguete.

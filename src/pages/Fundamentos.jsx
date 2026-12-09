@@ -18,6 +18,11 @@ import CuandoSeVe from '@/components/common/CuandoSeVe'
 const Memory3DVisualizer = lazy(() => import('@/components/three/Memory3DVisualizer'))
 const BitSwitches3D = lazy(() => import('@/components/three/BitSwitches3D'))
 const LinkedList3D = lazy(() => import('@/components/three/LinkedList3D'))
+/* Los dos pilares que no tenían nada que tocar. No son visores 3D: reutilizan
+   `IsometricStage`, el mismo escenario de las 56 lecciones, así que pesan
+   kilobytes y no megas. */
+const ArgvExplorer = lazy(() => import('@/components/iso/ArgvExplorer'))
+const AsciiExplorer = lazy(() => import('@/components/iso/AsciiExplorer'))
 const StackFrames3DVisualizer = lazy(() => import('@/components/three/StackFrames3DVisualizer'))
 
 function Cargando3D() {
@@ -200,7 +205,7 @@ const FUNDAMENTALS_MODULES = [
       { code: 'c - 32', desc: 'Convierte minúscula a mayúscula (porque \'a\'(97) - 32 = \'A\'(65))' },
       { code: 'c - \'0\'', desc: 'Convierte un char numérico en su entero real para ft_atoi' },
     ],
-    interactive3D: 'none',
+    interactive3D: 'ascii',
     quiz: {
       question: '¿Cuál es el valor resultante de la expresión: \'c\' - \'a\'?',
       options: [
@@ -252,7 +257,7 @@ const FUNDAMENTALS_MODULES = [
       { code: 'write(1, "\\n", 1);', desc: 'En 42: si argc no es el esperado, siempre se imprime solo un salto de línea' },
       { code: 'return (0);', desc: 'Indica al sistema operativo que el programa terminó con éxito' },
     ],
-    interactive3D: 'none',
+    interactive3D: 'argv',
     quiz: {
       question: 'Si ejecutas en la terminal "./a.out hello world", ¿cuánto vale "argc" y qué contiene "argv[1]"?',
       options: [
@@ -542,6 +547,26 @@ export default function Fundamentos() {
                     <h3 className="text-sm font-bold text-zinc-800">Visualizador de Stack Frames y Punteros en 3D</h3>
                   </div>
                   <Visor><StackFrames3DVisualizer /></Visor>
+                </div>
+              )}
+
+              {selectedModule.interactive3D === 'argv' && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-amber-600" />
+                    <h3 className="text-sm font-bold text-zinc-800">De la línea de órdenes a argv</h3>
+                  </div>
+                  <Visor><ArgvExplorer /></Visor>
+                </div>
+              )}
+
+              {selectedModule.interactive3D === 'ascii' && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-sky-600" />
+                    <h3 className="text-sm font-bold text-zinc-800">Las letras, con su número delante</h3>
+                  </div>
+                  <Visor><AsciiExplorer /></Visor>
                 </div>
               )}
 

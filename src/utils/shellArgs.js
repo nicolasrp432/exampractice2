@@ -52,3 +52,61 @@ export function normalizeArgs(args) {
   if (args === undefined || args === null) return []
   return [String(args)]
 }
+
+/**
+ * Trocea una línea de órdenes como lo haría `sh`: la operación inversa de
+ * `shellQuote`.
+ *
+ * POR QUÉ HACE FALTA
+ * ------------------
+ * `shellQuote` arregla el problema cuando los argumentos vienen de un test. No
+ * arregla el malentendido, que es anterior: un alumno escribe
+ *
+ *   ./rev_wstr hello world
+ *
+ * y su programa recibe `argc = 3`, así que el `if (argc != 2)` le imprime un
+ * salto de línea y se va. El código está bien; lo que está mal es la orden.
+ * Para enseñar eso hay que poder trocear lo que el alumno escribe y
+ * ENSEÑARLE el argv que sale, que es justo lo que hace el pilar 7.
+ *
+ * Devuelve también `abierta` cuando queda una comilla sin cerrar: el shell
+ * pediría otra línea, y callarlo haría pensar que el troceo es el definitivo.
+ *
+ * @param {string} linea
+ * @returns {{ args: string[], abierta: false|"'"|'"' }}
+ */
+export function splitShellLine(linea) {
+  const texto = String(linea ?? '')
+  const args = []
+  let actual = null // null = todavía no hemos empezado una palabra
+  let comilla = false // false | "'" | '"'
+  const empujar = (c) => { actual = (actual ?? '') + c }
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i]
+    if (comilla === "'") {
+      // En comillas simples NADA es especial, ni la barra invertida.
+      if (c === "'") comilla = false
+      else empujar(c)
+      continue
+    }
+    if (comilla === '"') {
+      if (c === '"') { comilla = false; continue }
+      // Dentro de dobles, la barra solo escapa a unos pocos.
+      if (c === '\\' && i + 1 < texto.length && '"\\$`'.includes(texto[i + 1])) {
+        empujar(texto[++i])
+        continue
+      }
+      empujar(c)
+      continue
+    }
+    if (c === "'" || c === '"') { comilla = c; actual = actual ?? ''; continue }
+    if (c === '\\' && i + 1 < texto.length) { empujar(texto[++i]); continue }
+    if (c === ' ' || c === '\t') {
+      if (actual !== null) { args.push(actual); actual = null }
+      continue
+    }
+    empujar(c)
+  }
+  if (actual !== null) args.push(actual)
+  return { args, abierta: comilla }
+}

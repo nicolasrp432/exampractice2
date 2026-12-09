@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { shellQuote, toShellArgString, normalizeArgs } from './shellArgs.js'
+import { shellQuote, splitShellLine, toShellArgString, normalizeArgs } from './shellArgs.js'
 
 test('shellQuote envuelve en comillas simples', () => {
   assert.equal(shellQuote('abc'), "'abc'")
@@ -84,6 +84,80 @@ test('end-to-end: argv llega idéntico a través del shell', (t) => {
         { encoding: 'utf8' }
       )
       assert.equal(viaShell, esperado, `argv difiere para ${JSON.stringify(caso)}`)
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+/* ── Trocear: la operación inversa ───────────────────────────────────────────
+   `shellQuote` arregla los argumentos que salen de un test. `splitShellLine`
+   lee los que escribe el alumno, que es de donde viene el malentendido. */
+
+test('trocear deshace lo que entrecomilla: ida y vuelta', () => {
+  const casos = [
+    ['hola'],
+    ['hola mundo'],
+    [''],
+    ["o'clock"],
+    ['con "dobles" dentro'],
+    ['barra \\ suelta'],
+    ['a', 'b c', ''],
+    ['  espacios  a los lados  '],
+  ]
+  for (const args of casos) {
+    const linea = toShellArgString(args)
+    assert.deepEqual(splitShellLine(linea).args, args, linea)
+  }
+})
+
+test('el fallo que rompe el examen: sin comillas son dos argumentos', () => {
+  assert.deepEqual(splitShellLine('./rev_wstr hello world').args,
+    ['./rev_wstr', 'hello', 'world'])
+  assert.deepEqual(splitShellLine("./rev_wstr 'hello world'").args,
+    ['./rev_wstr', 'hello world'])
+})
+
+test('una comilla sin cerrar se dice, no se disimula', () => {
+  assert.equal(splitShellLine("./a 'sin cerrar").abierta, "'")
+  assert.equal(splitShellLine('./a "sin cerrar').abierta, '"')
+  assert.equal(splitShellLine("./a 'cerrada'").abierta, false)
+})
+
+test('las comillas simples son literales absolutos', () => {
+  assert.deepEqual(splitShellLine(String.raw`'a\nb'`).args, [String.raw`a\nb`])
+  assert.deepEqual(splitShellLine(String.raw`"a\nb"`).args, [String.raw`a\nb`])
+  assert.deepEqual(splitShellLine(String.raw`"a\"b"`).args, ['a"b'])
+})
+
+test('un argumento vacío existe y cuenta al trocear', () => {
+  assert.deepEqual(splitShellLine("./a ''").args, ['./a', ''])
+  assert.deepEqual(splitShellLine('./a').args, ['./a'])
+})
+
+/* El troceo tiene que coincidir con el shell de verdad, no con mi idea de él. */
+test('end-to-end: el troceo coincide con lo que hace sh', (t) => {
+  let dir
+  try {
+    dir = mkdtempSync(join(tmpdir(), 'split-'))
+  } catch {
+    return t.skip('sin sistema de ficheros escribible')
+  }
+  try {
+    const js = join(dir, 'argv.cjs')
+    writeFileSync(js, 'process.argv.slice(2).forEach((a) => console.log(JSON.stringify(a)))')
+    for (const linea of [
+      "./p 'hello world'",
+      './p hello world',
+      './p a "b c" d',
+      String.raw`./p a\ b c`,
+      "./p ''",
+      String.raw`./p "a\"b"`,
+    ]) {
+      const orden = linea.replace('./p', `node ${JSON.stringify(js)}`)
+      const salida = execFileSync('/bin/sh', ['-c', orden], { encoding: 'utf8' })
+      const delShell = salida.split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      assert.deepEqual(splitShellLine(linea).args.slice(1), delShell, linea)
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
