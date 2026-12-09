@@ -1704,7 +1704,9 @@ blanco rompe la prueba.
 ## Lo que queda pendiente
 
 - **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
-  arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
+  arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Son lo
+  único que queda de la cuenta de la sección AG: 35 compases de 314 con dos
+  piezas o menos, y la mayoría de esos 35 es porque no hay más que enseñar. Las
   primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
   tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
 - ~~**Los 56 ejercicios en un solo trozo**~~ — **hecho**, sección Y. Y la
@@ -2176,3 +2178,88 @@ Comprobado: **224 tests pasan**; los 56 por el navegador sobre el build de
 producción con el verificador reforzado; y el recorrido paso a paso de tres
 ejercicios pulsado hasta el final, con la línea marcada a la vista en todos los
 pasos.
+
+---
+
+## AG. Las cuatro lecciones que no dibujaban nada
+
+Con las 56 lecciones escritas, la pregunta que faltaba por medir es la del
+encargo: «hay mucho texto y debe ser más visual todo». Medida con
+`construirLeccion` —el camino real de la app— sobre los 314 compases:
+
+| | compases con ≤2 piezas |
+|---|---|
+| antes | **54 de 314**, y cuatro lecciones enteras sin dibujar nada |
+| ahora | **35 de 314**, ninguna lección entera |
+
+Dos piezas o menos no es apoyo visual: es un número con marco.
+
+### `paramsum` no tenía un dibujo pobre: tenía un caso mal elegido
+
+Suma `argc - 1`. El generador ejecuta todos sus tests y se queda con el que
+más líneas distintas toca; a igualdad, el más cercano a 24 pasos. Pero
+`paramsum` **no tiene bucle**, así que `./a.out a` y `./a.out 1 2 3 4 5` tocan
+exactamente las mismas líneas y dan los mismos nueve pasos. Empatado todo,
+ganaba el primero de la lista: un argumento, en un ejercicio cuyo tema es
+contar argumentos.
+
+Desempate nuevo, y general: a igualdad de cobertura y de longitud, gana el que
+trae más argumentos. Los argumentos se dibujan, así que más argumentos es
+literalmente más dibujo, y donde esto se aplica suele ser además el tema. Al
+regenerar las 56 trazas cambió **un solo fichero**.
+
+### Las otras tres
+
+**`fizzbuzz`** —una caja con un número en los seis compases— dibuja ahora la
+tira de salida real, `1 2 fizz 4 buzz fizz 7 8 fizz buzz 11 fizz 13 14
+fizzbuzz`, con lo ya escrito en firme, lo que falta en gris y la posición en
+curso encendida. Así el compás del orden de los `if` se explica solo: el
+«fizzbuzz» de la posición 15 está a la vista mientras el texto cuenta por qué
+hay que preguntar por el 15 primero. De paso, su compás de recursión decía
+«ft_putnbr(10)» y la traza tiene `n = 11`: el alumno leía una cosa y veía otra.
+
+**`ft_swap`** era el peor, y es el único ejercicio cuyo *tema* es que una
+variable sea un sitio y no un número: dibujaba dos cajas con un `0xa2` dentro.
+Ahora dibuja los dos huecos de memoria con su valor y su dirección, delante los
+dos punteros que los señalan, y `tmp`. Los extremos vienen de la traza; los
+tres estados de en medio son lo que hacen las tres asignaciones, uno por
+compás.
+
+**`tab_mult`** dibuja la tabla del nueve con la altura puesta al producto, así
+que se ve subir en escalera. Su último compás hablaba de `2 × 9 = 18` mientras
+encendía la fila del 1: re-anclado a un paso donde `i` vale 2.
+
+### El agujero que esto abre, y cómo se tapa
+
+Un compás con `escena` propia dibuja datos **copiados** —del literal del código
+o de la salida grabada—, y lo copiado se queda viejo. Un guion que embeba datos
+exporta ahora `verificar(recorrido)`, y el test la ejecuta: `fizzbuzz` compara
+su tira con `stdout`, `tab_mult` su tabla, `ft_swap` los extremos y las
+direcciones, y `flood_fill` comprueba además que rellenar su rejilla desde
+`begin` por el criterio del ejercicio dé exactamente la salida grabada. El test
+exige esa función a todo guion con escena propia, y así lo cazó: `flood_fill`
+no la tenía.
+
+### Dos vueltas atrás, por mirar la pantalla
+
+La tira de `fizzbuzz` la probé en dos filas de ocho y salía **peor**: en la
+proyección isométrica la fila de delante tapa a la de atrás, y «fizzbuzz» no
+cabe en una losa, así que medio «fizz», el 7 y el 8 quedaban detrás. La rejilla
+de `flood_fill` sí se lee en cinco filas, pero porque sus etiquetas son de un
+solo carácter. Vuelta a una fila.
+
+Y los punteros de `ft_swap`, puestos detrás de la memoria, se quedaban sin
+etiqueta debajo de las cajas altas. Invertida la profundidad. También estaba
+mal un rótulo que escribí yo: ponía `a = 0xa2` al lado de una caja con un 3.
+Lo que vale `0xa2` es `&a`, y poner lo otro dice una cosa falsa justo en el
+ejercicio donde más daño hace.
+
+### Los 35 que quedan, y por qué
+
+No son todos arreglables, y conviene decir cuáles no. `ft_strlen`, `ft_putstr`
+y `ft_strdup` tienen un primer compás de una pieza porque ahí solo existe el
+argumento: el resto de sus compases dibujan catorce o quince. `pgcd`, `lcm`,
+`do_op` y `add_prime_sum` dibujan dos o tres barras porque **son** dos o tres
+números: no hay más que enseñar. Los que sí quedan pendientes de verdad son
+`ft_range`/`ft_rrange` —el array devuelto no viaja en la traza, solo su
+dirección— y las tablas de banderas de `inter` y `union`, por lo mismo.
