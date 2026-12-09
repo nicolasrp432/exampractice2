@@ -651,8 +651,13 @@ function escenaDe(planCompleto, step) {
         text: `${c.nombre} = ${n}`, dx: -14, dy: 0, tone: v.changed ? 'accent' : 'base',
       })
       // `bitRow` dibuja del bit 7 al 0, asi que la columna del bit k es 7-k.
+      /* 84 y no 54: debajo de una losa hay DOS bandas ocupadas, no una. La
+         suya propia, con su `2^n`, y la de la losa siguiente, que cae en la
+         misma columna de pantalla 48 px más abajo. Una pastilla centrada en
+         54 aterriza justo en la segunda. Medido con getBBox() sobre los 329
+         compases, no a ojo: ver `legible.mjs`. */
       indices.forEach((idx, k) =>
-        items.push(pointer(`pb_${c.nombre}_${idx.nombre}`, 7 - idx.n, y, `${idx.nombre} = ${idx.n}`, { dy: 54 + k * 20 }))
+        items.push(pointer(`pb_${c.nombre}_${idx.nombre}`, 7 - idx.n, y, `${idx.nombre} = ${idx.n}`, { dy: 84 + k * 26 }))
       )
       // 3 y no 2: cada celda lleva su `2^n` debajo, y con 2 las filas se
       // montaban una encima de otra. Se vio en una captura, no en un test.

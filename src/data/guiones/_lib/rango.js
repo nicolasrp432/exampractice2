@@ -38,7 +38,10 @@ export function escenaRango(formula) {
         { key: 'min', x: 0, y: 0, h: 1, label: String(min), sub: 'min', tone: 'base' },
         { key: 'max', x: 2, y: 0, h: 1, label: String(max), sub: 'max', tone: 'base' },
         {
-          key: 'cuantos', x: 1, y: 2, h: 1,
+          /* (2,2) y no (1,2): en isométrico «abajo» es subir x E y a la vez.
+             Con (1,2) la losa caía en la misma columna de pantalla que el
+             pie «min» de la losa de (0,0) y los dos textos se superponían. */
+          key: 'cuantos', x: 2, y: 2, h: 1,
           label: `${n}`, sub: `max − min = ${n} celdas`, tone: 'accent', hatch: true,
         },
       ]
@@ -60,7 +63,7 @@ export function escenaRango(formula) {
       subOf: (_v, k) => `arr[${k}]`,
     })
     if (cursor !== null && cursor >= 0 && cursor < n) {
-      items.push(pointer('cur', cursor, 0, enMain ? 'printf' : 'i', { dy: 70 }))
+      items.push(pointer('cur', cursor, 0, enMain ? 'printf' : 'i', { dy: 92 }))
     }
     return items
   }

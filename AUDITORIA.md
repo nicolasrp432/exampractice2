@@ -2841,3 +2841,62 @@ el caso ejecutado con sus variables en cada paso. No se pisan.
 | `AsciiExplorer` | 3,6 KB (1,8 gzip) |
 | `FlagExplorer` | 4,2 KB (2,0 gzip) |
 | un visor three.js | ~512 KB |
+
+## AV. La revisión que faltaba: 329 compases medidos, no mirados
+
+Hasta aquí había dos comprobaciones automáticas sobre las lecciones y **ninguna
+de las dos mira si el dibujo se lee**:
+
+| comprobación | qué garantiza | qué no ve |
+|---|---|---|
+| `npm test` | cada compás cae en un paso real y dibuja piezas | si las piezas se tapan |
+| el barrido del navegador | ningún error de consola en los 56 | lo mismo |
+
+Los ocho defectos de legibilidad de este rediseño —filas entrelazadas, rótulos
+sobre el `sub` de su propia losa, texto recortado por el `viewBox`, el `argc`
+tachando `argv[0]`— los encontré **mirando capturas de una en una**. Con 329
+compases eso no es un método, es una lotería.
+
+`scripts/legible.mjs` (`npm run legible`) recorre las 56 lecciones en el build
+de producción y, compás por compás, mide con `getBBox()` la caja de cada texto
+del SVG. Marca dos cosas:
+
+- **solapes**: dos textos cuyo cruce cubre más de un tercio del menor (el
+  umbral deja pasar el roce del descuelgue de una «g», que no es un defecto);
+- **fuera del lienzo**: texto que se sale del `viewBox`, que es el `viewBox`
+  calculado en JS y el que recortó «node→next».
+
+Antes de fiarme de un «0 defectos» le puse delante un defecto de verdad —dos
+`<text>` superpuestos a mano— y lo detectó. Una métrica que no se ha visto
+fallar no está comprobada.
+
+### Lo que encontró en la primera pasada
+
+**14 solapes en 4 ejercicios**, todos con 237 tests en verde y un barrido
+limpio:
+
+| ejercicio | causa |
+|---|---|
+| `print_bits` (4) | la escena genérica de bits ponía la pastilla del índice en `dy: 54`, justo sobre el `2^n` de la losa siguiente |
+| `ft_range`, `ft_rrange` (6) | el cursor en `dy: 70`, misma banda; y una losa en `(1,2)` que caía en la columna de pantalla del pie «min» de la de `(0,0)` |
+| `flood_fill` (4) | llamadas con `dy: -64` sobre una rejilla, es decir por encima de otras celdas |
+
+La causa de fondo es geométrica y conviene dejarla escrita: **debajo de una
+losa hay DOS bandas ocupadas, no una.** La suya, con su `sub`, hacia +41 px; y
+la de la losa siguiente, que cae en la misma columna de pantalla, hacia +65 px.
+Una pastilla de 24 px de alto centrada en 54 o en 70 aterriza en la segunda.
+Para ir debajo del todo hay que pasar de 81.
+
+En `flood_fill` la solución no era afinar el `dy`: dentro de una rejilla no hay
+hueco. El punto de partida `{7,4}` es el vértice inferior del rombo, así que
+debajo de él no hay nada, y ahí van las tres llamadas.
+
+### Resultado
+
+```
+329 compases · 0 solapes · 0 textos fuera del lienzo
+```
+
+El script sale con código 1 si encuentra algo, así que sirve de puerta. Queda
+en el repositorio: una medición que solo existe en la sesión que la hizo no es
+una medición, es una anécdota.

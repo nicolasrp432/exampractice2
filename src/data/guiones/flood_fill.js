@@ -9,6 +9,13 @@
    es lo único que `fill` y sus vecinas dejan en la traza. */
 import { grid2d, callout } from '../../components/iso/scenes.js'
 
+/* LAS LLAMADAS IBAN HACIA ARRIBA, QUE EN UNA REJILLA ES IR POR ENCIMA DE OTRAS
+   CELDAS. Con `dy: -64` la pastilla aterrizaba sobre los dígitos de las filas
+   de arriba y se leían los dos textos superpuestos. En isométrico el punto de
+   partida {7,4} es justo el vértice de abajo del rombo, así que DEBAJO de él
+   no hay nada: ahí van. Lo detectó `legible.mjs` midiendo cajas de texto en
+   los 329 compases; a ojo se me había pasado tres veces. */
+
 /** El literal del código, líneas 76-80. */
 const ZONA = ['11111111', '10001001', '10010001', '10110001', '11100001']
 /** La salida del programa, tal cual: el segundo bloque de `stdout`. */
@@ -75,7 +82,7 @@ export default {
       lineas: [19, 20, 21],
       en: { linea: 20 },
       escena: () => rejilla(ZONA, (ch, x, y) => x === BX && y === BY, [
-        callout('inicio', BX, BY, "begin {7,4} → to_fill = '1'", { dy: -64, dx: -30 }),
+        callout('inicio', BX, BY, "begin {7,4} → to_fill = '1'", { dy: 64, dx: -30 }),
       ]),
       datos: [
         { label: 'begin', valor: '{ x: 7, y: 4 }' },
@@ -94,7 +101,7 @@ export default {
       escena: () => rejilla(
         ZONA,
         (ch, x, y) => (x === BX && y === BY) || (x === BX - 1 && y === BY) || (x === BX && y === BY - 1),
-        [callout('borde', BX, BY, 'a la derecha, x = 8: fuera', { dy: -64, dx: 10 })]
+        [callout('borde', BX, BY, 'a la derecha, x = 8: fuera', { dy: 64, dx: 10 })]
       ),
       datos: [
         { label: 'size', valor: '{ x: 8, y: 5 }' },
@@ -131,7 +138,7 @@ export default {
       escena: () => rejilla(
         ZONA.map((f, y) => (y === BY ? f.slice(0, BX) + 'F' + f.slice(BX + 1) : f)),
         (ch, x, y) => (x === BX - 1 && y === BY) || (x === BX && y === BY - 1),
-        [callout('cuatro', BX - 1, BY, 'las dos que están dentro', { dy: -64, dx: -40 })]
+        [callout('cuatro', BX - 1, BY, 'las dos que están dentro', { dy: 72, dx: -40 })]
       ),
       pie: 'Desde la celda marcada, a las vecinas que existen.',
     },

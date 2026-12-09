@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "validate": "node src/utils/validateData.js",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "legible": "node scripts/legible.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",
