@@ -58,8 +58,28 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Código: sin ligaduras.
+
+   JetBrains Mono las trae activadas, así que en el Dojo —el único sitio que
+   pinta el código en un <pre> sin resaltar— `rot_13` se leía así:
+
+       if (argc ≠ 2)
+       if (c ≥ 'a' && c ≤ 'z')
+       i⧺;
+
+   El texto del DOM es `!=`, `>=`, `<=` e `i++`: comprobado, no son datos
+   malos, es la fuente. En las demás pestañas no pasaba porque el resaltado de
+   sintaxis mete `!` y `=` en <span> distintos y eso rompe la ligadura, así
+   que el MISMO código se leía `!=` en Soluciones y `≠` en el Dojo.
+
+   En una app para un examen de C esto no es un detalle tipográfico. El
+   alumno tiene que escribir `!=` de memoria en el ordenador del examen, y
+   `≠` no es C: no está en el teclado y no compila. Una ligadura que cambia
+   lo que el alumno cree que hay que teclear sobra. */
 code, pre, .font-mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
 }
 
 /* ─── Scrollbar personalizada ─── */
