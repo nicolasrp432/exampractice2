@@ -4,8 +4,7 @@ import {
   FileText, Sparkles, Wand2, Copy, Check, Terminal, ShieldAlert,
   ArrowRight, CheckCircle2, BookOpen, Layers, Lightbulb, Zap, Code2, AlertTriangle
 } from 'lucide-react'
-import Editor from '@monaco-editor/react'
-import '@/lib/monacoSetup'
+import Editor from '@/components/editor/EditorDeCodigo'
 import clsx from 'clsx'
 import { decodeSubject, getToolById } from '@/utils/tools'
 import { allExercises } from '@/data/index.js'

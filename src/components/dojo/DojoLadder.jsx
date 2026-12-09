@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react'
-import Editor from '@monaco-editor/react'
-import '@/lib/monacoSetup'
+import Editor from '@/components/editor/EditorDeCodigo'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Eye, Search, Blocks, Wrench, PenTool, ChevronRight, ChevronLeft,

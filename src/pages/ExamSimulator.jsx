@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import Editor from '@monaco-editor/react'
-import '@/lib/monacoSetup'
+import Editor from '@/components/editor/EditorDeCodigo'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Play, CheckCircle2, XCircle, Clock3, Flag, SkipForward, Send } from 'lucide-react'
 import clsx from 'clsx'

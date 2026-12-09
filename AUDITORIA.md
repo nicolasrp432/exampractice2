@@ -1399,3 +1399,59 @@ captura, no razonándolos: apartar las barras a la derecha tapaba el `\0` de la
 cadena, y mandarlas al fondo tapaba el rótulo `argv[1]`. En esta proyección
 `sy = (x+y)·24 − z·26`, así que una barra de altura 6 se levanta 156 px y se mete
 en la fila de arriba **haga lo que haga** con `x` y con `y`.
+
+---
+
+## X. 2272 KB de editor en la página con cronómetro
+
+Medido con el navegador, no con el listado de `dist/`: cuánto JavaScript carga
+de verdad cada ruta hasta quedarse quieta.
+
+| ruta | antes | ahora |
+|---|---:|---:|
+| `/examen` | **3201 KB** | **929 KB** |
+| `/ejercicio/*` | 1174 KB | 1174 KB |
+| `/fundamentos` (portátil) | 1510 KB | 1510 KB |
+| `/` | 366 KB | 366 KB |
+
+De los 3201 KB de `/examen`, **2272 eran Monaco**. Entraban por importación
+estática desde cuatro archivos que repetían las mismas dos líneas:
+
+```js
+import Editor from '@monaco-editor/react'
+import '@/lib/monacoSetup'
+```
+
+`ExerciseDetail` ya había resuelto esto para el Dojo con un `lazy`, pero solo
+ahí. Ahora hay **una sola puerta** —`EditorDeCodigo`— con su `lazy`, su
+`Suspense` y su hueco reservado del alto exacto para que nada salte al llegar.
+Cuatro copias menos, y el editor se baja cuando se va a usar.
+
+Importa en `/examen` más que en ninguna otra: es la página con cronómetro. Lo
+primero que el alumno necesita es leer el subject y que el reloj arranque, no
+un editor que todavía no va a tocar.
+
+Comprobado en los cuatro sitios con el navegador, porque un `Suspense` que no
+resuelve no da ningún error: `/examen` monta el editor y acepta lo que se
+escribe, `/practicar/ft_atoi` lo monta, el peldaño «Modifica» del Dojo lo monta
+y el Decodificador de Subjects de `/herramientas` lo monta.
+
+`EditorDeCodigo.test.js` vigila que no vuelva a colarse: ningún archivo fuera
+de la puerta puede importar Monaco de forma estática, y dentro de la puerta
+`monacoSetup` tiene que resolverse antes que `@monaco-editor/react` —al revés,
+la primera carga saldría de jsdelivr y la PWA dejaría de arrancar sin red—. Es
+un fallo que no se nota programando: la página funciona igual, solo tarda.
+
+### Lo que NO se ha tocado, y por qué
+
+- **`ejercicios` son 498 KB en tres rutas** para enseñar un ejercicio. Medido
+  por campo: `versiones` 108 KB, `trampas` 71, `gdbSteps` 61, `campayoMetodo`
+  55, `palacio` 36 — **331 KB (65 %) que usa una sola pestaña cada uno**.
+  Partirlos en trozos perezosos como ya se hace con los recorridos es el
+  siguiente ahorro grande, pero mueve contenido que cinco pruebas de datos y
+  `validate` leen directamente de los módulos, así que no es un cambio de
+  importaciones: hay que llevarse las pruebas detrás.
+- **three.js son 512 KB en `/fundamentos`, solo en portátil**, porque el visor
+  del primer pilar cae dentro del pliegue y `CuandoSeVe` no llega a ahorrarlo.
+  Cargarlo con un clic en vez de al verse haría la página más ligera y el
+  pilar peor: el visor ES el contenido de ese pilar.

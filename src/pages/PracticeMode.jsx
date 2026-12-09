@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import Editor from '@monaco-editor/react'
-import '@/lib/monacoSetup'
+import Editor from '@/components/editor/EditorDeCodigo'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Play, Trash2, Sparkles, ChevronDown, ChevronUp, Eye, Timer,
