@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Lightbulb, Check, X } from 'lucide-react'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
+import Plegable from '@/components/common/Plegable'
 import { arquetipoDe, contenidoPropioDe } from '@/data/exerciseThinkingRegistry'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -90,8 +91,16 @@ function FormulaClave({ formulaClave }) {
   )
 }
 
-function Analogia({ texto }) {
+function Analogia({ texto, desnudo }) {
   if (!texto) return null
+  if (desnudo) {
+    return (
+      <p className="flex items-start gap-2 text-[13px] leading-relaxed text-ink-soft">
+        <Lightbulb size={14} className="mt-0.5 shrink-0 text-amber-600" />
+        <span>{texto}</span>
+      </p>
+    )
+  }
   return (
     <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
       <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
@@ -112,16 +121,19 @@ function Analogia({ texto }) {
  * examen de suspenderlo. Se puede cambiar de respuesta: el objetivo es
  * entenderlo, no puntuar.
  */
-function Quiz({ quiz }) {
+function Quiz({ quiz, desnudo }) {
   const [elegida, setElegida] = useState(null)
   if (!quiz?.question || !quiz?.options?.length) return null
   const acertada = elegida === quiz.correctIdx
+  const Caja = desnudo ? 'div' : 'section'
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-3.5">
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-        Compruébalo
-      </h3>
+    <Caja className={desnudo ? undefined : 'rounded-xl border border-line bg-surface p-3.5'}>
+      {!desnudo && (
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+          Compruébalo
+        </h3>
+      )}
       <p className="mb-2 text-[13px] font-medium leading-relaxed text-ink">{quiz.question}</p>
       <ul className="space-y-1.5">
         {quiz.options.map((opcion, i) => {
@@ -159,7 +171,7 @@ function Quiz({ quiz }) {
           {quiz.explanation}
         </p>
       )}
-    </section>
+    </Caja>
   )
 }
 
@@ -228,7 +240,11 @@ export default function AlgorithmThinkingGuide({ exercise }) {
 
       <FormulaClave formulaClave={formulaClave} />
 
-      <Analogia texto={propio?.analogia} />
+      {propio?.analogia && (
+        <Plegable titulo="Pensado de otra manera">
+          <Analogia texto={propio.analogia} desnudo />
+        </Plegable>
+      )}
 
       {/* AQUÍ NO VA EL PLAN, NI LAS TRAMPAS. Y no por ahorrar sitio.
 
@@ -250,7 +266,11 @@ export default function AlgorithmThinkingGuide({ exercise }) {
           que queda abajo. La lección guiada, que es lo que de verdad explica
           el ejercicio y existe en los 56, deja de estar enterrada. */}
 
-      <Quiz quiz={propio?.quiz} />
+      {propio?.quiz?.options?.length > 0 && (
+        <Plegable titulo="Compruébalo">
+          <Quiz quiz={propio.quiz} desnudo />
+        </Plegable>
+      )}
     </div>
   )
 }

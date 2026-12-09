@@ -35,6 +35,7 @@ import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide
 import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
 import TabStrip, { panelDePestana } from '@/components/common/TabStrip'
+import Plegable from '@/components/common/Plegable'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
 // El orden es el del trabajo real sobre un ejercicio de examen: leerlo,
@@ -248,7 +249,6 @@ function TabHistoria({ exercise }) {
   const yaHayImagen = Boolean(
     typeof localStorage !== 'undefined' && localStorage.getItem(`42prep-img-${exercise?.id}`)
   )
-  const [verGenerador, setVerGenerador] = useState(yaHayImagen)
 
   return (
     <div className="space-y-6">
@@ -285,28 +285,14 @@ function TabHistoria({ exercise }) {
       {activeMnemonicView === 'palacio' ? (
         <div className="space-y-4">
           <StoryCard palacio={exercise.palacio} relacionados={exercise.relacionados} />
-          <div className="card overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setVerGenerador((v) => !v)}
-              aria-expanded={verGenerador}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
-            >
-              <span className="flex items-center gap-2">
-                <Sparkles size={15} className="text-purple-500" />
-                Crear una imagen para recordarlo
-              </span>
-              <ChevronRight
-                size={16}
-                className={clsx('shrink-0 text-zinc-400 transition-transform', verGenerador && 'rotate-90')}
-              />
-            </button>
-            {verGenerador && (
-              <div className="border-t border-zinc-100 p-4">
-                <ImageGenerator exercise={exercise} />
-              </div>
-            )}
-          </div>
+          <Plegable
+            titulo="Crear una imagen para recordarlo"
+            icono={Sparkles}
+            tono="fuerte"
+            inicial={yaHayImagen}
+          >
+            <ImageGenerator exercise={exercise} />
+          </Plegable>
         </div>
       ) : (
         <CampayoMethodCard exercise={exercise} />
