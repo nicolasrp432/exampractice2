@@ -21,16 +21,74 @@ const COLOR = {
    escrita a mano y el recorrido generado desde la traza real.
    ──────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * El rótulo de la cabecera: qué líneas están encendidas.
+ *
+ * Decía siempre `líneas <mínima>–<máxima>`, y eso solo es cierto cuando el
+ * tramo es seguido. Medido sobre los 56 guiones: **160 de 314 compases**
+ * resaltan líneas sueltas, así que la etiqueta nombraba un rango lleno de
+ * líneas que NO están encendidas. En `flood_fill` ponía «líneas 19–74» para
+ * tres líneas. Un rótulo que no coincide con lo que se ve enseña a no fiarse
+ * de los rótulos.
+ */
+function rotuloDeLineas(active) {
+  const ns = [...active].sort((a, b) => a - b)
+  if (ns.length === 1) return `línea ${ns[0]}`
+  const seguido = ns[ns.length - 1] - ns[0] + 1 === ns.length
+  if (seguido) return `líneas ${ns[0]}–${ns[ns.length - 1]}`
+  if (ns.length <= 4) return `líneas ${ns.join(', ')}`
+  return `${ns.length} líneas, de la ${ns[0]} a la ${ns[ns.length - 1]}`
+}
+
 export function CodePanel({ code, activeLines, titulo = 'Código', extra = null, maxHeight = 360 }) {
   const lines = useMemo(() => String(code || '').split('\n'), [code])
   const coloreadas = useMemo(() => resaltarC(code), [code])
   const active = useMemo(() => new Set(activeLines || []), [activeLines])
-  const marca = useRef(null)
+  const caja = useRef(null)
 
   // En una traza real la línea activa salta por todo el archivo. Sin esto, el
   // alumno ve cambiar el diagrama y no encuentra la línea que lo explica.
+  //
+  // Se busca la ventana del alto del panel donde caben MÁS líneas encendidas,
+  // y se centra lo que haya dentro. Tres cosas que no hacía antes, las tres
+  // vistas en pantalla:
+  //
+  //  1. Un compás resalta varias líneas, no una. Con `scrollIntoView` sobre la
+  //     primera y `block: 'nearest'`, el navegador la dejaba pegada al borde de
+  //     abajo: en `flood_fill` la cabecera decía «líneas 75-81» y el literal de
+  //     la rejilla —de lo que habla el texto— se quedaba fuera.
+  //  2. Medido sobre los 56 guiones, 8 compases resaltan líneas separadas por
+  //     más de lo que cabe en el panel (`sort_list` pide la 2 y la 60). Ahí no
+  //     hay desplazamiento que las enseñe todas, pero sí el grupo mayor.
+  //  3. Se mide por rectángulos, no por `offsetTop`: `offsetTop` se cuenta
+  //     contra el ancestro POSICIONADO más cercano, y el `<pre>` no lo es.
+  //
+  // Y se calcula sobre la caja en vez de llamar a `scrollIntoView` porque ese
+  // mueve TODOS los contenedores con desplazamiento, la página incluida:
+  // centrar aquí dentro no debe dar un salto a la página.
   useEffect(() => {
-    marca.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    const pre = caja.current
+    if (!pre) return
+    const marcas = [...pre.querySelectorAll('[data-marca]')]
+    if (!marcas.length) return
+    const cero = pre.getBoundingClientRect().top - pre.scrollTop
+    const pos = marcas.map((el) => {
+      const r = el.getBoundingClientRect()
+      return { top: r.top - cero, bottom: r.bottom - cero }
+    })
+    const alto = pre.clientHeight
+    let mejor = { n: -1, desde: 0 }
+    for (const p of pos) {
+      const desde = p.top - 8
+      const n = pos.filter((q) => q.top >= desde && q.bottom <= desde + alto).length
+      if (n > mejor.n) mejor = { n, desde }
+    }
+    const dentro = pos.filter((q) => q.top >= mejor.desde && q.bottom <= mejor.desde + alto)
+    const centro = dentro.length
+      ? (dentro[0].top + dentro[dentro.length - 1].bottom) / 2 - alto / 2
+      : mejor.desde
+    const top = Math.max(0, Math.min(centro, pre.scrollHeight - alto))
+    pre.scrollTo({ top, behavior: 'smooth' })
   }, [activeLines])
 
   return (
@@ -42,7 +100,7 @@ export function CodePanel({ code, activeLines, titulo = 'Código', extra = null,
         {extra}
         {active.size > 0 && (
           <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-semibold text-accent">
-            {active.size === 1 ? `línea ${[...active][0]}` : `líneas ${Math.min(...active)}–${Math.max(...active)}`}
+            {rotuloDeLineas(active)}
           </span>
         )}
       </div>
@@ -50,6 +108,7 @@ export function CodePanel({ code, activeLines, titulo = 'Código', extra = null,
           JetBrains Mono los dibuja como ≥ y ≠, que es justo lo que el alumno
           NO debe teclear en el examen. */}
       <pre
+        ref={caja}
         className="overflow-auto py-1.5 text-[12px] leading-[1.55]"
         style={{ fontVariantLigatures: 'none', maxHeight }}
       >
@@ -59,7 +118,7 @@ export function CodePanel({ code, activeLines, titulo = 'Código', extra = null,
           return (
             <div
               key={n}
-              ref={on && n === Math.min(...active) ? marca : null}
+              data-marca={on ? '1' : undefined}
               className={clsx(
                 'grid grid-cols-[2.4rem_1fr] gap-2 px-1 transition-colors duration-200',
                 on && 'bg-accent/10'

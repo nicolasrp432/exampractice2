@@ -26,8 +26,7 @@ import assert from 'node:assert'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { planScene, sceneAt } from '../utils/trace/sceneFromTrace.js'
-import { pasoDe, datosDe } from '../utils/leccionDesdeGuion.js'
+import { pasoDe, datosDe, construirLeccion } from '../utils/leccionDesdeGuion.js'
 import { catalogo } from './catalogo.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -86,16 +85,29 @@ test('cada compás cae en un paso de la traza y dibuja algo', async () => {
     const g = (await import(join(GUIONES, `${id}.js`))).default
     const rec = JSON.parse(readFileSync(join(LECCIONES, `${id}.json`), 'utf8'))
     const pasos = aPasos(rec)
-    const plan = planScene(pasos, { fuente: rec.fuente, args: rec.args })
     const lineas = rec.fuente.split('\n').length
+    // Por `construirLeccion` y no por `sceneAt` a pelo: es el camino que usa la
+    // app, así que es el que hay que comprobar. La diferencia importa desde que
+    // un compás puede traer su propia `escena` —`flood_fill`, cuya rejilla no
+    // pasa por la traza—: midiendo el escenario por la traza, una `escena`
+    // rota no se vería.
+    const leccion = construirLeccion(g, rec, pasos)
+    assert.ok(leccion, `${id}: construirLeccion devuelve null`)
+    assert.equal(leccion.steps.length, g.compases.length, `${id}: faltan pasos`)
     let anterior = -1
-    for (const c of g.compases) {
+    g.compases.forEach((c, k) => {
       const i = pasoDe(pasos, c)
       assert.notEqual(i, null, `${id}/${c.tag}: la línea ${c.en?.linea} no tiene paso en la traza`)
       const paso = pasos[i]
+      const esc = leccion.steps[k].scene()
       assert.ok(
-        sceneAt(plan, paso).length > 0,
+        Array.isArray(esc) && esc.length > 0,
         `${id}/${c.tag}: el paso ${i} (línea ${paso.line}) deja el escenario en blanco`
+      )
+      // Una caja sin nada escrito es una caja que no dice nada.
+      assert.ok(
+        esc.some((it) => it && (it.label !== undefined || it.text !== undefined)),
+        `${id}/${c.tag}: el escenario tiene ${esc.length} piezas y ninguna lleva texto`
       )
       assert.ok(datosDe(paso, c).length >= 0, `${id}/${c.tag}: panel de datos roto`)
       for (const n of c.lineas || []) {
@@ -109,6 +121,6 @@ test('cada compás cae en un paso de la traza y dibuja algo', async () => {
         `${id}/${c.tag}: cae en el paso ${i}, anterior al ${anterior} del compás de antes; el recorrido retrocedería`
       )
       anterior = i
-    }
+    })
   }
 })

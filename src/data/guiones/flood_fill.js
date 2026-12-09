@@ -1,56 +1,120 @@
+/* La rejilla NO viene de la traza, y no puede venir: el instrumentador guarda
+   `zone` y `tab` como dirección (`0xa2`), nunca su contenido. Pero el dato
+   existe y está a la vista del alumno —es el literal `char *zone[]` de las
+   líneas 76 a 80, en el mismo panel de código, dos dedos a la izquierda del
+   dibujo— y la salida real del programa está en `stdout`. Son esas dos cosas
+   las que se dibujan aquí, y cada compás dice de dónde sale la suya.
+
+   Sin esto, los seis compases dibujaban un contador `i` de una cifra, porque
+   es lo único que `fill` y sus vecinas dejan en la traza. */
+import { grid2d, callout } from '../../components/iso/scenes.js'
+
+/** El literal del código, líneas 76-80. */
+const ZONA = ['11111111', '10001001', '10010001', '10110001', '11100001']
+/** La salida del programa, tal cual: el segundo bloque de `stdout`. */
+const RELLENA = ['FFFFFFFF', 'F000F00F', 'F00F000F', 'F0FF000F', 'FFF0000F']
+/** `t_point begin = {7, 4}` — línea 74. x es la columna, y la fila. */
+const BX = 7
+const BY = 4
+
+/** La rejilla, con las celdas que cumplan `marca` encendidas. */
+const rejilla = (filas, marca = null, extras = []) => [
+  ...grid2d(filas, { toneOf: (ch, x, y) => (marca && marca(ch, x, y) ? 'accent' : 'base') }),
+  ...extras,
+]
+
 export default {
   titulo: 'flood_fill',
-  idea: 'Rellenar una zona conexa marcando la celda y llamándose a sí misma en las cuatro vecinas.',
+  idea: 'Marcar la celda y llamarse a sí misma en las cuatro vecinas: la marca es lo que hace parar.',
   compases: [
     {
       tag: 'EL MAPA',
-      titulo: 'char ** es un array de filas',
-      cuerpo: 'No es una tabla de dos dimensiones de verdad: es un array de punteros, y cada puntero lleva una fila. Por eso se reserva en dos pasos, uno por nivel.',
-      lineas: [26, 32],
-      en: { linea: 32 },
-      pie: 'El array de filas, recién reservado.',
+      titulo: 'char *zone[] es un array de cadenas',
+      cuerpo: 'Cinco filas de ocho caracteres. No es una matriz de verdad: son cinco punteros, cada uno a una cadena. Por eso se indexa en dos pasos, tab[y][x].',
+      lineas: [75, 76, 77, 78, 79, 80, 81],
+      en: { linea: 81 },
+      escena: () => rejilla(ZONA),
+      pie: 'La rejilla del literal del código, tal cual.',
     },
     {
-      tag: 'CADA FILA',
-      titulo: 'size.x + 1 por fila: el \\0',
-      cuerpo: 'Cada fila se reserva y se cierra como una cadena. Ese terminador no lo usa el algoritmo, pero deja imprimir la fila de un tirón.',
-      lineas: [36, 37, 43],
-      en: { linea: 36, vez: 1 },
-      pie: 'La primera fila, reservada.',
-    },
-    {
-      tag: 'LA ZONA',
-      titulo: 'Y el relleno pasa por encima de esta rejilla',
-      cuerpo: 'La copia se hace celda a celda. Lo que el algoritmo verá es esto: unos y ceros, donde los ceros son la zona que se puede rellenar.',
-      lineas: [38, 40, 41],
-      en: { linea: 40, vez: 1 },
-      pie: 'La rejilla, celda a celda.',
+      tag: 'EL PUNTO',
+      titulo: 'Y el color se lee de donde se empieza',
+      cuerpo: 'flood_fill no recibe qué color rellenar. Lo saca de la celda de partida, begin = {7, 4}: fila 4, columna 7. Ahí hay un 1, así que to_fill vale 1.',
+      aviso: 'Si la celda de partida ya fuera F, la primera comprobación fallaría y no se rellenaría nada. No es un error: es el caso de rellenar algo ya relleno.',
+      // Sin la 74: `begin` ya está en el panel de datos, y pedirla obligaba al
+      // panel a abarcar 56 líneas para enseñar tres.
+      lineas: [19, 20, 21],
+      en: { linea: 20 },
+      escena: () => rejilla(ZONA, (ch, x, y) => x === BX && y === BY, [
+        callout('inicio', BX, BY, "begin {7,4} → to_fill = '1'", { dy: -64, dx: -30 }),
+      ]),
+      datos: [
+        { label: 'begin', valor: '{ x: 7, y: 4 }' },
+        { label: 'tab[4][7]', valor: "'1'" },
+        { label: 'to_fill', valor: "'1'" },
+      ],
+      pie: 'La celda de partida, y el color que sale de ella.',
     },
     {
       tag: 'EL FRENO',
       titulo: 'Primero los bordes, después el contenido',
-      cuerpo: 'El orden de la condición no es negociable: si se comprueba tab[cur.y][cur.x] antes de saber que la celda existe, se lee fuera del mapa.',
-      aviso: 'El || corta en cuanto algo es verdad, y eso es lo que hace segura la lectura. Invertir los términos compila y revienta.',
-      lineas: [7, 9, 10, 11],
-      en: { linea: 40, vez: 8 },
-      pie: 'La rejilla sobre la que se aplicará el relleno.',
+      cuerpo: 'Desde {7,4} una de las cuatro vecinas es la columna 8, que no existe, y otra es la fila 5, que tampoco. El orden de la condición es lo que evita leerlas.',
+      aviso: 'Comprobar tab[cur.y][cur.x] antes de saber que la celda existe compila y lee fuera del mapa. El || corta en cuanto algo es verdad, y eso es lo que lo hace seguro.',
+      lineas: [9, 10, 11],
+      en: { linea: 8, vez: 1 },
+      escena: () => rejilla(
+        ZONA,
+        (ch, x, y) => (x === BX && y === BY) || (x === BX - 1 && y === BY) || (x === BX && y === BY - 1),
+        [callout('borde', BX, BY, 'a la derecha, x = 8: fuera', { dy: -64, dx: 10 })]
+      ),
+      datos: [
+        { label: 'size', valor: '{ x: 8, y: 5 }' },
+        { label: 'vecinas válidas', valor: '{6,4} y {7,3}' },
+        { label: 'vecinas fuera', valor: '{8,4} y {7,5}' },
+      ],
+      pie: 'Encendidas, la celda y las dos vecinas que sí existen.',
     },
     {
       tag: 'MARCAR ANTES',
       titulo: 'La celda se pinta antes de recursar',
-      cuerpo: 'Esa línea es la que hace terminar el algoritmo: una celda ya marcada deja de valer to_fill, así que la siguiente llamada que llegue a ella se da la vuelta.',
+      cuerpo: 'Esta línea es la que hace terminar el algoritmo. Una celda ya marcada deja de valer to_fill, así que la siguiente llamada que llegue a ella se da la vuelta en la condición.',
       aviso: 'Marcar después de las cuatro llamadas provoca recursión infinita: dos celdas vecinas se llamarían la una a la otra para siempre.',
-      lineas: [12, 13, 14, 15, 16],
-      en: { linea: 43 },
-      pie: 'Una fila ya copiada y cerrada.',
+      lineas: [12],
+      en: { linea: 12, vez: 1 },
+      // El resultado de ejecutar esa línea una vez: la celda de partida pasa a
+      // 'F'. No es una suposición, es lo que hace la asignación.
+      escena: () => rejilla(
+        ZONA.map((f, y) => (y === BY ? f.slice(0, BX) + 'F' + f.slice(BX + 1) : f)),
+        (ch) => ch === 'F'
+      ),
+      datos: [
+        { label: 'tab[4][7]', valor: "'1' → 'F'" },
+        { label: 'to_fill', valor: "'1'  (sin cambiar)" },
+      ],
+      pie: 'La misma rejilla después de ejecutar esa única línea.',
     },
     {
-      tag: 'EL COLOR',
-      titulo: 'Y to_fill se lee del punto de partida',
-      cuerpo: 'flood_fill no recibe qué color rellenar: lo saca de la celda donde empieza. Así el algoritmo se expande por todo lo que sea igual a eso y se para en lo demás.',
-      lineas: [19, 21],
-      en: { linea: 44 },
-      pie: 'Estado al cerrar la primera fila.',
+      tag: 'LAS CUATRO',
+      titulo: 'Izquierda, derecha, arriba y abajo',
+      cuerpo: 'Cuatro llamadas, una por vecina. Cada una repite todo el proceso, y la que caiga en un 0, en una F o fuera del mapa se da la vuelta sin tocar nada.',
+      lineas: [13, 14, 15, 16],
+      en: { linea: 13, vez: 1 },
+      escena: () => rejilla(
+        ZONA.map((f, y) => (y === BY ? f.slice(0, BX) + 'F' + f.slice(BX + 1) : f)),
+        (ch, x, y) => (x === BX - 1 && y === BY) || (x === BX && y === BY - 1),
+        [callout('cuatro', BX - 1, BY, 'las dos que están dentro', { dy: -64, dx: -40 })]
+      ),
+      pie: 'Desde la celda marcada, a las vecinas que existen.',
+    },
+    {
+      tag: 'EL RESULTADO',
+      titulo: 'Toda la zona conexa, y solo ella',
+      cuerpo: 'En este mapa todos los unos están conectados entre sí por la fila de arriba, así que todos acaban en F. Los ceros no se tocan: el relleno nunca cruza por una celda distinta de to_fill.',
+      aviso: 'El relleno solo se mueve en cuatro direcciones. Dos celdas que únicamente se tocan en diagonal NO están conectadas, aunque en el dibujo parezcan pegadas: por ahí no pasa.',
+      lineas: [88, 89],
+      en: { linea: 91 },
+      escena: () => rejilla(RELLENA, (ch) => ch === 'F'),
+      pie: 'La salida real del programa, segundo bloque.',
     },
   ],
 }

@@ -146,7 +146,51 @@ function escalaDe(visto, contadores) {
 }
 
 /** El reparto de UNA función, decidido con todos sus pasos. */
+/**
+ * ¿Puede este marco tener en la mano los argumentos del programa?
+ *
+ * El plan de un marco que no dibuja nada hereda los argumentos del terminal
+ * —ver `argumentos` más abajo, y el motivo es bueno: une lo que escribes en
+ * `./solution "hola"` con lo que entra en la función—. Pero se aplicaba a
+ * TODOS los marcos, y la mayoría no ven ese texto en su vida.
+ *
+ * Medido sobre los 56: **149 pasos de 12 ejercicios** dibujaban el argumento
+ * en un marco donde no está. El peor era `flood_fill`: sus 29 pasos dentro de
+ * `make_area`, `print_area` y `free_area` pintaban las letras `s a m p l e`
+ * —el token que el arnés le pasa por la línea de órdenes— mientras el texto
+ * de la lección hablaba de la rejilla. No es un dibujo pobre: es un dibujo de
+ * otra cosa, con un pie de foto que afirma lo que no se ve. Eso es peor que
+ * el lienzo en blanco, porque el alumno no tiene cómo saber que le engañan.
+ *
+ * El criterio son dos casos, y los dos son comprobables:
+ *
+ *   1. El marco tiene `argv` o `argc` entre sus variables: son suyos.
+ *   2. Su firma recibe un `char *` —UNA estrella—, así que la cadena que
+ *      recorre puede ser el argumento. `ft_atoi(char *str)` sí;
+ *      `make_area(t_point size, char **zone)` no, y `cmp_int(int *a, int *b)`
+ *      tampoco.
+ *
+ * El tipo trazado no sirve para esto: el instrumentador aplana `char *`,
+ * `char **` e `int *` a la palabra «puntero». La firma sí lo distingue, y la
+ * fuente ya viaja hasta aquí para el detector de bits.
+ */
+function recibeCadena(fuente, fn, pasos) {
+  if (!fn) return true
+  if ((pasos || []).some((p) => (p.variables || []).some((v) => v.name === 'argv' || v.name === 'argc'))) return true
+  if (!fuente) return true // Sin fuente no se puede decidir: mejor de más.
+  // La firma: el nombre seguido de un paréntesis, con la lista de parámetros
+  // hasta el cierre. `[^)]*` basta porque en C un parámetro no lleva paréntesis
+  // propios salvo punteros a función, que no aparecen en estos 56.
+  const m = new RegExp(`\\b${fn}\\s*\\(([^)]*)\\)`).exec(fuente)
+  if (!m) return true
+  return m[1].split(',').some((par) => /\bchar\b[^,*]*\*(?!\s*\*)/.test(par))
+}
+
 function planDeMarco(pasos, opts) {
+  // ¿Puede este marco estar tocando el argumento del terminal? Se decide antes
+  // de nada porque de ello dependen los DOS sitios que lo dibujan: el carril
+  // inventado de más abajo y los campos `argumentos`/`args` del final.
+  const puedeArgs = recibeCadena(opts.fuente, opts.fn, pasos)
   const visto = new Map() // nombre -> { tipos:Set, valores:Set, maxLen, ultima }
 
   for (const p of pasos) {
@@ -236,9 +280,15 @@ function planDeMarco(pasos, opts) {
   // carácter no es un apoyo visual, es ruido que además tapa lo único que de
   // verdad cambia —los números— porque los escalares solo se dibujan cuando no
   // hay carril. Sin índice que lo señale, no hay carril que inventar.
+  //
+  // Y solo si el marco puede tener ese texto en la mano: ver `recibeCadena`.
+  // Sin esa condición, `make_area` y `print_area` de `flood_fill` pintaban las
+  // letras de `s a m p l e` —el token que el arnés le pasa por la línea de
+  // órdenes— porque tienen una `i` y una `j` que se mueven, y la `i` necesitaba
+  // algo a lo que apuntar.
   const argv1 = String(opts.args?.[0] ?? '')
   const hayQuienLoRecorra = enteros.some((e) => e.semueve && NOMBRES_INDICE.test(e.nombre))
-  if (!carriles.length && argv1 && hayQuienLoRecorra) {
+  if (!carriles.length && argv1 && hayQuienLoRecorra && puedeArgs) {
     carriles.push({ nombre: 'argv[1]', maxLen: argv1.length, fijo: argv1 })
   }
 
@@ -302,13 +352,13 @@ function planDeMarco(pasos, opts) {
     // en `first_word` el mismo texto dos veces (la fila de argv y el carril
     // que ya existia), y en `max` la barra de `tab` —que son esos mismos
     // tres numeros— montada encima de las cajas de argv.
-    argumentos: vacio ? (opts.args || []).map(String) : [],
+    argumentos: vacio && puedeArgs ? (opts.args || []).map(String) : [],
     // Y aparte, los argumentos a secas: el marco puede dibujar mucho y aun
     // asi tener PASOS sueltos sin nada —la llave de apertura, las
     // declaraciones, antes de que ninguna variable tenga valor—. `sceneAt`
     // los usa como ultimo recurso para ese paso concreto. Medido: 55 de los
     // 1709 pasos abrian el escenario en blanco, y `max` abria seis seguidos.
-    args: (opts.args || []).map(String),
+    args: puedeArgs ? (opts.args || []).map(String) : [],
     // `sceneAt` dibuja con el plan DEL MARCO, no con el de cabeza, asi que
     // estos dos tienen que viajar hasta aqui o el modo bits no se entera.
     bits: Boolean(opts.bits),
@@ -351,7 +401,7 @@ export function planScene(steps, opts = {}) {
   }
 
   const marcos = new Map()
-  for (const [fn, suyos] of porFn) marcos.set(fn, planDeMarco(suyos, resuelto))
+  for (const [fn, suyos] of porFn) marcos.set(fn, planDeMarco(suyos, { ...resuelto, fn }))
 
   // El marco con más pasos representa al plan para quien solo pregunta si hay
   // algo que dibujar, y da el reparto por defecto si un paso no dice función.

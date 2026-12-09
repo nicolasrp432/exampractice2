@@ -217,12 +217,66 @@ function colapsar(pasos, repes) {
   return pasos.map((_, k) => k).filter((k) => !fuera.has(k))
 }
 
+/**
+ * Reparto del presupuesto por FUNCIÓN, cuando el tramo contiguo deja alguna
+ * sin visitar ni una vez.
+ *
+ * El tramo contiguo tiene un punto ciego: si lo primero que hace el programa es
+ * un bucle largo, se come los 48 pasos antes de llegar al algoritmo. Medido
+ * sobre los 56, le pasa a UNO: `flood_fill` gasta sus 48 pasos dentro de
+ * `make_area` —el copiador de rejilla del arnés— y `fill`, `flood_fill`,
+ * `print_area` y `free_area` no aparecen en la traza. La lección del ejercicio
+ * más difícil del nivel 4 no enseñaba su algoritmo.
+ *
+ * Aquí la regla es «toda función que se ejecuta sale en la lección», y esta
+ * función se aplica exactamente cuando esa regla se incumple. No es un caso
+ * especial para `flood_fill`: es la regla, allí donde muerde.
+ *
+ * El reparto es por llenado de agua: se sirve primero a las funciones con menos
+ * pasos —que caben enteras— y lo que no gastan engorda la cuota de las demás,
+ * así que `main` y el bucle largo se quedan con el resto en vez de con todo.
+ * Dentro de cada función, el mismo criterio que fuera: el principio seguido y
+ * el último paso, que es donde está el resultado.
+ */
+function repartir(pasos, tope) {
+  const orden = []
+  const porFn = new Map()
+  pasos.forEach((idx, k) => {
+    const fn = pasos[k].functionName || 'main'
+    if (!porFn.has(fn)) { porFn.set(fn, []); orden.push(fn) }
+    porFn.get(fn).push(k)
+  })
+  const cola = [...orden].sort((a, b) => porFn.get(a).length - porFn.get(b).length)
+  let resto = tope
+  let quedan = cola.length
+  const elegidos = []
+  for (const fn of cola) {
+    const suyos = porFn.get(fn)
+    const cuota = Math.max(1, Math.floor(resto / quedan))
+    if (suyos.length <= cuota) {
+      elegidos.push(...suyos)
+      resto -= suyos.length
+    } else {
+      elegidos.push(...suyos.slice(0, cuota - 1), suyos[suyos.length - 1])
+      resto -= cuota
+    }
+    quedan--
+  }
+  return [...new Set(elegidos)].sort((a, b) => a - b)
+}
+
 function elegir(pasos, tope) {
   if (pasos.length <= tope) return pasos.map((_, i) => i)
   const reducidos = colapsar(pasos, REPES)
   if (reducidos.length <= tope) return reducidos
-  // Y si aun colapsado no cabe, el tramo contiguo de siempre sobre lo que queda.
-  return [...reducidos.slice(0, tope - 1), reducidos[reducidos.length - 1]]
+  // El tramo contiguo de siempre sobre lo que queda…
+  const contiguo = [...reducidos.slice(0, tope - 1), reducidos[reducidos.length - 1]]
+  // …salvo que deje alguna función sin visitar: entonces se reparte.
+  const todas = new Set(pasos.map((p) => p.functionName || 'main'))
+  const vistas = new Set(contiguo.map((k) => pasos[k].functionName || 'main'))
+  if (vistas.size === todas.size) return contiguo
+  const repartido = repartir(reducidos.map((k) => pasos[k]), tope).map((i) => reducidos[i])
+  return repartido
 }
 
 /**

@@ -87,7 +87,19 @@ export function construirLeccion(guion, recorrido, pasos) {
       lines: c.lineas || [],
       // Una función, no un array: `LessonView` la llama al pintar, igual que
       // hacen las lecciones escritas a mano.
-      scene: () => (paso ? sceneAt(plan, paso) : []),
+      //
+      // `compas.escena` la sustituye cuando la traza NO tiene el dato. El caso
+      // que lo motiva es `flood_fill`: su rejilla es un `char *zone[]` en el
+      // código, y el instrumentador solo guarda de ella la dirección
+      // (`0xa2`), así que sus seis compases dibujaban un contador. El dato
+      // existe —está en el literal que el alumno tiene en el panel de código,
+      // dos dedos a la izquierda del dibujo— pero no pasa por la traza.
+      //
+      // Esto no es una puerta para inventar escenas: la lección escrita a mano
+      // de `repeat_alpha` ya construye las suyas así, y lo que se hace aquí es
+      // dejar que el formato corto llegue donde llega el largo. Quien use el
+      // hueco tiene que poder señalar de dónde sale cada caja.
+      scene: c.escena ? () => c.escena(paso) : () => (paso ? sceneAt(plan, paso) : []),
       datos: datosDe(paso, c),
       caption: c.pie,
     }
