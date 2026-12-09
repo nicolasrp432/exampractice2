@@ -232,8 +232,23 @@ function TabLogicaVisual({ exercise }) {
   return <AlgorithmThinkingGuide exercise={exercise} />
 }
 
+/* LA MITAD DE ESTA PESTAÑA ERA UN GENERADOR DE IMÁGENES VACÍO
+
+   Medido: 1.728 letras y 898 px, de los cuales el 60 % lo ocupaba un panel
+   que decía «Sin imagen generada aún» con cinco estilos, cuatro proporciones
+   y un prompt editable. Lo que el alumno viene a leer —la habitación del
+   palacio, las anclas, los ejercicios hermanos— iba apretado en la mitad
+   izquierda.
+
+   El generador no se va: puede valer, y guarda la imagen por ejercicio. Pero
+   deja de ser lo primero. El contenido de memoria ocupa el ancho entero y la
+   imagen es un desplegable, cerrado mientras no haya una ya guardada. */
 function TabHistoria({ exercise }) {
   const [activeMnemonicView, setActiveMnemonicView] = useState('palacio') // 'palacio' | 'campayo'
+  const yaHayImagen = Boolean(
+    typeof localStorage !== 'undefined' && localStorage.getItem(`42prep-img-${exercise?.id}`)
+  )
+  const [verGenerador, setVerGenerador] = useState(yaHayImagen)
 
   return (
     <div className="space-y-6">
@@ -249,7 +264,9 @@ function TabHistoria({ exercise }) {
           )}
         >
           <span>🏰</span>
-          <span>Palacio de la Memoria & Nano Banana</span>
+          {/* Ya no se llama «& Nano Banana»: el generador dejó de ser la
+              mitad de la pestaña, así que no manda en el nombre. */}
+          <span>Palacio de la Memoria</span>
         </button>
         <button
           onClick={() => setActiveMnemonicView('campayo')}
@@ -266,9 +283,30 @@ function TabHistoria({ exercise }) {
       </div>
 
       {activeMnemonicView === 'palacio' ? (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-4">
           <StoryCard palacio={exercise.palacio} relacionados={exercise.relacionados} />
-          <ImageGenerator exercise={exercise} />
+          <div className="card overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setVerGenerador((v) => !v)}
+              aria-expanded={verGenerador}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles size={15} className="text-purple-500" />
+                Crear una imagen para recordarlo
+              </span>
+              <ChevronRight
+                size={16}
+                className={clsx('shrink-0 text-zinc-400 transition-transform', verGenerador && 'rotate-90')}
+              />
+            </button>
+            {verGenerador && (
+              <div className="border-t border-zinc-100 p-4">
+                <ImageGenerator exercise={exercise} />
+              </div>
+            )}
+          </div>
         </div>
       ) : (
         <CampayoMethodCard exercise={exercise} />
