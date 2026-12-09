@@ -1,3 +1,12 @@
+/* `verificar` congela el caso de prueba contra el que está escrito este texto.
+   No comprueba la prosa —eso no se puede automatizar: de las 92 citas «...» de
+   los 56 guiones, 35 son ejemplos genéricos legítimos—, pero sí impide que el
+   caso cambie por debajo sin que nadie se entere. Ya pasó: al mejorar la
+   elección de casos, cuatro guiones se quedaron con afirmaciones falsas y los
+   225 tests siguieron en verde. Esto rompe el test y obliga a releer. */
+export const verificar = (recorrido) =>
+  JSON.stringify(recorrido.args) === '["bar","foobar"]' && recorrido.stdout.trim() === 'bar'
+
 export default {
   titulo: 'wdmatch',
   idea: 'Comprobar si la primera cadena se puede escribir usando las letras de la segunda, en orden y sin repetir.',
@@ -21,7 +30,7 @@ export default {
     {
       tag: 'ACIERTO',
       titulo: 'Coinciden: los dos suben',
-      cuerpo: 'La h de s1 está en s2, así que i pasa a 1 y j también. La siguiente letra de s1 se buscará a partir de donde se quedó j, nunca antes.',
+      cuerpo: 'La b de s1 está en s2, en la posición 3. i pasa a 1 y j a 4: la siguiente letra de s1 se buscará a partir de ahí, nunca antes.',
       lineas: [14, 15, 16],
       en: { linea: 15, vez: 1 },
       pie: 'Primer acierto, los dos cursores avanzados.',
@@ -29,7 +38,7 @@ export default {
     {
       tag: 'EL ORDEN',
       titulo: 'Y por eso el orden importa',
-      cuerpo: 'j no vuelve atrás nunca. «olh» no se podría formar con «hello» aunque tenga las tres letras: tienen que aparecer en el mismo orden.',
+      cuerpo: 'j no vuelve atrás nunca. «rab» no se podría formar con «foobar» aunque tenga las tres letras: la r está detrás de la a y de la b.',
       lineas: [12, 16],
       en: { linea: 16, vez: 5 },
       pie: 'Los dos cursores al final del recorrido.',

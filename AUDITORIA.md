@@ -2254,12 +2254,69 @@ mal un rótulo que escribí yo: ponía `a = 0xa2` al lado de una caja con un 3.
 Lo que vale `0xa2` es `&a`, y poner lo otro dice una cosa falsa justo en el
 ejercicio donde más daño hace.
 
-### Los 35 que quedan, y por qué
+### Los 35 que quedaban: 18, y por qué los otros no
 
-No son todos arreglables, y conviene decir cuáles no. `ft_strlen`, `ft_putstr`
-y `ft_strdup` tienen un primer compás de una pieza porque ahí solo existe el
-argumento: el resto de sus compases dibujan catorce o quince. `pgcd`, `lcm`,
-`do_op` y `add_prime_sum` dibujan dos o tres barras porque **son** dos o tres
-números: no hay más que enseñar. Los que sí quedan pendientes de verdad son
-`ft_range`/`ft_rrange` —el array devuelto no viaja en la traza, solo su
-dirección— y las tablas de banderas de `inter` y `union`, por lo mismo.
+Dejé escrito aquí que `pgcd`, `lcm`, `do_op` y `add_prime_sum` «dibujan dos o
+tres barras porque **son** dos o tres números: no hay más que enseñar». Era
+falso, y es justo el tipo de frase que sirve para no hacer el trabajo. Lo que
+hay que dibujar en un ejercicio aritmético no es su estado —ahí sí hay dos
+escalares— sino **lo que el código decide**, que es otra cosa y sí se puede
+derivar de los datos:
+
+| ejercicio | lo que se dibuja ahora |
+|---|---|
+| `add_prime_sum` | la tira del 2 a n con lo que le pasó a cada número, y dentro de `is_prime` los divisores que el bucle prueba **y los que la raíz ahorra** |
+| `lcm` | la identidad pieza a pieza, y en el último compás la escalera del 1 al 12 donde el 4 y el 6 se encuentran |
+| `pgcd` | la vuelta de Euclides: qué rescata `tmp`, qué resto entra en `b` y cuál es el par de la siguiente vuelta |
+| `do_op` | las cinco ramas del if-else con la que se cumple, más la conversión dígito a dígito y la recursión que escribe el 42 |
+| `ft_range` / `ft_rrange` | el array creciendo celda a celda, con las que aún no se han escrito como `?` |
+| `inter` / `union` | el recorrido de las cadenas con el estado de cada carácter |
+
+Compases de dos piezas o menos: **54 → 35 → 18**. Los 18 que quedan son casi
+todos primeros compases donde de verdad solo existe el argumento (`ft_strlen`,
+`ft_putstr`, `ft_strdup`: el resto de sus compases dibujan catorce o quince).
+
+La tabla de 256 banderas de `inter` y `union` sigue sin dibujarse, y eso sí es
+deliberado: 249 casillas estarían siempre vacías y su contenido no viaja en la
+traza. Lo que enseña el ejercicio es el recorrido, no el array.
+
+### Tres cosas que solo se vieron mirando la pantalla
+
+El test dice que la escena no está vacía. No dice que se lea. Tres defectos
+pasaron los 225 tests y se cazaron en capturas del build de producción:
+
+1. **La losa alta tapa a su vecina.** En `do_op` el operador que se cumple,
+   dibujado más alto entre los otros cuatro pegados, ocultaba el `-` y el `/`.
+   Separados de dos en dos. En `union` e `inter` pasaba con las letras: se
+   quitó la altura y el estado lo lleva el tono.
+2. **El gris dice «aún no», no «descartado».** Un carácter repetido ya está
+   decidido; pintarlo en gris perdía su letra detrás de la casilla siguiente,
+   y esa letra es la que explica por qué no sale. Ahora va en losa llena y lo
+   que distingue al que sí sale es un punto encima.
+3. **El foco no puede señalar lo que no ha pasado.** El trazador guarda el
+   estado DESPUÉS de la línea, así que en el `i++` la `i` ya apunta al carácter
+   siguiente. `inter` resaltaba la `o` mientras el texto hablaba de la segunda
+   `l`. Ahora el foco va siempre en el carácter cuya suerte acaba de decidirse.
+
+### Lo que se reutiliza, y lo que no
+
+`pgcd` y la auxiliar `gcd` de `lcm` son el mismo algoritmo, y los dos guiones
+lo dicen con palabras. Ahora lo dice también el código: una sola escena en
+`_lib/euclides.js`, parametrizada por los cuatro números de línea, porque es lo
+único que cambia entre las dos fuentes. Igual `ft_range` y `ft_rrange`, cuyas
+fuentes son idénticas salvo una línea: una sola escena en `_lib/rango.js`
+parametrizada por esa fórmula. Si hubiera dos copias de veinte líneas, la
+lección y el código se contradirían.
+
+`barRow` aprendió dos cosas que sirven a todos: una celda `null` se dibuja como
+`?` —el estado real de la memoria recién salida de `malloc`, que no es un cero—
+y un `subOf` para rotular los índices.
+
+### La regla que no se puede automatizar
+
+Una escena con datos copiados se queda vieja en silencio. Nueve guiones exportan
+ya `verificar(recorrido)` y el test la ejecuta siempre que existe. No comprueba
+la prosa —de las 92 citas «...» de los 56 guiones, 35 son ejemplos genéricos
+legítimos— pero sí congela el caso contra el que se escribió el texto. Ya pasó
+una vez: al mejorar la elección de casos de prueba, cuatro guiones se quedaron
+con afirmaciones falsas y los 225 tests siguieron en verde.

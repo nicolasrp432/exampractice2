@@ -87,20 +87,31 @@ test('los datos embebidos en un guion siguen coincidiendo con su traza', async (
   // existe, en el código o en la salida—, pero es copiado, y lo copiado se
   // queda viejo. Un guion que embeba datos exporta `verificar(recorrido)`, y
   // aquí se ejecuta: si una solución cambia y se regeneran las trazas, salta.
+  // La otra mitad de lo mismo: un guion también puede CITAR valores concretos
+  // en su prosa —«0 - 33 da -33»— y eso tampoco se puede comprobar solo. De
+  // las 92 citas «...» de los 56 guiones, 35 son ejemplos genéricos legítimos,
+  // así que un test sobre las citas sería todo falsos positivos. Lo que sí se
+  // puede es congelar el caso contra el que está escrito el texto: así, si el
+  // caso cambia, el test rompe y alguien relee. Hizo falta: al mejorar la
+  // elección de casos, cuatro guiones se quedaron con afirmaciones falsas
+  // —`ft_strcmp` decía «0 - 0 da 0» con un resultado de -33— y los 225 tests
+  // siguieron en verde.
   let comprobados = 0
   for (const id of ids) {
     const mod = await import(join(GUIONES, `${id}.js`))
     const conEscena = mod.default.compases.some((c) => c.escena)
-    if (!conEscena) continue
-    assert.equal(
-      typeof mod.verificar, 'function',
-      `${id}: tiene compases con escena propia y no exporta verificar()`
-    )
+    if (conEscena) {
+      assert.equal(
+        typeof mod.verificar, 'function',
+        `${id}: tiene compases con escena propia y no exporta verificar()`
+      )
+    }
+    if (typeof mod.verificar !== 'function') continue
     const rec = JSON.parse(readFileSync(join(LECCIONES, `${id}.json`), 'utf8'))
     assert.ok(mod.verificar(rec), `${id}: los datos del guion ya no coinciden con su traza`)
     comprobados++
   }
-  assert.ok(comprobados >= 4, `solo se comprobaron ${comprobados} guiones con escena propia`)
+  assert.ok(comprobados >= 6, `solo se comprobaron ${comprobados} guiones`)
 })
 
 test('cada compás cae en un paso de la traza y dibuja algo', async () => {

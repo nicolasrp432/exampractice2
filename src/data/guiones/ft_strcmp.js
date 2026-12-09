@@ -1,3 +1,12 @@
+/* `verificar` congela el caso de prueba contra el que está escrito este texto.
+   No comprueba la prosa —eso no se puede automatizar: de las 92 citas «...» de
+   los 56 guiones, 35 son ejemplos genéricos legítimos—, pero sí impide que el
+   caso cambie por debajo sin que nadie se entere. Ya pasó: al mejorar la
+   elección de casos, cuatro guiones se quedaron con afirmaciones falsas y los
+   225 tests siguieron en verde. Esto rompe el test y obliga a releer. */
+export const verificar = (recorrido) =>
+  JSON.stringify(recorrido.args) === '["hello","hello!"]' && recorrido.stdout.trim() === '-33'
+
 export default {
   titulo: 'ft_strcmp',
   idea: 'Avanzar mientras los dos caracteres coincidan y devolver la diferencia del primero que no.',
@@ -30,7 +39,7 @@ export default {
     {
       tag: 'EL FINAL',
       titulo: 'Las dos acaban a la vez',
-      cuerpo: 'Cinco vueltas y el cursor llega al \\0 de las dos. Ahí la condición es falsa por el segundo término, no por el primero: los caracteres sí coincidían.',
+      cuerpo: 'Cinco vueltas y el cursor llega al \\0 de s1. En s2 ahí hay un «!», así que la condición falla por el primer término: los caracteres dejan de coincidir.',
       lineas: [6],
       en: { linea: 7, vez: 5 },
       pie: 'El cursor al final de las dos cadenas.',
@@ -38,7 +47,7 @@ export default {
     {
       tag: 'LA RESTA',
       titulo: 'Y la diferencia es cero',
-      cuerpo: 'Se restan los dos bytes donde paró. Ahí hay dos \\0, así que 0 - 0 da 0: iguales. Si hubiera diferencia, el signo diría cuál va antes.',
+      cuerpo: 'Se restan los dos bytes donde paró: el \\0 de s1 vale 0 y el «!» de s2 vale 33. 0 - 33 da -33, negativo, que significa que «hello» va antes.',
       aviso: 'El cast a unsigned char no es decorativo: con char firmado, un byte de más de 127 es negativo y el signo del resultado sale al revés.',
       lineas: [8],
       en: { linea: 8 },

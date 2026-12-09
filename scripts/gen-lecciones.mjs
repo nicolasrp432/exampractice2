@@ -126,7 +126,33 @@ function mejorCaso(ex, bin, dir, full) {
       fallido: !stdout.trim() || stdout.trim() === '(null)',
       // Un argumento vacío o cero suele saltarse el algoritmo por la puerta de
       // atrás: `pgcd 0 5` devuelve 5 sin aplicar Euclides ni una vez.
-      degenerado: args.length === 0 || args.some((a) => a === '' || a === '0'),
+      //
+      // Y dos formas más de entrada trivial, las dos vistas midiendo por qué
+      // `inter` y `union` elegían el peor caso que tenían:
+      //
+      //  · ARGUMENTOS REPETIDOS. `inter hello hello` hace que la pregunta «¿está
+      //    este carácter en la otra cadena?» responda que sí SIEMPRE, así que la
+      //    rama que de verdad decide no se ve nunca. La cobertura de líneas no
+      //    lo detecta porque esa rama vive en un `&&`, no en una línea propia.
+      //
+      //  · SALIDA = SUMA DE LAS ENTRADAS. Si lo que sale mide lo mismo que todo
+      //    lo que entró, la función no descartó nada. `union abc xyz` imprime
+      //    `abcxyz`: una concatenación, con el descarte de repetidos —que es
+      //    TODO el ejercicio— sin ocurrir ni una vez.
+      //
+      //    Esa segunda SOLO para cadenas, y el motivo lo dio una medición: con
+      //    números, que las longitudes coincidan es casualidad. `lcm 4 6` da
+      //    `12` —dos cifras, igual que «46»— y la regla lo descartaba a favor
+      //    de `lcm 2 3`, que son coprimos y por tanto el caso MENOS
+      //    interesante de un mínimo común múltiplo. Contar caracteres solo
+      //    dice algo donde los caracteres son el dato.
+      degenerado:
+        args.length === 0 ||
+        args.some((a) => a === '' || a === '0') ||
+        (args.length > 1 && new Set(args).size < args.length) ||
+        (args.length > 1 &&
+          args.every((a) => Number.isNaN(Number(a))) &&
+          stdout.trim().length === args.join('').length),
     }
   })
 

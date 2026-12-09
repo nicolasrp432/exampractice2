@@ -104,16 +104,25 @@ export function nodeRow(textos, opts = {}) {
  * Una de las dos cosas sola no basta.
  */
 export function barRow(values, opts = {}) {
-  const { y = 0, prefix = 'a', maxHeight = 5, peak: dado = null, toneOf = null, hayMas = false } = opts
-  const nums = (values || []).map((v) => Number(v) || 0)
-  const peak = dado && dado > 0 ? dado : Math.max(1, ...nums.map(Math.abs))
+  const {
+    y = 0, prefix = 'a', maxHeight = 5, peak: dado = null,
+    toneOf = null, subOf = null, hayMas = false,
+  } = opts
+  // `null` = celda que existe pero no se ha escrito. Es el estado real de la
+  // memoria justo después de un malloc, y hay media docena de ejercicios cuyo
+  // bucle consiste precisamente en pasar de eso a un valor. Dibujarla con un
+  // cero sería mentir: el cero es un valor, la basura no.
+  const nums = (values || []).map((v) => (v === null || v === undefined ? null : Number(v) || 0))
+  const conValor = nums.filter((v) => v !== null)
+  const peak = dado && dado > 0 ? dado : Math.max(1, ...conValor.map(Math.abs))
   const items = nums.map((v, i) => ({
     key: `${prefix}${i}`,
     x: i, y,
-    h: Math.min(maxHeight, Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight))),
-    label: String(v),
-    tone: toneOf ? toneOf(v, i) : 'base',
-    hatch: toneOf ? toneOf(v, i) === 'accent' : false,
+    h: v === null ? 1 : Math.min(maxHeight, Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight))),
+    label: v === null ? '?' : String(v),
+    tone: v === null ? 'ghost' : toneOf ? toneOf(v, i) : 'base',
+    hatch: v !== null && toneOf ? toneOf(v, i) === 'accent' : false,
+    sub: subOf ? subOf(v, i) : undefined,
   }))
   if (hayMas) {
     // Había más elementos de los que caben. Decirlo con una celda fantasma y
