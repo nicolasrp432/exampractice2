@@ -1799,6 +1799,14 @@ errores de JavaScript:             0
 tests ejecutados y pasados:      314
 ```
 
+Corrido **dos veces**. La primera vuelta iba contra el servidor que, sin yo
+saberlo, servía el build de desarrollo: ese es el defecto de la sección AC, y
+lo descubrí mientras comprobaba otra cosa. El código de la aplicación es el
+mismo en los dos casos y el resultado salió idéntico, pero una afirmación de
+este peso no vale apoyada en una medición que no era lo que yo creía. La tabla
+de arriba es la segunda vuelta, contra `npm start` con la build de producción
+servida de verdad.
+
 Y dentro de esos 314 están justamente los que rompía el defecto que
 describiste. `first_word` tiene siete, y sus entradas son:
 
@@ -1863,7 +1871,8 @@ service worker se registra en `/sw.js` y deja **181 entradas** en
 > Y por honestidad: las pruebas de la sección AB las había corrido contra
 > este servidor, o sea **contra el build de desarrollo sin saberlo**. El
 > código de la aplicación es el mismo y el resultado no cambia, pero la
-> afirmación no valía hasta repetirlas contra producción de verdad. Repetidas.
+> afirmación no valía hasta repetirlas contra producción de verdad.
+> Repetidas, con la build servida de verdad: 56 de 56, 314 tests, idéntico.
 
 ## AD. 5,84 MB que el service worker se bajaba por detrás
 
