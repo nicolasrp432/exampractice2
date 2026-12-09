@@ -92,7 +92,10 @@ export default {
       tag: 'IDEA',
       titulo: 'Qué entra y qué sale',
       cuerpo: 'Entra una cadena. Sale la misma cadena, pero cada letra repetida tantas veces como su posición en el alfabeto: a una vez, b dos, c tres.',
-      lines: [],
+      // La firma: es la línea donde se declara lo que entra. Estaba vacía, y
+      // un panel de código sin nada encendido —cuando los otros seis pasos sí
+      // encienden algo— se lee como que el resalte está roto.
+      lines: [3],
       scene: () => scene(-1, { upto: WORD.length }),
       focus: null,
       datos: [

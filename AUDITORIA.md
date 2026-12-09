@@ -1724,15 +1724,13 @@ blanco rompe la prueba.
   i;` y, cuatro líneas más abajo, `i = 0;`. Cualquier anclaje automático sobre
   esto acertaría en una parte y señalaría la línea equivocada en el resto, que
   es peor que no señalar ninguna.
-- **Lecciones visuales escritas a mano**: solo `repeat_alpha`, ahora sí
-  visible —está en la pestaña Lógica, sección Y—. El recorrido generado desde
-  la traza cubre los 56, pero una lección redactada enseña el *porqué*, no
-  solo el *qué*. Faltan **55**, y el coste real es el de `repeat_alpha`: 209
-  líneas, siete pasos, cada uno con su escena, su texto de 40 palabras, sus
-  líneas de código y su trampa. Es trabajo de contenido, no de código, y
-  conviene decidirlo con los ojos abiertos: unas 11 000 líneas escritas a
-  mano, ejercicio por ejercicio. Generarlas desde el desglose no vale, por lo
-  dicho en el punto anterior.
+- ~~**Lecciones visuales escritas a mano**: faltan 55~~ — **hecho**, sección
+  AE. Y la estimación de arriba («unas 11 000 líneas») era falsa: multiplicaba
+  las 209 líneas de `repeat_alpha` por 55 sin ver que **170 de esas 209 son la
+  escena**, y las escenas ya estaban hechas desde la sección Z. Costaron
+  **1 412 líneas**, 25,7 por ejercicio. Queda un límite real: la traza de
+  `flood_fill` no llega a `fill`, y el arreglo —presupuesto de pasos por
+  función en vez de global— no está hecho; el porqué está en AE.
 - **Firebase en el navegador**: los 674 KB ya no se descargan sin sesión (la
   portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
   camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
@@ -1905,3 +1903,136 @@ Lo que decide el caso no es el peso, es **para qué sirve** precachear cada uno:
 Fuera del precacheo los dos primeros, con `CacheFirst` en `runtimeCaching`
 para que se guarden la primera vez que se usan de verdad. Medido en el build:
 **5,84 → 2,75 MB**, y no se pierde nada que antes funcionara sin conexión.
+
+---
+
+## AE. Las 55 lecciones que iban a costar 11 000 líneas, y costaron 1 400
+
+En «Lo que queda pendiente» yo mismo había escrito esto:
+
+> Faltan **55**, y el coste real es el de `repeat_alpha`: 209 líneas, siete
+> pasos, cada uno con su escena, su texto de 40 palabras, sus líneas de código
+> y su trampa. [...] unas 11 000 líneas escritas a mano, ejercicio por
+> ejercicio.
+
+Esa cuenta era correcta y la conclusión era falsa. Multiplicaba el coste de
+`repeat_alpha` por 55 sin preguntarse de dónde salían sus 209 líneas. Al
+mirarlo: **de las 209, unas 170 son la escena**. Funciones que colocan las
+cajas, calculan qué carácter va encendido, componen la salida parcial. Solo
+unas 40 son la lección: los siete textos, las líneas a resaltar, los pies.
+
+Y las escenas ya estaban hechas. `sceneFromTrace` dibuja los 56 ejercicios
+desde su traza —lo que hay en memoria en cada paso— desde la sección Z. Lo que
+faltaba no era dibujar: era **decir qué paso mirar y por qué**.
+
+### El guion: veinte líneas en vez de doscientas
+
+Un guion no dibuja nada. Señala:
+
+```js
+{
+  tag: 'ENTRADA',
+  titulo: 'Llega un puntero, no una cadena',
+  cuerpo: '...',              // 40 palabras
+  aviso: '...',               // la trampa del examen, opcional
+  lineas: [1, 14],            // qué encender en el panel de código
+  en: { linea: 12, vez: 1 },  // de qué paso de la traza sale la escena
+  pie: 'Lo que se escribió en el terminal.',
+}
+```
+
+`en: { linea, vez }` es la bisagra. `leccionDesdeGuion` lo resuelve contra la
+traza real: busca los pasos que ejecutaron esa línea, coge la vez que se pide,
+y de ahí saca la escena, el panel de variables y el resaltado. Si la línea es
+de control y no dejó paso propio, cae en el primero que la pasa. Si se piden
+más vueltas de las que hubo, se queda en la última.
+
+Resultado medido: **55 guiones, 1 412 líneas**, 25,7 por ejercicio. Frente a
+las 11 000 estimadas. La diferencia entera es reutilización, que es
+exactamente lo que se pidió al principio de todo esto.
+
+### Lo que el test caza, y que yo no habría visto
+
+`src/data/guiones.test.js` comprueba por cada compás de cada guion que la línea
+cae en un paso real, que la escena no sale en blanco, que las líneas a
+resaltar existen, y que **los compases avanzan en el tiempo**.
+
+La última no es cosmética y no se me ocurrió a priori: salió de una lección mal
+escrita. El instrumentador apunta la línea de una llamada **cuando ya ha
+vuelto**, así que anclar un compás ahí lo coloca después de todo el cuerpo de
+la función. En `ft_swap` el compás «PUNTEROS» estaba en la línea 18 de `main`
+—la llamada—, y el panel de datos **ya mostraba los valores intercambiados**
+tres pasos antes de que la lección contara el intercambio. Destripaba el final.
+
+La comprobación de orden encontró **siete más** del mismo tipo: `fizzbuzz`
+imprimía `i=1` después de haber contado hasta 3, `do_op` enseñaba el error
+después de imprimir el resultado, `ft_strdup` el fallo de `malloc` después de
+haber copiado, `lcm`, `add_prime_sum`, `print_hex`, `ft_itoa`,
+`ft_list_foreach`, `ft_list_remove_if`, `rev_wstr`. Dos hubo que reescribirlos
+enteros.
+
+El test caza también lo que se rompa en el futuro, que es su razón de ser: si
+una solución cambia y se regeneran las trazas, un ancla puede apuntar a un paso
+que ya no existe. Sin el test, ese compás se queda en blanco y nadie se entera.
+
+### Tres arreglos que salieron de escribir las lecciones
+
+**`ft_swap` dibujaba dos pasos en blanco.** Sus variables son `a = 0xa2` y
+`b = 0xa3`: direcciones. Ninguna de las formas de `sceneFromTrace` sabe qué
+hacer con una dirección, así que no dibujaba nada —en el único ejercicio cuyo
+tema *es* que una variable sea un sitio y no un número—. Ahora, cuando no hay
+otra escena, se dibuja una caja por puntero con la dirección dentro y el nombre
+debajo. No hay flecha: el instrumentador no sabe a qué apunta, así que no se
+inventa. Se dibuja que **es** una dirección. Pasos en blanco en los 56: de 4 a 2
+—los dos que quedan son el `{` y el `int i;` de `fizzbuzz`, donde no hay nada
+honesto que dibujar—.
+
+**`is_power_of_2` dibujaba su `n` como una barra de altura 1.** El detector de
+«esto es un ejercicio de bits» buscaba `<<`, `>>`, `& 1`... pero no `n & (n - 1)`,
+que es *todo* el truco de ese ejercicio. Añadido el patrón, con un operando
+exigido a la izquierda del `&` para no confundirlo con el `&` de coger una
+dirección, que nunca lo lleva. Medido sobre los 56: el único que cambia de
+criterio es ese. Ahora dibuja los ocho bits con el `2^0` encendido.
+
+**`inter` gastaba 42 de sus 48 pasos poniendo a cero un array.** El generador
+guardaba un tramo contiguo de la traza, así que un `while (i < 256) visto[i++] = 0;`
+se comía el presupuesto entero antes de llegar al algoritmo. Ahora se colapsan
+las vueltas repetidas de una misma línea: se guardan las dos primeras y la
+última, y el aviso de la pantalla dice cuántas se omitieron. `inter` traza el
+algoritmo de verdad. En total: **1 685 pasos guardados de 3 407 ejecutados**,
+30,1 por ejercicio.
+
+### `flood_fill`: el límite que se queda, y por qué
+
+Sus 48 pasos están **todos** dentro de `make_area`, el copiador de rejilla del
+arnés. `fill`, `flood_fill`, `print_area` y `free_area` no aparecen en la traza.
+Es el único de los 56 al que le pasa.
+
+Se podría arreglar generalizando el colapso a ciclos de varias líneas, y lo
+probé. **Lo descarté**: un límite de tres ciclos destroza los bucles que sí
+enseñan. El guion de `print_bits` ancla en la vuelta 7 y la vuelta 8 de sus ocho
+bits, porque el sentido del ejercicio está precisamente en ver los ocho. Cambiar
+un ejercicio roto por diez empobrecidos es un mal cambio.
+
+Así que la lección de `flood_fill` ancla donde hay escena —la rejilla de
+`make_area`—, enciende en el panel de código las líneas de `fill`, y sus pies
+dicen que la rejilla es *sobre la que corre* el relleno, no que la animación lo
+esté recorriendo. Es honesto y es peor que las otras 55. El arreglo de verdad
+sería un presupuesto de pasos **por función** en vez de uno global, y no está
+hecho.
+
+### Comprobado
+
+- `npm test`: **224 pasan, 0 fallan**.
+- Los **56** recorridos por el navegador sobre la build de producción: todos los
+  compases dibujan, el panel de código enciende línea en todos, cero errores de
+  consola.
+- Y una corrección a una medición mía anterior: el primer verificador que
+  escribí decía «sin resalte» en **todas** las lecciones, incluida
+  `repeat_alpha`, que yo sabía buena. Eso no delataba la app: delataba el
+  selector. `CodePanel` marca la línea con un `boxShadow` en el estilo en línea,
+  no con una clase. Peor: buscaba el contador de pasos como `Paso N / M` cuando
+  la pantalla pone `N / M`, así que el bucle por pasos **no se ejecutaba
+  ninguna vez** y el «ninguno vacío» de antes no medía nada. Arreglado, vuelto a
+  medir. Si una comprobación acusa a todo por igual, lo primero que hay que
+  dudar es de la comprobación.
