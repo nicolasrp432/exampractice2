@@ -24,6 +24,54 @@ como no te fías, lees el texto; como el texto es inmenso, abandonas.
 
 ---
 
+## Índice
+
+Las secciones **1–8** son la auditoría inicial: qué estaba mal y con qué
+evidencia. Las **A–Z** son cada arreglo según se fue haciendo, en orden,
+con lo que se midió antes y después —incluidos los intentos que fallaron y
+las veces que medí mal—. «Lo que queda pendiente», al final, es el estado
+de hoy.
+
+- [Resumen sin anestesia](#resumen-sin-anestesia)
+- [1. BUG CRÍTICO — los argumentos se rompen al compilar](#1-bug-crítico--los-argumentos-se-rompen-al-compilar)
+- [2. BUG CRÍTICO — el simulador aprueba código roto](#2-bug-crítico--el-simulador-aprueba-código-roto)
+- [3. Está sin desarrollar lo que más falta hace: el debug](#3-está-sin-desarrollar-lo-que-más-falta-hace-el-debug)
+- [4. Datos muertos y bundle desproporcionado](#4-datos-muertos-y-bundle-desproporcionado)
+- [5. Cuatro subsistemas de visualización que hacen lo mismo](#5-cuatro-subsistemas-de-visualización-que-hacen-lo-mismo)
+- [6. El 3D no explica nada](#6-el-3d-no-explica-nada)
+- [7. Qué hace bien Algo Lab (y qué copiar exactamente)](#7-qué-hace-bien-algo-lab-y-qué-copiar-exactamente)
+- [8. Otros defectos verificados](#8-otros-defectos-verificados)
+- [Plan de trabajo propuesto](#plan-de-trabajo-propuesto)
+- [A. Validación circular — seis ejercicios enseñaban la solución equivocada](#a-validación-circular--seis-ejercicios-enseñaban-la-solución-equivocada)
+- [B. El editor se cargaba desde un CDN](#b-el-editor-se-cargaba-desde-un-cdn)
+- [C. 275 KB de datos que nadie leía](#c-275-kb-de-datos-que-nadie-leía)
+- [D. Un subsistema entero de animación, muerto](#d-un-subsistema-entero-de-animación-muerto)
+- [E. Por qué el 3D no tenía sentido](#e-por-qué-el-3d-no-tenía-sentido)
+- [F. Dos mentiras en el esqueleto del editor](#f-dos-mentiras-en-el-esqueleto-del-editor)
+- [G. Dos pestañas del panel eran inalcanzables](#g-dos-pestañas-del-panel-eran-inalcanzables)
+- [H. Texto invisible en el método Campayo](#h-texto-invisible-en-el-método-campayo)
+- [I. El depurador no enseñaba a usarse](#i-el-depurador-no-enseñaba-a-usarse)
+- [J. Los 590 KB de datos, con tres causas distintas](#j-los-590-kb-de-datos-con-tres-causas-distintas)
+- [K. Lo que la auditoría de escenas midió (en vez de suponer)](#k-lo-que-la-auditoría-de-escenas-midió-en-vez-de-suponer)
+- [L. Contenido inventado con pinta de autoridad](#l-contenido-inventado-con-pinta-de-autoridad)
+- [M. Pestañas que no caben (medido dos veces)](#m-pestañas-que-no-caben-medido-dos-veces)
+- [N. El recorrido visual de los 56, y los cuatro defectos que destapó](#n-el-recorrido-visual-de-los-56-y-los-cuatro-defectos-que-destapó)
+- [O. Qué dibuja cada uno de los 56, contado](#o-qué-dibuja-cada-uno-de-los-56-contado)
+- [P. Lo que solo se ve midiendo el build](#p-lo-que-solo-se-ve-midiendo-el-build)
+- [Q. Cuando el mismo dato vive en tres sitios](#q-cuando-el-mismo-dato-vive-en-tres-sitios)
+- [R. Lo que solo se ve mirando la pantalla](#r-lo-que-solo-se-ve-mirando-la-pantalla)
+- [S. Los 14 desgloses señalados: 1 era un defecto, 13 no](#s-los-14-desgloses-señalados-1-era-un-defecto-13-no)
+- [T. `/fundamentos` se quedaba en blanco, y lo rompí yo](#t-fundamentos-se-quedaba-en-blanco-y-lo-rompí-yo)
+- [U. Tres pilares sin ningún apoyo visual, y un 3D que sí valía](#u-tres-pilares-sin-ningún-apoyo-visual-y-un-3d-que-sí-valía)
+- [V. La animación que enseñaba otro ejercicio, y los recorridos imposibles](#v-la-animación-que-enseñaba-otro-ejercicio-y-los-recorridos-imposibles)
+- [W. Medir si cada dibujo dice algo, y un intento que la prueba tumbó](#w-medir-si-cada-dibujo-dice-algo-y-un-intento-que-la-prueba-tumbó)
+- [X. 2272 KB de editor en la página con cronómetro](#x-2272-kb-de-editor-en-la-página-con-cronómetro)
+- [Y. 504 KB de datos para enseñar un ejercicio](#y-504-kb-de-datos-para-enseñar-un-ejercicio)
+- [Z. Cincuenta y cinco pasos con la caja vacía](#z-cincuenta-y-cinco-pasos-con-la-caja-vacía)
+- [Lo que queda pendiente](#lo-que-queda-pendiente)
+
+---
+
 ## 1. BUG CRÍTICO — los argumentos se rompen al compilar
 
 **Esto es exactamente lo que notaste.** Tu diagnóstico ("parece que recibiera dos
@@ -1193,56 +1241,6 @@ carácter dejaba el marco en blanco tres pasos seguidos. El descarte era para el
 iban por fuera—, no para un parámetro. Los pasos sin dibujo bajan de 56 a 49 de
 1709; en `do_op`, de 11 a 5.
 
-## Lo que queda pendiente
-
-- **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
-  arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
-  primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
-  tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
-- ~~**Los 56 ejercicios en un solo trozo**~~ — **hecho**, sección Y. Y la
-  excusa que hay escrita arriba era falsa: «varios de ellos los necesitan
-  todos de verdad». Ninguno los necesitaba. Lo que necesitaban era el
-  **catálogo** —id, nombre, nivel— que ya existía, y el ejercicio concreto que
-  se está mirando.
-- **Decidir qué es el desglose**: pseudocódigo para leer antes de escribir, o
-  el código literal de la solución para que el panel «El plan» se encienda con
-  la traza. Hoy es lo primero. Medido sobre los 56: de las **249 líneas de
-  desglose, solo 60 (24 %) casan literalmente** con alguna línea de
-  `versiones[0].codigo`, y 55 de los 56 ejercicios tienen al menos una que no
-  casa. No es desorden: es que el desglose está escrito para leerse —`if
-  minúscula: n = c - 'a' + 1;`, `else if (i % 15 == 0) ...fizzbuzz`— y, cuando
-  sí es código, la **Norma 42 prohíbe declarar e inicializar en la misma
-  línea**, así que el desglose dice `int i = 0;` donde la solución tiene `int
-  i;` y, cuatro líneas más abajo, `i = 0;`. Cualquier anclaje automático sobre
-  esto acertaría en una parte y señalaría la línea equivocada en el resto, que
-  es peor que no señalar ninguna.
-- **Lecciones visuales escritas a mano**: solo `repeat_alpha`, ahora sí
-  visible —está en la pestaña Lógica, sección Y—. El recorrido generado desde
-  la traza cubre los 56, pero una lección redactada enseña el *porqué*, no
-  solo el *qué*. Faltan **55**, y el coste real es el de `repeat_alpha`: 209
-  líneas, siete pasos, cada uno con su escena, su texto de 40 palabras, sus
-  líneas de código y su trampa. Es trabajo de contenido, no de código, y
-  conviene decidirlo con los ojos abiertos: unas 11 000 líneas escritas a
-  mano, ejercicio por ejercicio. Generarlas desde el desglose no vale, por lo
-  dicho en el punto anterior.
-- **Firebase en el navegador**: los 674 KB ya no se descargan sin sesión (la
-  portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
-  camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
-  Firebase real.
-- **Sin eslint**: el proyecto no tiene ninguno, y por eso un `no-undef` llegó a
-  publicarse (sección T). `npm run smoke` cubre ahora lo que se ve al abrir la
-  página, pero un linter lo habría parado antes de compilar. Instalarlo
-  requiere permiso para añadir una dependencia de desarrollo.
-- **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
-  pero no en portátil, donde el visor del pilar 1 cae en el pliegue. Medido,
-  `/fundamentos` pasa de 1651 KB en móvil a 2174 KB en portátil. Es real, pero
-  es el tercer problema de peso, no el primero: ver la sección P.
-- **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
-  diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
-  ahí es donde está el control real.
-
----
-
 ## V. La animación que enseñaba otro ejercicio, y los recorridos imposibles
 
 Esta tanda sale de una pregunta: el recorrido visual dibuja el estado y resalta
@@ -1696,3 +1694,55 @@ insista:
 `sceneFromTrace.test.js` vigila ahora los **pasos**, no los ejercicios, con
 esos dos ejercicios declarados por nombre: cualquier paso nuevo que salga en
 blanco rompe la prueba.
+
+---
+
+## Lo que queda pendiente
+
+- **Las tablas de banderas de `inter` y `union`** (`int visto[256]`) y los
+  arrays devueltos por `ft_range`/`ft_rrange` siguen sin dibujarse. Las
+  primeras porque 16 de 256 celdas no enseñan nada; los segundos porque su
+  tamaño no viaja al lado y no hay forma de acotarlos sin suponer.
+- ~~**Los 56 ejercicios en un solo trozo**~~ — **hecho**, sección Y. Y la
+  excusa que hay escrita arriba era falsa: «varios de ellos los necesitan
+  todos de verdad». Ninguno los necesitaba. Lo que necesitaban era el
+  **catálogo** —id, nombre, nivel— que ya existía, y el ejercicio concreto que
+  se está mirando.
+- **Decidir qué es el desglose**: pseudocódigo para leer antes de escribir, o
+  el código literal de la solución para que el panel «El plan» se encienda con
+  la traza. Hoy es lo primero. Medido sobre los 56: de las **249 líneas de
+  desglose, solo 60 (24 %) casan literalmente** con alguna línea de
+  `versiones[0].codigo`, y 55 de los 56 ejercicios tienen al menos una que no
+  casa. No es desorden: es que el desglose está escrito para leerse —`if
+  minúscula: n = c - 'a' + 1;`, `else if (i % 15 == 0) ...fizzbuzz`— y, cuando
+  sí es código, la **Norma 42 prohíbe declarar e inicializar en la misma
+  línea**, así que el desglose dice `int i = 0;` donde la solución tiene `int
+  i;` y, cuatro líneas más abajo, `i = 0;`. Cualquier anclaje automático sobre
+  esto acertaría en una parte y señalaría la línea equivocada en el resto, que
+  es peor que no señalar ninguna.
+- **Lecciones visuales escritas a mano**: solo `repeat_alpha`, ahora sí
+  visible —está en la pestaña Lógica, sección Y—. El recorrido generado desde
+  la traza cubre los 56, pero una lección redactada enseña el *porqué*, no
+  solo el *qué*. Faltan **55**, y el coste real es el de `repeat_alpha`: 209
+  líneas, siete pasos, cada uno con su escena, su texto de 40 palabras, sus
+  líneas de código y su trampa. Es trabajo de contenido, no de código, y
+  conviene decidirlo con los ojos abiertos: unas 11 000 líneas escritas a
+  mano, ejercicio por ejercicio. Generarlas desde el desglose no vale, por lo
+  dicho en el punto anterior.
+- **Firebase en el navegador**: los 674 KB ya no se descargan sin sesión (la
+  portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
+  camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
+  Firebase real.
+- **Sin eslint**: el proyecto no tiene ninguno, y por eso un `no-undef` llegó a
+  publicarse (sección T). `npm run smoke` cubre ahora lo que se ve al abrir la
+  página, pero un linter lo habría parado antes de compilar. Instalarlo
+  requiere permiso para añadir una dependencia de desarrollo.
+- **El 3D en portátil**: `CuandoSeVe` ahorra los 512 KB de three.js en móvil,
+  pero no en portátil, donde el visor del pilar 1 cae en el pliegue. Medido,
+  `/fundamentos` pasa de 1651 KB en móvil a 2174 KB en portátil. Es real, pero
+  es el tercer problema de peso, no el primero: ver la sección P.
+- **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
+  diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
+  ahí es donde está el control real.
+
+---
