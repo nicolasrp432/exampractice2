@@ -152,12 +152,16 @@ export default function LessonView({ lesson, onFinish = null }) {
               className="w-full"
             />
           </div>
-          <StepRail steps={steps} index={player.index} onPick={player.setIndex} player={player} />
         </div>
 
         {/* ── Texto del paso + código + datos ── */}
         <div className="flex flex-col gap-3">
-          <div className="rounded-xl border border-line bg-surface p-4">
+          {/* `flex-1`: la tarjeta del paso mide menos que el dibujo —medido,
+              128 px menos de mediana en 55 de 56—, y ese sobrante se veía
+              como un trozo de papel en blanco entre tarjetas. Creciendo la
+              tarjeta, el hueco queda dentro de algo que parece una tarjeta.
+              No es más contenido; es que el vacío deje de parecer un fallo. */}
+          <div className="flex-1 rounded-xl border border-line bg-surface p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
                 Paso {player.index + 1} / {steps.length}
@@ -213,9 +217,19 @@ export default function LessonView({ lesson, onFinish = null }) {
         </div>
       </div>
 
+      {/* EL RIEL, FUERA DE LA COLUMNA.
+
+          Estaba debajo del escenario, y como el riel más el escenario medían
+          más que la tarjeta del paso, la fila se estiraba y dejaba el hueco
+          blanco debajo del texto: el hueco no se había ido, se había mudado.
+          Encima, en 530 px los cinco rótulos se cortaban («Un tabulador antes
+          de la…»). A todo lo ancho caben enteros y la fila de arriba la marca
+          el dibujo, que es lo que debe marcarla. */}
+      <StepRail steps={steps} index={player.index} onPick={player.setIndex} player={player} />
+
       {/* El panel se desplaza solo hasta las líneas del compás, así que el
           alto no esconde nada: lo que escondía era el ancho. */}
-      <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={300} />
+      <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={255} />
     </div>
   )
 }
