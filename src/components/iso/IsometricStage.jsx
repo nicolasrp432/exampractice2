@@ -384,9 +384,21 @@ export default function IsometricStage({
      de 380 px con un número dentro, y debajo quedaba media pantalla en blanco.
      Nada se entiende mejor por estar más grande: lo que se entiende mejor es
      tener el pie de foto y el código cerca, y para eso hace falta el sitio.
-     Así que el dibujo no pasa de su tamaño natural, y `height` deja de ser una
-     medida fija para ser un techo. */
-  const anchoMax = Math.min(viewBox.ancho, 980)
+     Así que `height` deja de ser una medida fija para ser un techo.
+
+     MATIZ, MEDIDO CONTRA LA REFERENCIA
+     ----------------------------------
+     Lo que sí era demasiado estricto es «no pasar del tamaño natural». En
+     `byte-sized-algorithms` el lienzo mide 640x672 en todas sus lecciones, un
+     escenario fijo y grande; aquí `rot_13` dibujaba 452 px en una columna de
+     552 y dejaba el resto en blanco, porque 452 es el ancho natural de su
+     viewBox y ahí paraba.
+
+     El margen de 1,5x usa ese sitio sin reeditar el problema de antes: el
+     techo de alto sigue siendo `height`, así que una escena de una variable
+     no se convierte en un cubo de media pantalla —crece como mucho la mitad,
+     y solo si hay hueco horizontal de verdad. */
+  const anchoMax = Math.min(viewBox.ancho * 1.5, 980)
 
   const isDim = (key) => focusSet !== null && !focusSet.has(key)
 

@@ -752,8 +752,20 @@ export default function ExerciseDetail() {
     pruebate:  <TabPruebate exercise={exercise} navigate={navigate} />,
   }
 
+  /* `max-w-5xl` y no `4xl`. Medido contra la referencia que diste
+     (byte-sized-algorithms): su lienzo mide 640x672 en TODAS sus lecciones
+     —fijo— y su página mide 1000 px exactos, o sea que nunca hace scroll. El
+     nuestro se quedaba en 452 px porque la ficha se cortaba en 896 px
+     mientras al lado de la barra lateral había unos 960 disponibles. Con el
+     ancho real el escenario sube a 505-534 px y su cuota del 10 % al 18 %
+     según el ejercicio.
+
+     Comprobado antes de quedármelo: en las diez pestañas, seis ejercicios y
+     dos anchos de pantalla (1400 y 1280), CERO elementos se salen del panel
+     sin un contenedor que los recorte. Lo que parecía desbordar son bloques
+     de código dentro de su propio scroll horizontal. */
   return (
-    <div className="max-w-4xl mx-auto px-6 py-6 space-y-6">
+    <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
 
       {/* ── Header del ejercicio ── */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
