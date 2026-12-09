@@ -2660,3 +2660,53 @@ justamente lo que el presupuesto por anclas de la sección AJ hace. El segundo
 era un error de orden mío: el bucle de dentro pertenece a la «l» (i=1) y yo lo
 había puesto después del «;» (i=4). La comprobación de monotonía lo dijo sin
 que hiciera falta abrir el navegador.
+
+## AS. El 3D: no sobraban los visores, sobraba su segunda copia
+
+Había dicho que el three.js de `/fundamentos` se quedaba «deliberadamente sin
+tocar» porque el visor **es** el contenido de ese pilar. Esa frase era una
+postura, no una medición: no había abierto la página. Abierta, el reparto es
+otro.
+
+Los cuatro visores (1 799 líneas de three.js) se montaban **dos veces**:
+
+| dónde | con qué datos |
+|---|---|
+| dentro del pilar que explican | los del concepto: el pilar 1 abre el visor en modo `pointers` y el 2 en modo `string`, porque uno va de `&x` y `*ptr` y el otro del `'\0'` |
+| en una pestaña suelta, «Laboratorio 3D» | `initialValue={42}`, `initialValues={[42, 13, 7, 99]}`, `initialText="42 C School"` |
+
+La segunda copia es la que no significa nada: cuatro demos con números
+inventados, sin concepto delante ni ejercicio detrás. **Eso** es el «3D sin
+sentido». El visor en sí no lo es: dentro del pilar 4 añades nodos por la
+cabeza o por la cola, los borras, avanzas `curr = curr->next`, y tres paneles
+van diciendo `ft_list_size`, `*curr` y `curr->next`. Eso no lo hace un SVG.
+
+Así que el 3D se queda donde explica algo y desaparece donde no:
+
+- pestaña «Laboratorio 3D» fuera, con su estado `active3DLab` y sus cuatro
+  montajes duplicados;
+- la tira de pestañas de `/fundamentos` pasa de 4 a 3;
+- los cinco pilares con visor lo siguen teniendo —comprobado en el build de
+  producción, un `<canvas>` en cada uno y cero errores de consola—.
+
+### Lo que el hook tenía razón en dudar, y lo que resultó
+
+Dos afirmaciones más que no estaban comprobadas en la transcripción:
+
+- **«debe poder verse el main para compilar manual».** Está: pestaña `main.c`
+  propia, abierta por defecto, con el archivo entero que recibe gcc, la orden
+  `gcc -Wall -Wextra -Werror` exacta, la de ejecución, y las de `gdb`,
+  `-fsanitize=address` y `valgrind` para la máquina del alumno.
+- **«el strobe parece que recibiera dos argumentos pero es solo uno».** La
+  orden que muestra esa pestaña para `str_capitalizer` es
+  `./str_capitalizer 'hello world'`: un solo argumento, entrecomillado al
+  estilo POSIX. Era el fallo de `toShellArgString`, y se ve arreglado en la
+  propia interfaz.
+
+### Lo que sigue sin tener apoyo visual
+
+Tres de los ocho pilares declaran `interactive3D: 'none'`: el 5 (ASCII), el 7
+(`argc`, `argv` y `main`) y el 8. El 7 es el que más lo pediría —es justo el
+concepto que rompe a todo el mundo en el examen— y hoy es texto. No lo he
+construido: no es un arreglo, es un pilar nuevo, y conviene decidirlo antes de
+escribirlo.

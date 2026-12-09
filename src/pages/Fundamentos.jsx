@@ -293,10 +293,20 @@ const FUNDAMENTALS_MODULES = [
 ]
 
 export default function Fundamentos() {
-  const [activeTab, setActiveTab] = useState('academia') // 'academia' | 'metodo' | 'laboratorio' | 'quizzes'
+  const [activeTab, setActiveTab] = useState('academia') // 'academia' | 'metodo' | 'quizzes'
+
+  /* HABÍA UNA PESTAÑA «LABORATORIO 3D» Y MONTABA LOS MISMOS CUATRO VISORES
+     ----------------------------------------------------------------------
+     Los cuatro componentes 3D ya aparecen dentro del pilar que explican, con
+     los datos de ese pilar. La pestaña los repetía con valores inventados
+     —initialValue={42}, initialValues={[42, 13, 7, 99]}, "42 C School"—, sin
+     concepto detrás y sin nada que los relacionara con lo que el alumno está
+     estudiando. El visor es bueno; verlo suelto no enseña nada.
+
+     Así que el 3D se queda donde significa algo y desaparece donde no. Esto
+     es lo que había de «3D sin sentido»: no los visores, su segunda copia. */
   const [selectedModuleId, setSelectedModuleId] = useState(FUNDAMENTALS_MODULES[0].id)
   const [quizAnswers, setQuizAnswers] = useState({})
-  const [active3DLab, setActive3DLab] = useState('memory') // 'memory' | 'bits' | 'list' | 'stack'
   const [selectedExerciseExample, setSelectedExerciseExample] = useState('first_word')
 
   const selectedModule = useMemo(() => {
@@ -369,18 +379,6 @@ export default function Fundamentos() {
           >
             <Brain size={14} className="text-indigo-600" />
             <span>Razonamiento &amp; Arquetipos</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('laboratorio')}
-            className={clsx(
-              'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
-              activeTab === 'laboratorio'
-                ? 'bg-white text-zinc-900 shadow-xs font-semibold'
-                : 'text-zinc-500 hover:text-zinc-800'
-            )}
-          >
-            <Box size={14} />
-            <span>Laboratorio 3D</span>
           </button>
           <button
             onClick={() => setActiveTab('quizzes')}
@@ -664,69 +662,6 @@ export default function Fundamentos() {
           </div>
 
           {targetExercise && <AlgorithmThinkingGuide exercise={targetExercise} />}
-        </div>
-      )}
-
-      {/* ─── TAB 3: LABORATORIO 3D ────────────────────────────────────────── */}
-      {activeTab === 'laboratorio' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setActive3DLab('memory')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'memory'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Box size={16} />
-              <span>Memoria &amp; Punteros 3D</span>
-            </button>
-            <button
-              onClick={() => setActive3DLab('stack')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'stack'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Layers size={16} />
-              <span>Stack Frames &amp; Funciones 3D</span>
-            </button>
-            <button
-              onClick={() => setActive3DLab('bits')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'bits'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Binary size={16} />
-              <span>Interruptores de Bits 3D</span>
-            </button>
-            <button
-              onClick={() => setActive3DLab('list')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'list'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Network size={16} />
-              <span>Listas Enlazadas 3D</span>
-            </button>
-          </div>
-
-          <div>
-            {active3DLab === 'memory' && <Visor><Memory3DVisualizer initialType="string" initialText="42 C School" /></Visor>}
-            {active3DLab === 'stack' && <Visor><StackFrames3DVisualizer /></Visor>}
-            {active3DLab === 'bits' && <Visor><BitSwitches3D initialValue={42} /></Visor>}
-            {active3DLab === 'list' && <Visor><LinkedList3D initialValues={[42, 13, 7, 99]} /></Visor>}
-          </div>
         </div>
       )}
 
