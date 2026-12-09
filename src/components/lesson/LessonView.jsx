@@ -109,7 +109,14 @@ export default function LessonView({ lesson, onFinish = null }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
       {/* ── Escena + riel de pasos ── */}
       <div className="flex flex-col gap-4">
-        <div className="rounded-xl border border-line bg-surface p-3">
+        {/* `flex-1`: el escenario se come el sobrante de la columna en vez de
+            dejarlo en blanco. CSS grid estira las dos celdas a la misma
+            altura, así que cuando el texto del paso es largo —`ft_split`,
+            `sort_list`— la derecha mandaba y bajo el riel quedaban entre 175 y
+            295 px de nada. Medido en cinco ejercicios. El dibujo no se estira:
+            se centra en un marco más alto, que es lo que hace la referencia
+            que nos gustó, un lienzo grande con la escena dentro. */}
+        <div className="flex flex-1 items-center justify-center rounded-xl border border-line bg-surface p-3">
           <IsometricStage
             items={items}
             focus={step.focus}
@@ -118,6 +125,7 @@ export default function LessonView({ lesson, onFinish = null }) {
             gridRows={0}
             height={340}
             title={`${lesson.titulo}: ${step.titulo}`}
+            className="w-full"
           />
         </div>
         <StepRail steps={steps} index={player.index} onPick={player.setIndex} player={player} />
@@ -177,7 +185,13 @@ export default function LessonView({ lesson, onFinish = null }) {
           </div>
         </div>
 
-        <CodePanel code={lesson.code} activeLines={step.lines} />
+        {/* Más bajo que el de la traza (360). Aquí la columna derecha medía
+            unos 640 px —tarjeta del paso más código— contra los ~430 de la
+            izquierda —escenario más riel—, así que bajo el riel quedaban 210
+            px de hueco. El panel se desplaza solo hasta las líneas del compás,
+            así que enseñar trece en vez de diecinueve no esconde nada: lo que
+            hace es que las dos columnas acaben a la misma altura. */}
+        <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={255} />
         <DataPanel datos={step.datos} />
       </div>
     </div>

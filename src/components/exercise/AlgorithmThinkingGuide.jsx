@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import clsx from 'clsx'
 import { Lightbulb, Check, X } from 'lucide-react'
-import Desglose from '@/components/common/Desglose'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
 import { arquetipoDe, contenidoPropioDe } from '@/data/exerciseThinkingRegistry'
@@ -39,11 +38,6 @@ import { arquetipoDe, contenidoPropioDe } from '@/data/exerciseThinkingRegistry'
 
 const MONO = { fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantLigatures: 'none' }
 
-const SEVERIDAD = {
-  mortal:  { etiqueta: 'Mortal',  clase: 'border-red-200 bg-red-50 text-red-700'       },
-  warning: { etiqueta: 'Cuidado', clase: 'border-amber-200 bg-amber-50 text-amber-700' },
-  info:    { etiqueta: 'Nota',    clase: 'border-line bg-sunk text-ink-soft'            },
-}
 
 function Bloque({ titulo, pie, children }) {
   return (
@@ -96,46 +90,6 @@ function FormulaClave({ formulaClave }) {
   )
 }
 
-function Trampas({ trampas }) {
-  if (!trampas?.length) return null
-  // Lo que mata primero, primero.
-  const orden = { mortal: 0, warning: 1, info: 2 }
-  const ordenadas = [...trampas].sort(
-    (a, b) => (orden[a.severidad] ?? 3) - (orden[b.severidad] ?? 3)
-  )
-  return (
-    <Bloque titulo="Dónde se cae la gente en este ejercicio">
-      <ul className="space-y-1.5">
-        {ordenadas.map((t, i) => {
-          const sev = SEVERIDAD[t.severidad] || SEVERIDAD.info
-          return (
-            <li key={i} className={clsx('rounded-lg border px-2.5 py-1.5', sev.clase)}>
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 shrink-0 rounded px-1 text-[9px] font-bold uppercase tracking-wide opacity-70">
-                  {sev.etiqueta}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[12px] font-semibold">{t.titulo}</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed opacity-90">{t.descripcion}</p>
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </Bloque>
-  )
-}
-
-/**
- * La analogía escrita a mano, cuando la hay.
- *
- * Solo 8 de los 56 la tienen. Durante un tiempo no se pintaba ninguna, con el
- * argumento de que enseñársela a 8 dejaría a los otros 48 en segunda. Es un
- * mal argumento: la respuesta a que falte contenido en 48 sitios no es
- * esconder el bueno de los otros 8. Donde no hay, no se pinta nada: ni hueco,
- * ni «próximamente», ni una versión genérica.
- */
 function Analogia({ texto }) {
   if (!texto) return null
   return (
@@ -212,14 +166,16 @@ function Quiz({ quiz }) {
 export default function AlgorithmThinkingGuide({ exercise }) {
   if (!exercise) return null
 
-  const { formulaClave, desglose, trampas, tipoEntrega } = exercise
+  const { formulaClave, tipoEntrega } = exercise
   const arquetipo = arquetipoDe(exercise)
   const propio = contenidoPropioDe(exercise)
   const esPrograma = tipoEntrega === 'programa'
 
   // El recorrido no depende del desglose: sale de ejecutar la solución. Así
   // que un ejercicio sin prosa no se queda con la pestaña vacía.
-  const hayAlgo = formulaClave || desglose?.lineas?.length || trampas?.length || propio
+  // `desglose` y `trampas` ya no se pintan aquí (ver abajo), así que no
+  // pueden seguir decidiendo si esta pestaña tiene algo que enseñar.
+  const hayAlgo = formulaClave || propio
   if (!hayAlgo) {
     return (
       <div className="space-y-2.5">
@@ -274,16 +230,25 @@ export default function AlgorithmThinkingGuide({ exercise }) {
 
       <Analogia texto={propio?.analogia} />
 
-      {desglose?.lineas?.length > 0 && (
-        <Bloque
-          titulo="El plan, línea a línea"
-          pie="Es el mismo plan que se ilumina solo, línea a línea, cuando pulsas «Ver ejecución paso a paso» con tu código."
-        >
-          <Desglose lineas={desglose.lineas} />
-        </Bloque>
-      )}
+      {/* AQUÍ NO VA EL PLAN, NI LAS TRAMPAS. Y no por ahorrar sitio.
 
-      <Trampas trampas={trampas} />
+          `desglose.lineas` se pintaba en TRES sitios, uno por cada fase del
+          recorrido del alumno: el «EL PLAN» del Simulador (Ejecutar), el paso
+          «Investiga» del Dojo (Practicar) y este bloque (Entender). Las tres
+          veces las mismas cuatro frases. En los dos primeros sitios el plan
+          hace algo —en el Simulador se ilumina solo mientras la traza avanza,
+          en el Dojo es el paso 2 del método PRIMM—; aquí era una copia que se
+          leía 1.100 px por debajo de una lección guiada que ya recorre el
+          código con su propia barra de pasos.
+
+          `trampas` se pintaba en DOS: aquí y en Pruébate. En Pruébate están
+          justo antes de escribir la solución de memoria, que es cuando esos
+          avisos sirven. Aquí se leían antes de haber intentado nada, o sea
+          advirtiendo de errores que todavía no se pueden cometer.
+
+          Medido en rot_13: esta pestaña pasó de 2.623 letras y 1.836 px a lo
+          que queda abajo. La lección guiada, que es lo que de verdad explica
+          el ejercicio y existe en los 56, deja de estar enterrada. */}
 
       <Quiz quiz={propio?.quiz} />
     </div>
