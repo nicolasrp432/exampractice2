@@ -106,94 +106,116 @@ export default function LessonView({ lesson, onFinish = null }) {
   const siguiente = steps[player.index + 1]
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
-      {/* ── Escena + riel de pasos ── */}
-      <div className="flex flex-col gap-4">
-        {/* `flex-1`: el escenario se come el sobrante de la columna en vez de
-            dejarlo en blanco. CSS grid estira las dos celdas a la misma
-            altura, así que cuando el texto del paso es largo —`ft_split`,
-            `sort_list`— la derecha mandaba y bajo el riel quedaban entre 175 y
-            295 px de nada. Medido en cinco ejercicios. El dibujo no se estira:
-            se centra en un marco más alto, que es lo que hace la referencia
-            que nos gustó, un lienzo grande con la escena dentro. */}
-        <div className="flex flex-1 items-center justify-center rounded-xl border border-line bg-surface p-3">
-          <IsometricStage
-            items={items}
-            focus={step.focus}
-            caption={step.caption}
-            gridCols={0}
-            gridRows={0}
-            height={340}
-            title={`${lesson.titulo}: ${step.titulo}`}
-            className="w-full"
-          />
-        </div>
-        <StepRail steps={steps} index={player.index} onPick={player.setIndex} player={player} />
-      </div>
+    /* EL CÓDIGO, ANCHO; EL DIBUJO, SIN HUECO.
 
-      {/* ── Texto del paso + código + datos ── */}
-      <div className="flex flex-col gap-3">
-        <div className="rounded-xl border border-line bg-surface p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-              Paso {player.index + 1} / {steps.length}
-            </span>
-            {step.tag && (
-              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-ink">
-                {step.tag}
+       Medido en los 56 ejercicios con el build de producción: el <pre> del
+       código medía 372 px y en 39 de 56 lecciones las líneas se salían por la
+       derecha —hasta 327 px escondidos, que son unos cuarenta caracteres. En
+       un ejercicio de C, el código escondido es contenido escondido, y no hay
+       barra visible que diga que hay más.
+
+       Era culpa del sitio, no del panel: el código estaba en la columna
+       estrecha. Y esa misma columna, al ser la alta, estiraba la fila y
+       dejaba un hueco blanco dentro de la caja del dibujo en 55 de 56
+       lecciones (mediana 155 px, peor 298).
+
+       Antes intenté arreglar el hueco bajando el alto del código a 255 px.
+       Eso igualaba las columnas sin tocar la causa, y encima recortaba
+       líneas. La causa es el ancho.
+
+       Ahora el código va debajo, a todo lo ancho, y arriba quedan las dos
+       cosas que se miran a la vez: el dibujo y el texto del paso. */
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+        {/* ── Escena + riel de pasos ── */}
+        <div className="flex flex-col gap-4">
+          {/* `flex-1`: el escenario se come el sobrante de la columna en vez
+              de dejarlo en blanco. CSS grid estira las dos celdas a la misma
+              altura, así que manda la más alta. El dibujo no se estira con
+              ella: se centra en un marco más alto, como hace la referencia
+              —un lienzo grande con la escena dentro—, y lo que sobra se ve
+              como hueco.
+
+              Por eso importa qué hay en la otra columna. Con el código ahí,
+              el hueco era de 155 px de mediana y 298 en el peor caso, en 55
+              de 56 lecciones. Con el código debajo, la otra columna es solo
+              el texto del paso. */}
+          <div className="flex flex-1 items-center justify-center rounded-xl border border-line bg-surface p-3">
+            <IsometricStage
+              items={items}
+              focus={step.focus}
+              caption={step.caption}
+              gridCols={0}
+              gridRows={0}
+              height={340}
+              title={`${lesson.titulo}: ${step.titulo}`}
+              className="w-full"
+            />
+          </div>
+          <StepRail steps={steps} index={player.index} onPick={player.setIndex} player={player} />
+        </div>
+
+        {/* ── Texto del paso + código + datos ── */}
+        <div className="flex flex-col gap-3">
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                Paso {player.index + 1} / {steps.length}
               </span>
-            )}
-          </div>
-
-          <h3 className="text-[1.25rem] font-bold leading-tight text-ink">{step.titulo}</h3>
-          <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{step.cuerpo}</p>
-
-          {step.aviso && (
-            <div className="mt-3 flex gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 py-2.5">
-              <Lightbulb size={14} className="mt-0.5 shrink-0 text-accent" />
-              <p className="text-[12px] leading-relaxed text-accent-ink">{step.aviso}</p>
+              {step.tag && (
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-ink">
+                  {step.tag}
+                </span>
+              )}
             </div>
-          )}
 
-          <div className="mt-4 flex items-center gap-2">
-            <button
-              onClick={player.prev}
-              disabled={player.isFirst}
-              className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40"
-            >
-              <ArrowLeft size={13} /> Atrás
-            </button>
-            {player.isLast ? (
-              <button
-                onClick={onFinish ?? undefined}
-                disabled={!onFinish}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
-              >
-                Ir a escribir el código <ArrowRight size={13} />
-              </button>
-            ) : (
-              <button
-                onClick={player.next}
-                className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover"
-              >
-                {/* Decir a dónde lleva, no sólo "siguiente": el lector sabe
-                    qué viene antes de pulsar. */}
-                <span className="truncate">Siguiente: {siguiente.titulo}</span>
-                <ArrowRight size={13} className="shrink-0" />
-              </button>
+            <h3 className="text-[1.25rem] font-bold leading-tight text-ink">{step.titulo}</h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{step.cuerpo}</p>
+
+            {step.aviso && (
+              <div className="mt-3 flex gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 py-2.5">
+                <Lightbulb size={14} className="mt-0.5 shrink-0 text-accent" />
+                <p className="text-[12px] leading-relaxed text-accent-ink">{step.aviso}</p>
+              </div>
             )}
-          </div>
-        </div>
 
-        {/* Más bajo que el de la traza (360). Aquí la columna derecha medía
-            unos 640 px —tarjeta del paso más código— contra los ~430 de la
-            izquierda —escenario más riel—, así que bajo el riel quedaban 210
-            px de hueco. El panel se desplaza solo hasta las líneas del compás,
-            así que enseñar trece en vez de diecinueve no esconde nada: lo que
-            hace es que las dos columnas acaben a la misma altura. */}
-        <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={255} />
-        <DataPanel datos={step.datos} />
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                onClick={player.prev}
+                disabled={player.isFirst}
+                className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40"
+              >
+                <ArrowLeft size={13} /> Atrás
+              </button>
+              {player.isLast ? (
+                <button
+                  onClick={onFinish ?? undefined}
+                  disabled={!onFinish}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                >
+                  Ir a escribir el código <ArrowRight size={13} />
+                </button>
+              ) : (
+                <button
+                  onClick={player.next}
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover"
+                >
+                  {/* Decir a dónde lleva, no sólo "siguiente": el lector sabe
+                      qué viene antes de pulsar. */}
+                  <span className="truncate">Siguiente: {siguiente.titulo}</span>
+                  <ArrowRight size={13} className="shrink-0" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <DataPanel datos={step.datos} />
+        </div>
       </div>
+
+      {/* El panel se desplaza solo hasta las líneas del compás, así que el
+          alto no esconde nada: lo que escondía era el ancho. */}
+      <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={300} />
     </div>
   )
 }
