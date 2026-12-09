@@ -84,11 +84,17 @@ export default defineConfig({
           // queda dentro del de Monaco, el entry tiene que importar ese trozo
           // para usarlo y la portada se descarga 2,3 MB de editor sin querer.
           if (id.includes('vite/preload-helper')) return 'vite-helper'
-          // Los 56 ejercicios en su propio trozo. Sin esto Rollup los sube al
-          // chunk de ENTRADA por ser compartidos entre varias rutas perezosas,
-          // y entonces la portada —que solo cuenta cuántos hay por nivel— se
-          // descarga los 590 KB de `campayoMetodo`, `gdbSteps`, `trampas`...
-          if (id.includes('/src/data/exercises/') || id.endsWith('/src/data/index.js')) return 'ejercicios'
+          // El barril que importa los 56 de forma estática, en su propio
+          // trozo. Sin esto Rollup lo sube al chunk de ENTRADA por ser
+          // compartido entre varias rutas perezosas, y entonces la portada
+          // —que solo cuenta cuántos hay por nivel— se descarga los 590 KB de
+          // `campayoMetodo`, `gdbSteps`, `trampas`...
+          //
+          // Los ejercicios en sí YA NO se agrupan: `cargarEjercicio.js` los
+          // pide de uno en uno, y meterlos todos en un trozo hacía que pedir
+          // `ft_atoi` descargara los 56 igual. Rollup les da un trozo a cada
+          // uno, de unos 9 KB.
+          if (id.endsWith('/src/data/index.js')) return 'ejercicios'
           if (!id.includes('node_modules')) return
           if (id.includes('monaco-editor')) return 'monaco'
           if (id.includes('three')) return 'three'

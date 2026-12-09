@@ -4,7 +4,8 @@ import Editor from '@/components/editor/EditorDeCodigo'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Play, CheckCircle2, XCircle, Clock3, Flag, SkipForward, Send } from 'lucide-react'
 import clsx from 'clsx'
-import { allExercises } from '@/data/index'
+import { catalogo } from '@/data/catalogo'
+import { cargarEjercicios } from '@/data/cargarEjercicio'
 import SubjectViewer from '@/components/exercise/SubjectViewer'
 import { runTests } from '@/utils/simulators/index'
 import { buildExamPlan, getExamNavigationItems, summarizeExamResults } from '@/utils/exam'
@@ -41,7 +42,7 @@ function ExamTestRow({ test }) {
   )
 }
 
-function ExamConfig({ config, onChange, onStart }) {
+function ExamConfig({ config, onChange, onStart, arrancando = false }) {
   return (
     <div className="card p-6 space-y-6 max-w-4xl">
       <div>
@@ -95,7 +96,11 @@ function ExamConfig({ config, onChange, onStart }) {
         </div>
       </div>
 
-      <button onClick={onStart} disabled={config.levels.length === 0} className="btn-primary disabled:opacity-40">
+      <button
+        onClick={onStart}
+        disabled={config.levels.length === 0 || arrancando}
+        className="btn-primary disabled:opacity-40"
+      >
         <Play size={16} /> Comenzar examen
       </button>
     </div>
@@ -264,12 +269,22 @@ export default function ExamSimulator() {
   const timerRef = useRef(null)
   const advanceRef = useRef(null)
 
-  const startExam = () => {
-    const plan = buildExamPlan(allExercises, config.levels, Math.random, config.durationMinutes)
-    const initialExercise = plan.exercises[0] ?? null
+  // El plan se arma con el CATÁLOGO —`buildExamPlan` solo mira el nivel para
+  // repartir— y después se bajan enteros los tres o cuatro que han salido.
+  // Antes se importaban los 56 para elegir 4: 504 KB para usar 36.
+  const [arrancando, setArrancando] = useState(false)
+
+  const startExam = async () => {
+    if (arrancando) return
+    setArrancando(true)
+    const plan = buildExamPlan(catalogo, config.levels, Math.random, config.durationMinutes)
+    const completos = (await cargarEjercicios(plan.exercises.map((e) => e.id))).filter(Boolean)
+    setArrancando(false)
+    const planCompleto = { ...plan, exercises: completos, totalExercises: completos.length }
+    const initialExercise = planCompleto.exercises[0] ?? null
 
     setSession({
-      plan,
+      plan: planCompleto,
       index: 0,
       currentExercise: initialExercise,
       code: getPlaceholder(initialExercise),
@@ -421,7 +436,7 @@ export default function ExamSimulator() {
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6">
-      <ExamConfig config={config} onChange={setConfig} onStart={startExam} />
+      <ExamConfig config={config} onChange={setConfig} onStart={startExam} arrancando={arrancando} />
     </div>
   )
 }

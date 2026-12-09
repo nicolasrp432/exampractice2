@@ -21,7 +21,8 @@ import {
 import clsx from 'clsx';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { allExercises, getExercise } from '@/data/index';
+import { catalogo } from '@/data/catalogo';
+import { useEjercicio } from '@/hooks/useEjercicio';
 import { generateSocraticResponse } from '@/utils/socraticTutor';
 import { useSettingsStore } from '@/store/settingsStore';
 
@@ -63,7 +64,10 @@ export default function GlobalAiTutorDrawer({ abierto = false, onCerrar = () => 
     }
   }, [messages, abierto]);
 
-  const activeExercise = getExercise(selectedExerciseId) || null;
+  // El desplegable sale del catálogo —nivel, nombre y tipo— y el ejercicio
+  // entero se baja solo cuando se elige uno. Antes, abrir el tutor traía los
+  // 56 completos para enseñar una lista de nombres.
+  const { ejercicio: activeExercise } = useEjercicio(selectedExerciseId);
 
   const handleSend = async (customPrompt = null) => {
     const text = (customPrompt || input).trim();
@@ -229,7 +233,7 @@ export default function GlobalAiTutorDrawer({ abierto = false, onCerrar = () => 
                 className="bg-white border border-zinc-200 rounded-lg px-2.5 py-1 text-xs text-zinc-800 font-semibold focus:outline-none focus:ring-1 focus:ring-purple-500"
               >
                 <option value="">General (Todos los ejercicios)</option>
-                {allExercises.map((ex) => (
+                {catalogo.map((ex) => (
                   <option key={ex.id} value={ex.id}>
                     N{ex.nivel} · {ex.nombre} ({ex.tipoEntrega})
                   </option>

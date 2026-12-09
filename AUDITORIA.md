@@ -1455,3 +1455,104 @@ un fallo que no se nota programando: la página funciona igual, solo tarda.
   del primer pilar cae dentro del pliegue y `CuandoSeVe` no llega a ahorrarlo.
   Cargarlo con un clic en vez de al verse haría la página más ligera y el
   pilar peor: el visor ES el contenido de ese pilar.
+
+## Y. 504 KB de datos para enseñar un ejercicio
+
+La sección anterior dejaba esto apuntado como «el siguiente ahorro grande» y
+con una excusa: que mover los datos obligaba a mover cinco pruebas detrás.
+
+La excusa era falsa. Las pruebas leen `src/data/index.js` desde **Node**, no
+desde el navegador. El problema nunca fue el barril; fue **quién lo importaba
+en el navegador**.
+
+### Lo medido
+
+`src/data/index.js` importa los 56 ejercicios de forma estática. Rollup, al
+ver un `import` estático, mete todo el subárbol en el chunk de quien importa.
+Seis módulos de navegador lo importaban:
+
+| Módulo | Lo que usaba del barril |
+|---|---|
+| `SubjectDecoderStudio` | **nada**: import muerto |
+| `GlobalAiTutorDrawer` | la lista del selector, y un ejercicio |
+| `ExamSimulator` | el conjunto del que sortea 3 |
+| `Fundamentos` | tres ejercicios de ejemplo |
+| `ExerciseDetail` | **uno**, y el `id` de sus dos vecinos |
+| `PracticeMode` | **uno**, y el `nombre` del siguiente |
+
+Ninguno necesitaba los 56. Cinco necesitaban uno o tres; uno no necesitaba
+nada. Y mientras uno solo lo importara, el chunk no se podía partir: por eso
+el intento anterior de diferir `/fundamentos` no movió la aguja ni un KB.
+
+### Lo que se hizo
+
+- **`src/data/cargarEjercicio.js`** — un `import.meta.glob` en modo perezoso
+  sobre `./exercises/*/*.js` y un `Map` de memoria. `cargarEjercicio(id)`
+  devuelve una promesa del módulo de ESE ejercicio. Un chunk de ~9 KB.
+- **`src/hooks/useEjercicio.js`** — el hook, con guarda de obsolescencia: si
+  el usuario salta de ejercicio mientras uno está bajando, la respuesta que
+  llega tarde no pisa la pantalla.
+- **`src/data/vecinos.js`** — `anteriorDe` / `siguienteDe` sobre el catálogo.
+  Dos flechas necesitan dos `id`, no dos ejercicios enteros. Vive aparte de
+  `cargarEjercicio.js` justo porque ese usa `import.meta.glob`, que solo
+  existe dentro de Vite: importarlo desde `node:test` revienta, y estos sí se
+  prueban.
+- El import muerto de `SubjectDecoderStudio`, fuera.
+- La regla de `manualChunks` que agrupaba `/src/data/exercises/` en un único
+  chunk `ejercicios`, fuera: era ella la que impedía el troceo incluso cuando
+  las importaciones ya eran dinámicas.
+
+### El peso, medido en el navegador con la build de producción
+
+| Ruta | Antes | Ahora |
+|---|---|---|
+| `/` | 366 KB | 366 KB |
+| `/fundamentos` (móvil) | 999 KB | **506 KB** |
+| `/fundamentos` (portátil) | 1510 KB | **1030 KB** |
+| `/ejercicio/ft_atoi` | 1180 KB | **691 KB** |
+| `/examen` | 929 KB | **436 KB** |
+
+El chunk `ejercicios` de 504 KB ya no existe: hay 56 chunks de 8–10 KB y se
+baja el del ejercicio que se está mirando.
+
+`vecinos.test.js` vigila dos cosas. Que los vecinos encadenen el catálogo
+entero y que un `id` inexistente no invente vecinos. Y una tercera, la que
+importa de verdad: que **ninguna vista bajo `pages/`, `components/`, `hooks/`
+o `store/` importe `@/data/index`**. Es la regla que hay que defender; sin
+ella, un `import` de una línea devuelve los 504 KB a tres rutas y nadie se
+entera, porque la página sigue funcionando igual.
+
+### El fallo que apareció al diferir: `PracticeMode` con `key`
+
+`PracticeMode` arranca tres estados con inicializadores perezosos que leen el
+ejercicio: el código del editor, los tests y los argumentos. Un
+`useState(() => ...)` corre **una vez, al montar**. Diferir el ejercicio lo
+habría roto: llegaría después y los tres se quedarían vacíos para siempre.
+
+Al partir la página en envoltorio (carga) y cuerpo (render) con `key={id}`
+apareció un defecto que ya estaba y no tenía que ver con esto:
+
+React Router reutiliza el componente cuando solo cambia el parámetro de la
+ruta. `/practicar/ft_swap` → `/practicar/ft_putstr` **no desmontaba nada**. Los
+tres inicializadores no volvían a correr, y no hay ningún efecto que los
+reponga. El editor seguía mostrando el código del ejercicio anterior —y el
+autoguardado, que escribe `code` en `42prep-code-${id}` en cuanto cambia la
+clave, lo grababa encima del borrador del nuevo—. Es decir: pasar al siguiente
+ejercicio **borraba lo que tuvieras escrito en él**. El `key={id}` lo arregla
+de paso.
+
+### Dos rutas que nadie puede alcanzar
+
+Al recorrer la navegación con el navegador para comprobar esto salió otra
+cosa, y es más grave que cualquier KB:
+
+- **`/leccion/:id` no tiene un solo enlace en toda la aplicación.** Una página
+  entera, con su ruta registrada en `App.jsx`, inalcanzable.
+- **`/practicar/:id` no se enlaza desde la página del ejercicio.** Se llega
+  desde `/progreso` (solo si lo has fallado) y desde dentro de
+  `ManualDebugGuide`, que vive dentro de `GdbStepper`, que vive dentro de una
+  pestaña. La página con el editor, gcc de verdad, los tests y la traza —la
+  más rica de la aplicación— está enterrada tres niveles.
+
+Medido, no supuesto: con Playwright, en `/ejercicio/ft_strlen` recién cargado,
+`document.querySelectorAll('a[href*="/practicar/"]')` devuelve **0**.

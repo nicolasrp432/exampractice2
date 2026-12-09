@@ -7,7 +7,6 @@ import {
 import Editor from '@/components/editor/EditorDeCodigo'
 import clsx from 'clsx'
 import { decodeSubject, getToolById } from '@/utils/tools'
-import { allExercises } from '@/data/index.js'
 import { PATTERN_ARCHETYPES } from '@/data/exerciseThinkingRegistry.js'
 
 const SAMPLE_SUBJECTS = [

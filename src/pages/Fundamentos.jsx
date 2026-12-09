@@ -8,7 +8,8 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import confetti from 'canvas-confetti'
-import { allExercises } from '@/data/index'
+import { useEjercicio } from '@/hooks/useEjercicio'
+import { catalogo } from '@/data/catalogo'
 import CuandoSeVe from '@/components/common/CuandoSeVe'
 
 // Los cuatro traen three.js: 512 KB que se descargaban al abrir la página
@@ -60,7 +61,10 @@ const EJERCICIO_DEL_PILAR = {
 }
 
 function PilarConEjercicio({ id }) {
-  const ejercicio = useMemo(() => allExercises.find((e) => e.id === id), [id])
+  // Diferido: esta página tiraba de `@/data/index`, que importa los 56
+  // ejercicios de forma estática, así que abrir Fundamentos descargaba 498 KB
+  // de datos para enseñar tres recorridos.
+  const { ejercicio } = useEjercicio(id)
   if (!ejercicio) return null
   return (
     <div className="space-y-2">
@@ -299,9 +303,7 @@ export default function Fundamentos() {
     return FUNDAMENTALS_MODULES.find((m) => m.id === selectedModuleId) || FUNDAMENTALS_MODULES[0]
   }, [selectedModuleId])
 
-  const targetExercise = useMemo(() => {
-    return allExercises.find((e) => e.id === selectedExerciseExample) || allExercises[0]
-  }, [selectedExerciseExample])
+  const { ejercicio: targetExercise } = useEjercicio(selectedExerciseExample)
 
   const handleQuizAnswer = (moduleId, optionIndex, correctIndex) => {
     const isCorrect = optionIndex === correctIndex
@@ -652,7 +654,7 @@ export default function Fundamentos() {
                 onChange={(e) => setSelectedExerciseExample(e.target.value)}
                 className="px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 font-semibold text-xs text-zinc-800 outline-none focus:border-indigo-500"
               >
-                {allExercises.map((ex) => (
+                {catalogo.map((ex) => (
                   <option key={ex.id} value={ex.id}>
                     Nivel {ex.nivel} · {ex.nombre} ({ex.tipoEntrega})
                   </option>
@@ -661,7 +663,7 @@ export default function Fundamentos() {
             </div>
           </div>
 
-          <AlgorithmThinkingGuide exercise={targetExercise} />
+          {targetExercise && <AlgorithmThinkingGuide exercise={targetExercise} />}
         </div>
       )}
 

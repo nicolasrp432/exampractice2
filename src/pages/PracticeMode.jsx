@@ -9,7 +9,8 @@ import {
   FlaskConical, ShieldAlert
 } from 'lucide-react'
 import clsx from 'clsx'
-import { getExercise, getNextExercise } from '@/data/index'
+import { siguienteDe } from '@/data/vecinos'
+import { useEjercicio } from '@/hooks/useEjercicio'
 import { compileAndRun } from '@/utils/compiler'
 import { buildFullCode, testHarnesses } from '@/utils/testHarnesses'
 import { getDiff, simulators } from '@/utils/simulators/index'
@@ -746,12 +747,56 @@ const C_QUICK_KEYS = [
   { label: '//', code: '// ' },
 ]
 
-// ─── PracticeMode ─────────────────────────────────────────────────────────────
+/* ─── PracticeMode ─────────────────────────────────────────────────────────────
+
+   Dos piezas, y la frontera importa.
+
+   El CUERPO (`CuerpoPractica`) recibe el ejercicio ya cargado y nunca lo ve
+   nulo. Arranca tres estados con `useState(() => ...)` leyendo `exercise`:
+   el código del editor, los tests y los argumentos. Un inicializador perezoso
+   corre UNA vez, al montar, así que si el ejercicio llegara después se
+   quedarían vacíos para siempre.
+
+   El ENVOLTORIO baja el ejercicio —antes esta página importaba el barril de
+   los 56— y no monta el cuerpo hasta tenerlo. Y lo monta con `key={id}`: al
+   pasar de un ejercicio al siguiente React desmonta y vuelve a montar, así
+   que esos inicializadores corren de nuevo con el ejercicio nuevo. Sin la
+   `key` el cuerpo sobrevivía al cambio de ruta con el código, los tests y
+   los argumentos del ejercicio ANTERIOR, y el autoguardado escribía ese
+   código encima del borrador del nuevo.
+   ──────────────────────────────────────────────────────────────────────────── */
 export default function PracticeMode() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const exercise = getExercise(id)
-  const nextExercise = getNextExercise(id)
+  const { ejercicio, cargando } = useEjercicio(id)
+
+  if (cargando) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-zinc-50">
+        <p className="text-zinc-400 text-sm animate-pulse">Cargando el ejercicio…</p>
+      </div>
+    )
+  }
+
+  if (!ejercicio) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-zinc-50">
+        <div className="text-center">
+          <p className="text-zinc-400 text-lg">Ejercicio no encontrado</p>
+          <button onClick={() => navigate('/')} className="mt-4 text-sm text-blue-600 hover:underline">
+            ← Volver al inicio
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return <CuerpoPractica key={id} exercise={ejercicio} nextExercise={siguienteDe(id)} />
+}
+
+function CuerpoPractica({ exercise, nextExercise }) {
+  const { id } = useParams()
+  const navigate = useNavigate()
   const { marcarEstado, registrarIntento, ejercicios } = useProgressStore()
   const progreso = ejercicios[id]
   const strictMoulinette = useSettingsStore(s => s.strictMoulinette)
@@ -1423,19 +1468,6 @@ export default function PracticeMode() {
       default:
         return null
     }
-  }
-
-  if (!exercise) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-zinc-50">
-        <div className="text-center">
-          <p className="text-zinc-400 text-lg">Ejercicio no encontrado</p>
-          <button onClick={() => navigate('/')} className="mt-4 text-sm text-blue-600 hover:underline">
-            ← Volver al inicio
-          </button>
-        </div>
-      </div>
-    )
   }
 
   return (

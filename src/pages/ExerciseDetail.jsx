@@ -7,7 +7,8 @@ import {
   Swords, Sparkles, Code2, Zap,
 } from 'lucide-react'
 import clsx from 'clsx'
-import { getExercise, getPrevExercise, getNextExercise } from '@/data/index'
+import { anteriorDe, siguienteDe } from '@/data/vecinos'
+import { useEjercicio } from '@/hooks/useEjercicio'
 import { argumentosDe } from '@/utils/argumentosDe'
 import { queRecibe, cuantosParametros } from '@/utils/queRecibe'
 import { useProgressStore } from '@/store/progressStore'
@@ -574,9 +575,12 @@ export default function ExerciseDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  const exercise = getExercise(id)
-  const prev = getPrevExercise(id)
-  const next = getNextExercise(id)
+  // El ejercicio se baja solo: su módulo son unos 9 KB. Antes esta página
+  // importaba el barril, que trae los 56 de forma estática —504 KB— para
+  // enseñar uno. Los vecinos salen del catálogo: de ellos solo se usa el `id`.
+  const { ejercicio: exercise, cargando } = useEjercicio(id)
+  const prev = anteriorDe(id)
+  const next = siguienteDe(id)
 
   const progreso = useProgressStore(s => s.ejercicios[id])
   const marcarEstado = useProgressStore(s => s.marcarEstado)
@@ -597,6 +601,14 @@ export default function ExerciseDetail() {
   useEffect(() => {
     if (progreso?.estado === 'no_iniciado') marcarEstado(id, 'estudiando')
   }, [id])
+
+  if (cargando) {
+    return (
+      <div className="p-8 text-center text-sm text-ink-soft">
+        <p className="animate-pulse">Cargando el ejercicio…</p>
+      </div>
+    )
+  }
 
   if (!exercise) {
     return (
