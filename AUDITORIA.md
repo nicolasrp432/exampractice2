@@ -2785,3 +2785,59 @@ cacharro con el que probar. No lo he construido porque, a diferencia de los
 otros dos, no tengo claro cuál sería el caso que el alumno querría teclear: una
 bandera es un `int` que cambia de 0 a 1 según lo que ya ha visto, y eso el
 recorrido paso a paso de un ejercicio real ya lo enseña mejor que un juguete.
+
+## AU. El pilar 8, y por qué mi razón para no hacerlo era mala
+
+Dije que el pilar de banderas no necesitaba cacharro propio porque «una
+bandera es un int que pasa de 0 a 1, y eso el recorrido de un ejercicio real
+ya lo enseña mejor que un juguete». El razonamiento estaba mal, y el error es
+de altura: **lo que el recorrido de `str_capitalizer` enseña es
+`str_capitalizer`.** Lo que no se ve en ningún sitio es que nueve ejercicios
+del examen son LA MISMA máquina con distinta condición:
+
+| ejercicio | qué recuerda la bandera |
+|---|---|
+| `str_capitalizer`, `rstr_capitalizer`, `ulstr` | «vengo de un separador» |
+| `epur_str`, `expand_str` | «hay un espacio pendiente de escribir» |
+| `union`, `inter` | 256 banderas: «esta letra ya salió» |
+
+Con el mismo texto de entrada y el mismo dibujo, cambiar de ejercicio es
+cambiar una línea. Eso no lo enseña un recorrido; lo enseña ponerlos al lado.
+
+**La altura de la losa es el valor de la bandera al llegar a ese carácter**,
+así que el perfil de la fila es la gráfica del estado y los escalones caen
+exactamente donde el código decide. En `hola  MUNDO` con `str_capitalizer` se
+ve la `h` levantada, cuatro llanas, los dos separadores y la `M` levantadas, y
+el resto llano.
+
+### La prueba que hace que esto no sea un juguete
+
+Un cacharro didáctico que simule algo distinto de lo que hace el programa es
+peor que no tenerlo: enseña algo falso con aire de autoridad. Por eso la
+lógica vive en `src/utils/banderas.js`, separada de la vista, y su prueba
+compara la simulación con la **salida real de los programas compilados**, que
+ya estaba guardada en `src/data/lecciones/`:
+
+```
+str_capitalizer   "hELLO wORLD"      → "Hello World"
+epur_str          "a  b  c"          → "a b c"
+union             "hello" + "world"  → "helowrd"
+```
+
+Seis pruebas nuevas; 237 en total, cero fallos. Si alguien cambia la
+simulación y deja de coincidir con el programa, la prueba lo dice.
+
+### Estado de los ocho pilares
+
+Comprobado en el build de producción, pilar por pilar: los ocho tienen algo
+que mirar, cinco con visor 3D y tres con escenario isométrico, cero errores de
+consola. Y los tres nuevos conservan además el recorrido completo de un
+ejercicio real debajo: el cacharro deja probar **tu** caso, el recorrido enseña
+el caso ejecutado con sus variables en cada paso. No se pisan.
+
+| | peso |
+|---|---|
+| `ArgvExplorer` | 3,5 KB (1,7 gzip) |
+| `AsciiExplorer` | 3,6 KB (1,8 gzip) |
+| `FlagExplorer` | 4,2 KB (2,0 gzip) |
+| un visor three.js | ~512 KB |

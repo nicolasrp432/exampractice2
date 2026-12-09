@@ -23,6 +23,7 @@ const LinkedList3D = lazy(() => import('@/components/three/LinkedList3D'))
    kilobytes y no megas. */
 const ArgvExplorer = lazy(() => import('@/components/iso/ArgvExplorer'))
 const AsciiExplorer = lazy(() => import('@/components/iso/AsciiExplorer'))
+const FlagExplorer = lazy(() => import('@/components/iso/FlagExplorer'))
 const StackFrames3DVisualizer = lazy(() => import('@/components/three/StackFrames3DVisualizer'))
 
 function Cargando3D() {
@@ -283,7 +284,7 @@ const FUNDAMENTALS_MODULES = [
       { code: 'if (!seen[(unsigned char)str[i]])', desc: 'Solo imprime si la bandera de esa letra estaba apagada' },
       { code: 'seen[(unsigned char)str[i]] = 1;', desc: 'Marca la letra como vista para no repetirla jamás' },
     ],
-    interactive3D: 'none',
+    interactive3D: 'flags',
     quiz: {
       question: 'En los ejercicios "inter" o "union", ¿para qué sirve crear un array "int seen[256] = {0}"?',
       options: [
@@ -550,6 +551,16 @@ export default function Fundamentos() {
                 </div>
               )}
 
+              {selectedModule.interactive3D === 'flags' && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-teal-600" />
+                    <h3 className="text-sm font-bold text-zinc-800">La misma bandera, tres ejercicios</h3>
+                  </div>
+                  <Visor><FlagExplorer /></Visor>
+                </div>
+              )}
+
               {selectedModule.interactive3D === 'argv' && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
@@ -637,12 +648,13 @@ export default function Fundamentos() {
             </motion.div>
           </div>
 
-          {/* Tres pilares —ASCII, argc/argv y banderas— no tenían NINGÚN apoyo
-              visual: `interactive3D: 'none'` y punto. No hacía falta inventar
-              un visor para cada uno: ya hay 56 recorridos generados ejecutando
-              las soluciones de verdad, y para cada concepto hay un ejercicio
-              que lo enseña mejor que cualquier ejemplo de juguete. Es el mismo
-              componente que usa la ficha, con el mismo código.
+          {/* Tres pilares —ASCII, argc/argv y banderas— no tenían cacharro
+              propio, y además de dárselo conservan esto: el recorrido completo
+              de un ejercicio de verdad. Los dos se complementan y no se pisan.
+              El cacharro deja probar TU caso —tu línea de órdenes, tu texto— y
+              el recorrido enseña el caso real, ejecutado, con sus variables en
+              cada paso. Es el mismo componente que usa la ficha, con el mismo
+              código.
 
               A lo ancho de las doce columnas, no dentro de las ocho del
               detalle: el recorrido trae su propia rejilla de dos columnas y
