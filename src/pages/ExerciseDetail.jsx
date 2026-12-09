@@ -522,12 +522,9 @@ function TabPruebate({ exercise, navigate }) {
         <p className="text-sm text-zinc-500">
           Sin mirar el código, intenta escribir la solución de memoria. Solo con las anclas que recuerdas.
         </p>
-        <button
-          onClick={() => navigate(`/practicar/${exercise.id}`)}
-          className="btn-primary mx-auto"
-        >
+        <Link to={`/practicar/${exercise.id}`} className="btn-primary mx-auto w-fit">
           <Play size={14} /> Abrir editor + Moulinette
-        </button>
+        </Link>
       </div>
 
       {/* Tests preview */}
@@ -678,12 +675,9 @@ export default function ExerciseDetail() {
             className={clsx('btn-secondary px-2 py-2', !next && 'opacity-30 pointer-events-none')}>
             <ChevronRight size={16} />
           </Link>
-          <button
-            onClick={() => navigate(`/practicar/${id}`)}
-            className="btn-primary"
-          >
+          <Link to={`/practicar/${id}`} className="btn-primary">
             <Play size={14} /> Practicar
-          </button>
+          </Link>
         </div>
       </div>
 

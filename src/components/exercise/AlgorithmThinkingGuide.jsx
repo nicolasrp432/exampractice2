@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Lightbulb, Check, X } from 'lucide-react'
 import Desglose from '@/components/common/Desglose'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
+import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
 import { arquetipoDe, contenidoPropioDe } from '@/data/exerciseThinkingRegistry'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -222,6 +223,7 @@ export default function AlgorithmThinkingGuide({ exercise }) {
   if (!hayAlgo) {
     return (
       <div className="space-y-2.5">
+        <LeccionDelEjercicio id={exercise.id} />
         <RecorridoOficial exercise={exercise} />
         <p className="py-8 text-center text-sm text-ink-faint">
           Este ejercicio todavía no tiene desglose escrito.
@@ -261,6 +263,11 @@ export default function AlgorithmThinkingGuide({ exercise }) {
           orden es parte de eso: quien abre esta pestaña sin saber hacer el
           ejercicio puede verlo resolverse y leer el plan después, en vez de
           tener que atravesar tres bloques de prosa para llegar al dibujo. */}
+      {/* La lección guiada va primero cuando existe: cuenta POR QUÉ el
+          algoritmo es así, con sus trampas. El recorrido, debajo, enseña QUÉ
+          pasa al ejecutarlo. Lo primero no se puede derivar de la traza. */}
+      <LeccionDelEjercicio id={exercise.id} />
+
       <RecorridoOficial exercise={exercise} />
 
       <FormulaClave formulaClave={formulaClave} />

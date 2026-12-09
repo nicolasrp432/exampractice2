@@ -48,16 +48,22 @@ function StepRail({ steps, index, onPick, player }) {
         </div>
       </div>
 
-      <ol className="flex gap-1.5 overflow-x-auto pb-1">
+      {/* Envuelve, no hace scroll. Antes: `flex` con `overflow-x-auto`, cada
+          `li` en `flex-1 min-w-0` y el botón de dentro en `min-w-[84px]`. El
+          `li` encogía por debajo de 84 px y el botón se salía por encima del
+          vecino: con siete pasos en una columna de 480 px los rótulos se
+          pisaban y no se leía ninguno. El ancho mínimo tiene que estar en el
+          elemento flexible, no en su hijo. */}
+      <ol className="flex flex-wrap gap-x-2 gap-y-2.5">
         {steps.map((s, i) => {
           const done = i < index
           const on = i === index
           return (
-            <li key={i} className="min-w-0 flex-1">
+            <li key={i} className="min-w-[88px] flex-1 basis-[88px]">
               <button
                 onClick={() => onPick(i)}
                 aria-current={on ? 'step' : undefined}
-                className="group flex w-full min-w-[84px] flex-col items-start gap-1.5 text-left"
+                className="group flex w-full flex-col items-start gap-1.5 text-left"
               >
                 <span
                   className={clsx(

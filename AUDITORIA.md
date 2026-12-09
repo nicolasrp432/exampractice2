@@ -1541,18 +1541,78 @@ clave, lo grababa encima del borrador del nuevo—. Es decir: pasar al siguiente
 ejercicio **borraba lo que tuvieras escrito en él**. El `key={id}` lo arregla
 de paso.
 
-### Dos rutas que nadie puede alcanzar
+### Una ruta que nadie puede alcanzar, y una medición mal hecha
 
 Al recorrer la navegación con el navegador para comprobar esto salió otra
-cosa, y es más grave que cualquier KB:
-
-- **`/leccion/:id` no tiene un solo enlace en toda la aplicación.** Una página
-  entera, con su ruta registrada en `App.jsx`, inalcanzable.
-- **`/practicar/:id` no se enlaza desde la página del ejercicio.** Se llega
-  desde `/progreso` (solo si lo has fallado) y desde dentro de
-  `ManualDebugGuide`, que vive dentro de `GdbStepper`, que vive dentro de una
-  pestaña. La página con el editor, gcc de verdad, los tests y la traza —la
-  más rica de la aplicación— está enterrada tres niveles.
-
-Medido, no supuesto: con Playwright, en `/ejercicio/ft_strlen` recién cargado,
+cosa: en `/ejercicio/ft_strlen` recién cargado,
 `document.querySelectorAll('a[href*="/practicar/"]')` devuelve **0**.
+
+Escribí que la página de practicar estaba «enterrada tres niveles». **Era
+falso, y el error fue mío al medir.** Hay un botón «Practicar» bien visible en
+la cabecera del ejercicio; lo que pasa es que es un `<button onClick={() =>
+navigate(...)}>`, no un `<a>`, así que mi consulta por anclas no lo veía. Se
+llega a `/practicar/:id` desde cinco sitios: la cabecera global, la portada,
+dos botones del detalle y el final de la práctica anterior.
+
+Lo que sí es un defecto, mucho menor: un `onClick` que navega **no es un
+enlace**. No se puede abrir en otra pestaña con el botón central ni con
+`Cmd`+clic, no se puede copiar la dirección, y un lector de pantalla lo anuncia
+como botón y no como enlace. Cambiados los dos del detalle a `<Link>`, que
+navega igual del lado del cliente y además es una dirección.
+
+Lo que sí está roto de verdad:
+
+- **`/leccion/:id` no tiene un solo enlace ni una sola llamada a `navigate` en
+  toda la aplicación.** Comprobado con `grep` sobre `src/`: solo aparece en la
+  línea de `App.jsx` que registra la ruta. Una página entera inalcanzable.
+
+Y al abrirla a mano, lo segundo: `src/data/lessons/index.js` tiene **una**
+lección, `repeat_alpha`. Los otros 55 ejercicios responden «No hay lección
+visual para X todavía».
+
+La lección que existe no es relleno. Son seis pasos conceptuales —GUARDA,
+BUCLE, FÓRMULA, RAMAS, ESCRITURA, CIERRE—, cada uno con su escena isométrica,
+sus líneas de código resaltadas, su tabla de datos y su aviso de trampa
+(«Olvidar el `else` deja `repeat` con el valor de la vuelta anterior»). Es
+exactamente el modelo de byte-sized-algorithms, y es algo que la traza
+automática **no puede** derivar: la traza enseña lo que pasa, esto enseña por
+qué.
+
+Así que no se borra: se enseña. `LessonView` entra en la pestaña **Lógica**
+cuando el ejercicio tiene lección, encima de los bloques que se construyen
+solos a partir de `formulaClave` / `desglose` / `trampas`. Sin pestaña nueva
+—ya son diez— y sin ruta aparte: `LessonPage.jsx` y `/leccion/:id` se van,
+porque su único trabajo era alojar algo que pertenece a una pestaña. Lo dice
+el comentario del propio registro de lecciones, escrito antes que yo: «Un
+ejercicio sin lección simplemente no muestra la pestaña».
+
+Quedan 55 lecciones por escribir a mano. Eso es trabajo de contenido, no de
+código, y conviene saber el coste: la de `repeat_alpha` son 209 líneas.
+
+### La prueba que queda detrás
+
+`src/rutas.test.js` lee las rutas de `App.jsx` y, para cada una, busca en el
+resto de `src/` una dirección que lleve a ella. Si no hay ninguna, falla con
+el nombre de la ruta huérfana.
+
+Comprobado que detecta el defecto real: volviendo a meter `/leccion/:id` en
+`App.jsx`, falla y la nombra.
+
+Y la primera versión de esa prueba **pasaba cuando no debía**. Buscaba el
+prefijo con un `includes` sobre el fichero entero, así que daba por enlazada
+la ruta porque un comentario mío —el que explica en
+`LeccionDelEjercicio.jsx` por qué se quitó— la nombraba. Un comentario no es
+una puerta. Ahora quita los comentarios antes de buscar, y hay una segunda
+prueba que vigila justo eso.
+
+### De paso: el riel de pasos se pisaba a sí mismo
+
+Al ver la lección dentro de la pestaña salió un defecto de maquetación que en
+su página ancha no se notaba: los siete rótulos de «En esta lección» se
+superponían y no se leía ninguno.
+
+La causa: cada `<li>` era `flex-1 min-w-0` y el botón de dentro `min-w-[84px]`.
+El `li` encogía por debajo de 84 px —`min-w-0` se lo permite— y el botón se
+salía por encima del vecino. **El ancho mínimo tiene que estar en el elemento
+flexible, no en su hijo.** Ahora el riel envuelve en dos filas en vez de hacer
+scroll horizontal. Medido con Playwright: 7 rótulos, 0 pares que se pisen.

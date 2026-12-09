@@ -14,7 +14,6 @@ const Fundamentos = lazy(() => import('@/pages/Fundamentos'))
 const ProgressPage = lazy(() => import('@/pages/ProgressPage'))
 const MemoryPalace = lazy(() => import('@/pages/MemoryPalace'))
 const FlashcardsPage = lazy(() => import('@/pages/FlashcardsPage'))
-const LessonPage = lazy(() => import('@/pages/LessonPage'))
 
 import { observarSesion } from '@/utils/sesion'
 import { useProgressStore } from '@/store/progressStore'
@@ -63,7 +62,6 @@ export default function App() {
 
       {/* Examen y práctica sin sidebar (modo concentración) */}
       <Route path="/practicar/:id" element={<PracticeMode />} />
-      <Route path="/leccion/:id" element={<LessonPage />} />
       <Route path="/examen" element={<ExamSimulator />} />
 
       {/* Catch-all */}
