@@ -178,6 +178,29 @@ function subCellOf(item) {
   return { x: x + (subCell?.dx ?? 0), y: y + (subCell?.dy ?? 1) }
 }
 
+/* El rótulo de un cubo tiene que caber en la cara de arriba, que da para unos
+   72 px. En monoespaciada un carácter ocupa 0,6 del cuerpo, así que el cuerpo
+   máximo es 120/n. Antes era fijo —15 o 12— y `./ft_strlen "hello world"`
+   pintaba un rótulo de 79 px que se salía del cubo por los dos lados.
+
+   Suelo de 9 px: por debajo no se lee. Lo que no quepa ni así se recorta, y no
+   se pierde nada, porque la cabecera del reproductor enseña la línea de
+   comandos entera y la tabla de Estado el valor completo. */
+const CUERPO_MIN = 9
+const ANCHO_CARA = 72
+
+export function cuerpoDeLetra(label) {
+  const n = String(label).length
+  if (n <= 2) return 15
+  return Math.max(CUERPO_MIN, Math.min(12, Math.floor(ANCHO_CARA / 0.6 / n)))
+}
+
+export function recortado(label) {
+  const t = String(label)
+  const caben = Math.floor(ANCHO_CARA / (0.6 * CUERPO_MIN))
+  return t.length <= caben ? t : t.slice(0, caben - 1) + '…'
+}
+
 function BlockDecor({ item, dimmed }) {
   const { x = 0, y = 0, z = 0, h = 1, label, sub, tone = 'base', pips = 0 } = item
   const pie = subCellOf(item)
@@ -198,12 +221,12 @@ function BlockDecor({ item, dimmed }) {
           y={center.sy + (pips > 0 ? TILE_H * 0.42 : 1)}
           textAnchor="middle"
           dominantBaseline="middle"
-          fontSize={String(label).length > 2 ? 12 : 15}
+          fontSize={cuerpoDeLetra(label)}
           fontWeight="600"
           fill={textFill}
           style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
         >
-          {label}
+          {recortado(label)}
         </text>
       )}
 
