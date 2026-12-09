@@ -703,7 +703,13 @@ export function variablesDeBits(codigo) {
 /** ¿Este ejercicio va de bits? Lo dice su código, no su nombre. */
 export function pareceDeBits(codigo) {
   const src = String(codigo || '')
-  if (/<<|>>|&\s*1\b|\|\s*\(|\^\s*\(/.test(src) && /unsigned|char\s+octet|\bbit\b/i.test(src)) return true
+  // `[\w)\]]\s*&\s*\(` es el and con un parentesis a la derecha: el idioma de
+  // `n & (n - 1)`. Pide operando a la IZQUIERDA para no confundirse con el `&`
+  // de coger una direccion, que nunca lo lleva. Sin esto, `is_power_of_2`
+  // —cuyo ejercicio entero ES un truco de bits— dibujaba su `n` como una barra
+  // de altura 1 en vez de como los ocho bits que explican por que funciona.
+  // Medido sobre los 56: el unico que cambia de criterio es ese.
+  if (/<<|>>|&\s*1\b|\|\s*\(|\^\s*\(|[\w)\]]\s*&\s*\(/.test(src) && /unsigned|char\s+octet|\bbit\b/i.test(src)) return true
   // `reverse_bits` no lleva un solo operador de bits: hace `bit * 2 + octet % 2`
   // y `octet / 2`, que es desplazar y leer el bit bajo escrito con aritmética.
   // Sigue decidiéndolo el código —no el nombre del ejercicio—, solo que ahora

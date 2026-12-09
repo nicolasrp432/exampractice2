@@ -39,11 +39,15 @@ test('hay una traza por ejercicio y todas traen lo que el recorrido necesita', (
   }
 })
 
-test('ninguna traza esconde un hueco, y como mucho declara uno', () => {
+test('ninguna traza esconde un hueco: todos van declarados', () => {
+  // Antes se exigia un hueco como maximo, porque el generador guardaba un
+  // tramo contiguo y el unico salto era el del final. Al colapsar las vueltas
+  // repetidas de una misma linea puede haber varios, y eso esta bien: el
+  // recorrido pinta el aviso POR PASO, asi que cada hueco se dice donde esta.
+  // Lo que no puede fallar es la cuenta, y eso es lo que mide este test.
   for (const f of archivos) {
     const d = leer(f)
     const huecos = d.pasos.filter((p) => p.s)
-    assert.ok(huecos.length <= 1, `${f}: ${huecos.length} huecos; el recorrido solo sabe enseñar uno`)
     // Lo mostrado más lo omitido tiene que dar la traza entera: si no cuadra,
     // hay pasos desaparecidos sin declarar.
     const omitidos = huecos.reduce((a, p) => a + p.s, 0)

@@ -59,6 +59,8 @@ const SOLO = soloArg
 const TOPE = 48
 /** Por debajo de esto el recorrido no enseña nada y no se emite. */
 const MINIMO = 4
+// Vueltas seguidas de una misma línea que se conservan antes de colapsar.
+const REPES = 3
 /** Largo cómodo de recorrer con el deslizador, para desempatar casos. */
 const LEGIBLE = 24
 
@@ -182,12 +184,45 @@ function mejorCaso(ex, bin, dir, full) {
  * cuántos pasos se omiten. Ver bien las primeras ocho vueltas de un bucle
  * enseña el mecanismo; ver cuarenta y ocho fotos descolocadas no enseña nada.
  */
+/**
+ * Colapsar las repeticiones SEGUIDAS de una misma línea.
+ *
+ * El tramo contiguo desde el principio es coherente, pero tiene un coste que
+ * se midió tarde: `inter` y `union` empiezan poniendo a cero un array de 256
+ * posiciones con `seen[i++] = 0`, una sola línea. Esas 256 vueltas se comían
+ * los 48 pasos del presupuesto y el recorrido guardado NUNCA llegaba al
+ * algoritmo: el alumno abría el depurador de esos dos ejercicios y veía
+ * cuarenta y dos fotos de un array llenándose de ceros.
+ *
+ * Una línea repetida N veces seguidas enseña su mecanismo en las dos primeras
+ * vueltas y en la última. Lo de en medio es la misma línea con otro número, y
+ * el `s` del paso siguiente declara cuántas vueltas se saltan, así que el
+ * hueco se dice en pantalla en lugar de disimularse.
+ *
+ * Solo afecta a bucles de UNA sentencia: en un cuerpo con dos líneas los pasos
+ * alternan y no hay repetición seguida que colapsar.
+ */
+function colapsar(pasos, repes) {
+  const fuera = new Set()
+  const mismaLinea = (a, b) =>
+    a.line === b.line && (a.functionName || 'main') === (b.functionName || 'main')
+  let i = 0
+  while (i < pasos.length) {
+    let j = i
+    while (j + 1 < pasos.length && mismaLinea(pasos[i], pasos[j + 1])) j++
+    // Se quedan las `repes - 1` primeras y la última.
+    for (let k = i + repes - 1; k < j; k++) fuera.add(k)
+    i = j + 1
+  }
+  return pasos.map((_, k) => k).filter((k) => !fuera.has(k))
+}
+
 function elegir(pasos, tope) {
   if (pasos.length <= tope) return pasos.map((_, i) => i)
-  const indices = []
-  for (let i = 0; i < tope - 1; i++) indices.push(i)
-  indices.push(pasos.length - 1)
-  return indices
+  const reducidos = colapsar(pasos, REPES)
+  if (reducidos.length <= tope) return reducidos
+  // Y si aun colapsado no cabe, el tramo contiguo de siempre sobre lo que queda.
+  return [...reducidos.slice(0, tope - 1), reducidos[reducidos.length - 1]]
 }
 
 /**

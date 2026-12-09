@@ -42,7 +42,7 @@ export default {
       aviso: 'Y con un int sin signo, i-- desde 0 no da -1: da un número gigante y el bucle no termina. Aquí i es int con signo por eso.',
       lineas: [19, 20],
       en: { linea: 19, vez: 5 },
-      pie: 'El cursor en la primera posición.',
+      pie: 'El cursor ya en -1: eso es lo que corta el bucle.',
     },
   ],
 }

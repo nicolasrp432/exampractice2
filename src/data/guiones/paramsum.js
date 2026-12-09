@@ -1,0 +1,47 @@
+export default {
+  titulo: 'paramsum',
+  idea: 'Contar cuántos argumentos llegaron: argc - 1, porque el primero es el nombre del programa.',
+  compases: [
+    {
+      tag: 'ENTRADA',
+      titulo: 'argc cuenta el programa también',
+      cuerpo: 'Al llamar «./a.out hola», argc vale 2: el nombre del ejecutable y el argumento. Por eso lo que se pide es argc - 1, no argc.',
+      aviso: 'Imprimir argc a secas es el error del ejercicio: con cero argumentos daría 1 en vez de 0. El -1 es toda la lógica que hay.',
+      lineas: [13, 14, 16],
+      en: { linea: 14 },
+      pie: 'El argumento que se pasó por el terminal.',
+    },
+    {
+      tag: 'EL (void)',
+      titulo: '(void)argv: callar al compilador',
+      cuerpo: 'El ejercicio no usa argv, y con -Wall -Wextra -Werror un parámetro sin usar es un error de compilación. Ese cast lo marca como usado a propósito.',
+      lineas: [15],
+      en: { linea: 15 },
+      pie: 'Estado de main antes de imprimir.',
+    },
+    {
+      tag: 'IMPRIMIR',
+      titulo: 'Y write no sabe escribir números',
+      cuerpo: 'Hay que convertir el entero a caracteres. La función auxiliar divide entre diez para sacar los dígitos por la derecha, y se llama a sí misma para los de arriba.',
+      lineas: [3, 7, 8],
+      en: { linea: 4 },
+      pie: 'El marco de la conversión.',
+    },
+    {
+      tag: 'UN DÍGITO',
+      titulo: "'0' + n % 10",
+      cuerpo: 'El resto de dividir entre diez es el último dígito; sumarle «0» lo convierte en el carácter que se puede escribir. Con un solo argumento, la recursión no hace falta.',
+      lineas: [9, 10],
+      en: { linea: 9 },
+      pie: 'El dígito convertido en carácter.',
+    },
+    {
+      tag: 'CERRAR',
+      titulo: 'Y el salto de línea obligatorio',
+      cuerpo: 'Fuera de la conversión, una sola vez. Es el write que casi todos los ejercicios del examen comparten y el que más veces se olvida.',
+      lineas: [17, 18],
+      en: { linea: 17 },
+      pie: 'Estado final.',
+    },
+  ],
+}

@@ -231,16 +231,19 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
             )}
           </div>
 
-          {/* El hueco se dice, no se disimula. El generador guarda un tramo
-              contiguo de 48 pasos más el último: en `fizzbuzz` eso son 48 de
-              507. Antes se repartían los pasos a lo largo de la traza y el
-              recorrido enseñaba un programa imposible. */}
+          {/* El hueco se dice, no se disimula. El generador guarda 48 pasos
+              de los que llegue a ejecutar: en `fizzbuzz` eso son 48 de 507.
+              Cuando una misma línea se repite muchas veces seguidas —el bucle
+              que pone 256 ceros de `inter`— se guardan las primeras vueltas y
+              la última, y el resto se declara aquí. Antes se repartían los
+              pasos a lo largo de la traza sin avisar, y el recorrido enseñaba
+              un programa imposible. */}
           {paso?.salto > 0 && (
             <p className="rounded-xl border border-dashed border-line bg-sunk px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
               Entre el paso anterior y este se omiten{' '}
-              <strong className="font-semibold text-ink">{paso.salto} pasos</strong>. El recorrido
-              enseña el principio seguido y el final; para verlo todo, usa el depurador con tu
-              propio código.
+              <strong className="font-semibold text-ink">{paso.salto} pasos</strong>: vueltas de
+              bucle que repiten la misma línea. Para verlas todas, usa el depurador con tu propio
+              código.
             </p>
           )}
           {salida && (

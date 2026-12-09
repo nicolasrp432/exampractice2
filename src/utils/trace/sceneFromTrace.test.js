@@ -446,3 +446,14 @@ test('el bit que se mira se enciende en el octeto, no solo en la flecha', () => 
   const encendidas = celdas.filter((c) => c.tone === 'accent').map((c) => c.key)
   assert.deepEqual(encendidas, ['b_octet_5'], 'solo la del bit que mira `i`')
 })
+
+test('`n & (n - 1)` cuenta como ejercicio de bits', () => {
+  // El ejercicio entero de `is_power_of_2` ES un truco de bits, y su `n` se
+  // dibujaba como una barra de altura 1. Con el and reconocido, se dibujan los
+  // ocho bits, que es lo que explica por que la resta y el and funcionan.
+  assert.ok(pareceDeBits('unsigned int n; return (n > 0 && (n & (n - 1)) == 0);'))
+  // Y el `&` de coger una direccion sigue sin contar: no lleva operando a la
+  // izquierda, asi que `write(1, &c, 1)` no convierte un ejercicio en uno de
+  // bits por mucho que aparezca la palabra `unsigned` cerca.
+  assert.ok(!pareceDeBits('unsigned char c; write(1, &c, 1);'))
+})
