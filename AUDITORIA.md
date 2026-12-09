@@ -1746,3 +1746,28 @@ blanco rompe la prueba.
   ahí es donde está el control real.
 
 ---
+
+## AA. El botón del tutor tapaba el final de todas las páginas
+
+Visto en una captura de móvil de la portada, no en ninguna prueba: el botón
+flotante «Profesor 42 IA» se comía la frase de la tarjeta «Próximos a
+repasar». «No tienes ejercicios pen…» y ahí acababa.
+
+No era un fallo de esa tarjeta. El botón es `fixed bottom-5 right-5`, mide
+**160 px de ancho** porque lleva el rótulo al lado del icono, y el contenedor
+de scroll no dejaba hueco al final. Así que en móvil tapaba la esquina
+inferior derecha de **cualquier** página, y lo que cayera ahí no se podía
+sacar de debajo: no hay scroll que lo rescate si no hay sitio al que
+desplazarse.
+
+Dos cosas, porque una sola no basta:
+
+- **El rótulo, solo cuando hay sitio** (`hidden sm:inline`). En móvil el botón
+  pasa de 160×46 a **46×46**: un círculo, que es lo que tapa un dedo de todas
+  formas. Medido en los dos anchos.
+- **`pb-24` en el `<main>`**, para que lo último de cada página pueda subir por
+  encima del botón al desplazarse.
+
+Y el nombre pasa a `aria-label` en vez de un `<span class="sr-only">`: con el
+span, en escritorio un lector de pantalla anunciaba el botón dos veces —el
+rótulo visible y la copia oculta—.
