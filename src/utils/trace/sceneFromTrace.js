@@ -403,14 +403,39 @@ function filaDeArgumentos(args, y) {
    Va envolviendo y no dentro porque `escenaDe` tiene un `return` temprano
    —el modo bits— que se lo saltaba. Medido: 55 pasos en blanco de 1709 en 13
    ejercicios; metido dentro bajaban a 10, pero `print_bits` conservaba los
-   seis suyos justamente por ese return. Envolviendo quedan 4. */
+   seis suyos justamente por ese return. Envolviendo quedan 4, y con la fila de
+   punteros de abajo, 2: los dos de `fizzbuzz`, que no recibe argumentos y abre
+   con `int i;` sin una sola variable con valor. Ahi no hay nada que dibujar. */
+/* Una caja por puntero, etiquetada con la direccion que lleva dentro y con el
+   nombre debajo. No es relleno ni invento: la direccion es el valor trazado.
+
+   Es el unico dibujo posible —y el que hace falta— en el marco de una funcion
+   que solo recibe punteros. `ft_swap` entraba con `a = 0xa2` y `b = 0xa3` y el
+   escenario salia en blanco dos pasos seguidos, que es precisamente donde hay
+   que ensenar que `a` no es un numero sino un sitio. El instrumentador no sabe
+   a que apunta, asi que no se dibuja flecha: se dibuja que es una direccion. */
+function filaDePunteros(variables, y) {
+  return variables.map((v, i) => ({
+    key: `pt_${i}`, x: i, y, h: 2,
+    label: String(v.value),
+    sub: `${v.name} →`,
+    tone: v.changed ? 'accent' : 'base',
+    hatch: Boolean(v.changed),
+  }))
+}
+
 export function sceneAt(planCompleto, step) {
   const items = escenaDe(planCompleto, step)
   if (items.length) return items
   const plan = planCompleto?.marcos?.get(step?.functionName || '') ?? planCompleto
-  if (!plan?.args?.length) return items
-  if (!(step?.variables || []).some((v) => v.name === 'argv')) return items
-  return filaDeArgumentos(plan.args, 0)
+  const vars = step?.variables || []
+  if (plan?.args?.length && vars.some((v) => v.name === 'argv')) {
+    return filaDeArgumentos(plan.args, 0)
+  }
+  // Fuera de `main` no hay `argv` que dibujar, pero puede haber punteros.
+  const punteros = vars.filter((v) => v.name !== 'argv' && ES_DIRECCION(v.value))
+  if (punteros.length) return filaDePunteros(punteros, 0)
+  return items
 }
 
 function escenaDe(planCompleto, step) {

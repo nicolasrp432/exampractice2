@@ -1,0 +1,47 @@
+export default {
+  titulo: 'ulstr',
+  idea: 'Invertir la caja de cada letra sumando o restando 32, la distancia que las separa en ASCII.',
+  compases: [
+    {
+      tag: 'ENTRADA',
+      titulo: 'Dos bloques en la tabla',
+      cuerpo: 'Las mayúsculas van de la A (65) a la Z (90), las minúsculas de la a (97) a la z (122). Entre una letra y su pareja hay siempre la misma distancia.',
+      lineas: [3, 7],
+      en: { linea: 4 },
+      pie: 'El texto antes de invertir la caja.',
+    },
+    {
+      tag: 'COPIA',
+      titulo: 'El carácter, a una variable',
+      cuerpo: 'c = argv[1][i]. Se saca de la cadena para poder compararlo dos veces y modificarlo sin escribir en los argumentos del programa.',
+      lineas: [6, 13, 16],
+      en: { linea: 16, vez: 1 },
+      pie: 'La primera letra, una mayúscula.',
+    },
+    {
+      tag: 'BAJAR',
+      titulo: 'H + 32 = h',
+      cuerpo: '65 más 32 da 97: la A se convierte en a. Como la distancia es constante para todo el alfabeto, sumar 32 a cualquier mayúscula da su minúscula.',
+      lineas: [17, 18],
+      en: { linea: 18 },
+      pie: 'La mayúscula convertida.',
+    },
+    {
+      tag: 'SUBIR',
+      titulo: 'Y e - 32 = E',
+      cuerpo: 'La operación inversa, para la otra rama. 32 es la diferencia que hay entre los dos bloques; también se escribe como «a» - «A», que explica mejor de dónde sale.',
+      aviso: 'Las dos ramas tienen que ir en if/else if, no en dos if seguidos: si no, lo que acabas de pasar a minúscula vuelve a subir y nada cambia.',
+      lineas: [19, 20],
+      en: { linea: 20, vez: 1 },
+      pie: 'La minúscula convertida.',
+    },
+    {
+      tag: 'LO DEMÁS',
+      titulo: 'Lo que no es letra no se toca',
+      cuerpo: 'Sin rango que lo recoja, un número o un espacio sale igual que entró. El write está fuera de los if, así que todos los caracteres salen, tocados o no.',
+      lineas: [21, 22, 23],
+      en: { linea: 21, vez: 5 },
+      pie: 'Última letra escrita.',
+    },
+  ],
+}

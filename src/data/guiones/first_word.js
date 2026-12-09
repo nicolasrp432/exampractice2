@@ -1,0 +1,47 @@
+export default {
+  titulo: 'first_word',
+  idea: 'Saltar los espacios de delante, imprimir hasta el siguiente separador, y pararse ahí.',
+  compases: [
+    {
+      tag: 'ENTRADA',
+      titulo: 'Dos espacios antes de la palabra',
+      cuerpo: 'El argumento llega con basura delante. La primera palabra no empieza en la posición cero: empieza donde deje de haber espacios y tabuladores.',
+      aviso: 'Si argc no es exactamente 2, hay que imprimir solo el salto de línea. Un argumento de más también es un caso de error.',
+      lineas: [3, 7, 9],
+      en: { linea: 4 },
+      pie: 'Lo que se escribió en el terminal, espacios incluidos.',
+    },
+    {
+      tag: 'SALTAR',
+      titulo: 'Primer bucle: tirar lo de delante',
+      cuerpo: 'Mientras haya espacio o tabulador, avanzar. Este bucle no imprime nada: solo mueve el cursor hasta la primera letra de verdad.',
+      lineas: [12, 13, 14],
+      en: { linea: 14, vez: 1 },
+      pie: 'El cursor saliendo de los espacios.',
+    },
+    {
+      tag: 'EMPEZAR',
+      titulo: 'Segundo bucle: ahora sí, imprimir',
+      cuerpo: 'El cursor está sobre la h. Desde aquí se escribe byte a byte, pero con tres frenos: el \\0, el espacio y el tabulador. Cualquiera de los tres corta.',
+      lineas: [15, 17],
+      en: { linea: 17, vez: 1 },
+      pie: 'Primera letra de la palabra.',
+    },
+    {
+      tag: 'CORTAR',
+      titulo: 'La primera palabra, no la línea',
+      cuerpo: 'Con «  hello» no hay más separadores y el bucle llega al \\0. Con «  hello world» pararía en el espacio y «world» no se imprimiría: eso es lo que se pide.',
+      lineas: [15, 18, 19],
+      en: { linea: 18, vez: 5 },
+      pie: 'El cursor al final de la palabra.',
+    },
+    {
+      tag: 'CERRAR',
+      titulo: 'Un salto de línea, siempre',
+      cuerpo: 'Haya palabra o no, la salida termina en \\n. Está fuera del bucle porque se escribe una vez, no una por carácter.',
+      lineas: [20, 21],
+      en: { linea: 20 },
+      pie: 'Estado final del cursor.',
+    },
+  ],
+}
