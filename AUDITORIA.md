@@ -1771,3 +1771,73 @@ Dos cosas, porque una sola no basta:
 Y el nombre pasa a `aria-label` en vez de un `<span class="sr-only">`: con el
 span, en escritorio un lector de pantalla anunciaba el botón dos veces —el
 rótulo visible y la copia oculta—.
+
+## AB. La prueba que cierra el bug número 1: los 56, por la interfaz de verdad
+
+El resumen de arriba dice, de la versión que había: *«En producción, el 39% de
+los tests fallan aunque el ejercicio esté perfecto»*. Toca demostrar que ya no.
+
+No bastaba con compilar los 56 por línea de comandos —eso ya lo hace
+`scripts/gen-lecciones.mjs`—, porque el fallo **no estaba en gcc, estaba en el
+camino**: en cómo la página le entregaba los argumentos. Así que la prueba
+tiene que pasar por la página.
+
+Con Playwright, uno por uno, los 56: abrir `/practicar/<id>`, dejar en el
+editor la solución canónica del propio ejercicio (`versiones[0].codigo`),
+pulsar **Compilar**, y leer el marcador.
+
+```
+ejercicios probados:              56
+con todos los tests en verde:     56
+con algún fallo:                   0
+errores de compilación:            0
+errores de JavaScript:             0
+tests ejecutados y pasados:      314
+```
+
+Y dentro de esos 314 están justamente los que rompía el defecto que
+describiste. `first_word` tiene siete, y sus entradas son:
+
+| entrada | lo que la hace difícil |
+|---|---|
+| `"hello world"` | **un** argumento con un espacio dentro |
+| `"  hello"` | espacios por delante |
+| `"\thello there"` | tabulador y espacio |
+| *(ninguna)* | `argc == 1` |
+| `""` | cadena vacía |
+| `"   "` | solo espacios |
+
+`"hello world"` es literalmente tu frase: *«parece que recibiera dos argumentos
+pero es solo uno»*. Pasa, y pasan las siete.
+
+## AC. 5,84 MB que el service worker se bajaba por detrás
+
+Las secciones P, X e Y sacaron Monaco, Firebase y los 56 ejercicios de la
+carga inicial de cada ruta. Medido el `dist` después de todo eso, el service
+worker **precacheaba 5,84 MB en la primera visita**:
+
+| | KB |
+|---|---|
+| Monaco | 2340 |
+| resto de js (los 56 ejercicios, las rutas, React) | 2137 |
+| Firebase | 892 |
+| three.js | 512 |
+| css, iconos, fuentes, html | 103 |
+
+O sea: el trabajo de no descargar el editor hasta usarlo servía medio segundo,
+hasta que el SW se lo bajaba igual por detrás. `globPatterns: ['**/*.js']` se
+lleva todo lo que haya en `dist`.
+
+Lo que decide el caso no es el peso, es **para qué sirve** precachear cada uno:
+
+- **Monaco** son 2340 KB de editor, y sin conexión **el editor no puede
+  compilar**: `compileAndRun` va contra `/api/compile-local`, Judge0 o
+  Wandbox, y los tres son red. Precachearlo «para el modo sin conexión» es
+  guardar un editor que ahí no hace su trabajo.
+- **Firebase** son 892 KB para sincronizar contra Firestore, que es red por
+  definición.
+- **three.js** sí se queda: el visor de `/fundamentos` dibuja igual sin red.
+
+Fuera del precacheo los dos primeros, con `CacheFirst` en `runtimeCaching`
+para que se guarden la primera vez que se usan de verdad. Medido en el build:
+**5,84 → 2,75 MB**, y no se pierde nada que antes funcionara sin conexión.

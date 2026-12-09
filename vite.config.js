@@ -40,7 +40,36 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        /* Monaco y Firebase NO se precachean.
+         *
+         * Medido en el build: el service worker precacheaba 5,84 MB en la
+         * primera visita, y 3,23 MB de ellos eran estos dos —Monaco 2340 KB,
+         * Firebase 892 KB—. El trabajo de sacarlos de la carga inicial de
+         * cada ruta no servía de mucho si el SW se los bajaba igual medio
+         * segundo después.
+         *
+         * Y no es un recorte del modo sin conexión, porque **ninguno de los
+         * dos funciona sin conexión**: compilar va contra `/api/compile-local`,
+         * Judge0 o Wandbox, y sincronizar contra Firestore. Precachear 2,3 MB
+         * de editor para usarlo sin red es precachear un editor que no puede
+         * compilar.
+         *
+         * three.js SÍ se queda: el visor de `/fundamentos` dibuja igual sin
+         * red, así que ahí el precacheo compra algo de verdad.
+         *
+         * Con `CacheFirst` siguen quedándose guardados la primera vez que se
+         * usan, que es cuando se sabe que hacen falta. */
+        globIgnores: ['**/monaco-*.js', '**/firebase-*.js'],
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/(monaco|firebase)-[\w-]+\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'pesos-pesados',
+              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',
