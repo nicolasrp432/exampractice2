@@ -18,7 +18,7 @@ const MODULOS = import.meta.glob('./*.js')
 
 const RUTAS = new Map(
   Object.keys(MODULOS)
-    .filter((ruta) => ruta !== './index.js')
+    .filter((ruta) => ruta !== './index.js' && !ruta.endsWith('.test.js'))
     .map((ruta) => [ruta.slice(2, -3), ruta])
 )
 

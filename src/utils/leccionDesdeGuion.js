@@ -1,5 +1,7 @@
-import { planScene, sceneAt } from '@/utils/trace/sceneFromTrace'
-import { textoDeValor } from '@/utils/trace/sceneFromTrace'
+// Relativo y no `@/`: asi este modulo se puede importar desde `node --test`
+// sin resolver el alias de Vite, que es lo que permite comprobar los 56
+// guiones en el test de abajo. `sceneFromTrace` ya lo hacia igual.
+import { planScene, sceneAt, textoDeValor } from './trace/sceneFromTrace.js'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    De un guion a una lección, usando la ejecución real.
