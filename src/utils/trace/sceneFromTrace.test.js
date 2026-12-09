@@ -202,8 +202,12 @@ test('un puntero que avanza deja la cadena quieta y mueve el cursor', () => {
   const items = sceneAt(plan, pasos[2])
   const celdas = items.filter((i) => i.key?.startsWith('s_str_')).map((i) => i.label)
   assert.deepEqual(celdas, ['-', '4', '2', '\\0'], 'se dibuja la cadena entera, no el resto')
-  const cursor = items.find((i) => i.type === 'callout' && i.text?.startsWith('str ='))
-  assert.equal(cursor?.text, 'str = 2', 'el cursor marca cuánto ha avanzado')
+  // El rótulo es `*str` y no `str = 2`: `str` no vale 2, vale una dirección, y
+  // el 2 es lo que ha avanzado. Quien lee `str = 2` aprende el error que
+  // arruina los ejercicios de punteros. Dónde está se dice con la flecha.
+  const cursor = items.find((i) => i.type === 'callout' && i.text === '*str')
+  assert.ok(cursor, 'el puntero que anda se rotula con lo que hay en la casilla')
+  assert.equal(cursor.x, 2, 'y la flecha cae en lo que lleva avanzado')
 })
 
 test('una cadena que se modifica no se confunde con un puntero que avanza', () => {

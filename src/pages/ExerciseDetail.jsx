@@ -19,8 +19,8 @@ import CodeViewer from '@/components/exercise/CodeViewer'
 import TrapsList from '@/components/exercise/TrapsList'
 import ImageGenerator from '@/components/exercise/ImageGenerator'
 import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
+import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import InputPlayground from '@/components/simulator/InputPlayground'
-import LogicAnimator from '@/components/simulator/LogicAnimator'
 import GdbStepper from '@/components/gdb/GdbStepper'
 import DebugLab from '@/components/gdb/DebugLab'
 import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
@@ -219,16 +219,29 @@ function TabHistoria({ exercise }) {
   )
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   QUÉ HABÍA AQUÍ Y POR QUÉ SE FUE
+   -------------------------------
+   Una «Animación Interactiva de la Lógica» que traía la lógica escrita a mano
+   para tres ejercicios —`first_word`, `epur_str`, `expand_str`— y, para los
+   otros 53, caía en una animación genérica: copiar `"  hello   world  "`
+   carácter a carácter diciendo «Procesando str[0] = ' '. Avanzamos.». Medido
+   ejecutando su generador: `ft_atoi`, `sort_list` y `print_bits` devolvían los
+   mismos 19 pasos idénticos. Bajo un título que prometía la lógica DE ESE
+   ejercicio.
+
+   Eso no es una animación incompleta, es una respuesta equivocada con pinta de
+   autoridad: el alumno que ve «copiar hello world» en `print_bits` no tiene
+   cómo saber que le están enseñando otra cosa.
+
+   En su lugar va el recorrido de la solución oficial, que no se escribe: se
+   compila y se ejecuta. Son los 56, con los valores que de verdad toma ese
+   código, y cada paso lleva su frase derivada de la propia traza.
+   ──────────────────────────────────────────────────────────────────────────── */
 function TabSimulador({ exercise }) {
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="text-base">🎬</span>
-          <h3 className="font-bold text-sm text-zinc-800">Animación Interactiva de la Lógica</h3>
-        </div>
-        <LogicAnimator exerciseId={exercise.id} />
-      </div>
+      <RecorridoOficial exercise={exercise} auto />
 
       <div className="h-px bg-zinc-200" />
 

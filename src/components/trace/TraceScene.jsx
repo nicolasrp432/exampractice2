@@ -6,6 +6,7 @@ import { CodePanel, DataPanel } from '@/components/lesson/panels'
 import useStepPlayer from '@/hooks/useStepPlayer'
 import { planScene, sceneAt, textoDeValor } from '@/utils/trace/sceneFromTrace'
 import { anotarTraza, notaPara } from '@/utils/trace/anotarTraza'
+import { narrarTraza } from '@/utils/trace/narrarPaso'
 import Desglose from '@/components/common/Desglose'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -68,6 +69,39 @@ function PlanPanel({ desglose, notas, linea, fn }) {
   )
 }
 
+/**
+ * El texto de una frase, con los trozos entre acentos graves en monoespaciada.
+ *
+ * La narración se escribe con `\`i\`: 3 → 4` porque los nombres de variable y
+ * los valores tienen que distinguirse de la prosa: sin eso, «i pasa de 3 a 4»
+ * se lee como una frase y no como un dato.
+ */
+function Frase({ texto }) {
+  return String(texto || '')
+    .split('`')
+    .map((trozo, i) =>
+      i % 2 === 1 ? (
+        <code
+          key={i}
+          className="rounded bg-sunk px-1 py-0.5 font-mono text-[12px] text-ink"
+          style={{ fontVariantLigatures: 'none' }}
+        >
+          {trozo}
+        </code>
+      ) : (
+        <span key={i}>{trozo}</span>
+      )
+    )
+}
+
+// El color dice de qué clase es el paso sin gastar una palabra en decirlo.
+const TONO = {
+  marco: 'border-l-violet-400',
+  cambio: 'border-l-accent',
+  salida: 'border-l-emerald-400',
+  control: 'border-l-line',
+}
+
 export default function TraceScene({ steps = [], source = '', stdout = '', args = [], desglose = null }) {
   const pasos = useMemo(() => (steps || []).filter((s) => Number.isInteger(s.line)), [steps])
 
@@ -90,6 +124,12 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
   const paso = pasos[player.index]
   const items = useMemo(() => (paso ? sceneAt(plan, paso) : []), [plan, paso])
   const notas = useMemo(() => anotarTraza(desglose, source), [desglose, source])
+
+  // El pie de foto de cada paso. El `desglose` escrito a mano da el POR QUÉ,
+  // pero solo engancha en el 43 % de los pasos; esto da el QUÉ en el 90 %, y
+  // sale de comparar el paso con el anterior, así que no puede mentir.
+  const frases = useMemo(() => narrarTraza(pasos, { fuente: source }), [pasos, source])
+  const frase = frases[player.index] || null
 
   const datos = useMemo(
     () =>
@@ -166,7 +206,43 @@ export default function TraceScene({ steps = [], source = '', stdout = '', args 
         <div className="space-y-3 lg:sticky lg:top-0">
           <div className="overflow-hidden rounded-xl border border-line bg-paper">
             <IsometricStage items={items} />
+            {/* Pie de foto, pegado al dibujo y no en una columna aparte: lo que
+                explica es justo lo que acaba de moverse ahí arriba. */}
+            {frase && (
+              <div
+                className={clsx(
+                  'flex items-baseline gap-2 border-t border-line bg-surface px-3 py-2',
+                  'border-l-[3px]',
+                  TONO[frase.tipo] || TONO.control
+                )}
+              >
+                <p className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-ink">
+                  <Frase texto={frase.texto} />
+                </p>
+                {frase.vuelta > 1 && (
+                  <span
+                    className="shrink-0 rounded-full bg-sunk px-2 py-0.5 text-[10px] font-semibold tabular-nums text-ink-faint"
+                    title="Veces que la ejecución ha pasado por esta línea en esta llamada"
+                  >
+                    {frase.vuelta}ª vez
+                  </span>
+                )}
+              </div>
+            )}
           </div>
+
+          {/* El hueco se dice, no se disimula. El generador guarda un tramo
+              contiguo de 48 pasos más el último: en `fizzbuzz` eso son 48 de
+              507. Antes se repartían los pasos a lo largo de la traza y el
+              recorrido enseñaba un programa imposible. */}
+          {paso?.salto > 0 && (
+            <p className="rounded-xl border border-dashed border-line bg-sunk px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
+              Entre el paso anterior y este se omiten{' '}
+              <strong className="font-semibold text-ink">{paso.salto} pasos</strong>. El recorrido
+              enseña el principio seguido y el final; para verlo todo, usa el depurador con tu
+              propio código.
+            </p>
+          )}
           {salida && (
             <div className="rounded-xl border border-line bg-code-bg px-3 py-2">
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-code-faint">

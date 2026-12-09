@@ -343,20 +343,39 @@ export default function IsometricStage({
         touch(p.sx + (it.dx ?? 90) + w / 2, p.sy + (it.dy ?? -52) + 14)
       }
     }
-    if (!Number.isFinite(minX)) return '-200 -140 400 280'
+    if (!Number.isFinite(minX)) return { caja: '-200 -140 400 280', ancho: 400, alto: 280 }
     const pad = 26
-    return `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`
+    const ancho = maxX - minX + pad * 2
+    const alto = maxY - minY + pad * 2
+    return { caja: `${minX - pad} ${minY - pad} ${ancho} ${alto}`, ancho, alto }
   }, [items])
+
+  /* El encuadre ya se ajusta al contenido, pero el lienzo medía 380 px de alto
+     SIEMPRE y `meet` estira el dibujo hasta llenarlo. Una escena de una sola
+     variable —`fizzbuzz` no tiene más que su `i`— salía como un cubo gigante
+     de 380 px con un número dentro, y debajo quedaba media pantalla en blanco.
+     Nada se entiende mejor por estar más grande: lo que se entiende mejor es
+     tener el pie de foto y el código cerca, y para eso hace falta el sitio.
+     Así que el dibujo no pasa de su tamaño natural, y `height` deja de ser una
+     medida fija para ser un techo. */
+  const anchoMax = Math.min(viewBox.ancho, 980)
 
   const isDim = (key) => focusSet !== null && !focusSet.has(key)
 
   return (
     <figure className={`m-0 ${className}`}>
       <svg
-        viewBox={viewBox}
+        viewBox={viewBox.caja}
         role="img"
         aria-label={caption || title}
-        style={{ width: '100%', height, display: 'block' }}
+        style={{
+          width: '100%',
+          maxWidth: anchoMax,
+          height: 'auto',
+          maxHeight: height,
+          margin: '0 auto',
+          display: 'block',
+        }}
       >
         <defs>
           <pattern id={hatchId} width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">

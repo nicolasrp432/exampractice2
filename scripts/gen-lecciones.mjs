@@ -161,33 +161,33 @@ function mejorCaso(ex, bin, dir, full) {
 }
 
 /**
- * Elegir qué pasos se enseñan.
+ * Elegir qué pasos se enseñan. Devuelve los ÍNDICES originales.
  *
- * Se guardan siempre el primero y el último, y se prefieren los pasos en los
- * que alguna variable cambió: un paso que no cambia nada repite el dibujo
- * anterior y gasta un hueco. Si aun así sobran, se reparten uniformemente para
- * no quedarse con el principio y perder el final.
+ * ANTES SE SUBMUESTREABA, Y ESTABA MAL
+ * ------------------------------------
+ * Se repartían los pasos interesantes a lo largo de la traza. Suena razonable
+ * y producía recorridos imposibles: en `fizzbuzz` se leían tres «entra en
+ * ft_putnbr» seguidos sin volver nunca, y la `i` del bucle saltaba de 1 a 4 y
+ * de 4 a 19. El submuestreo tira justo los pasos que no cambian nada —y los
+ * retornos no cambian nada—, así que se cargaba la estructura de llamadas. El
+ * alumno no veía una traza recortada: veía un programa que no puede existir.
+ * Pasaba en 13 de los 56 ejercicios, y precisamente en los difíciles:
+ * `ft_split`, `flood_fill`, `sort_list`, `union`, `inter`.
+ *
+ * LO QUE SE HACE AHORA
+ * --------------------
+ * Un tramo CONTIGUO desde el principio, más el último paso. Un tramo contiguo
+ * siempre es coherente: ningún valor salta, ninguna llamada se queda sin su
+ * retorno. Se pierde el medio, y se dice: el hueco se marca en pantalla con
+ * cuántos pasos se omiten. Ver bien las primeras ocho vueltas de un bucle
+ * enseña el mecanismo; ver cuarenta y ocho fotos descolocadas no enseña nada.
  */
 function elegir(pasos, tope) {
-  if (pasos.length <= tope) return pasos.slice()
-
-  const interesantes = []
-  for (let i = 1; i < pasos.length - 1; i++) {
-    if ((pasos[i].variables || []).some((v) => v.changed)) interesantes.push(i)
-  }
-  const candidatos = interesantes.length >= tope - 2
-    ? interesantes
-    : [...new Set([...interesantes, ...pasos.map((_, i) => i)])].sort((a, b) => a - b).slice(1, -1)
-
-  const hueco = (tope - 2) / candidatos.length
-  const elegidos = new Set([0, pasos.length - 1])
-  for (let k = 0; k < tope - 2 && k < candidatos.length; k++) {
-    elegidos.add(candidatos[Math.min(candidatos.length - 1, Math.floor(k / hueco))])
-  }
-  // Si el reparto proporcional repitió índices, se rellena linealmente.
-  for (let k = 0; elegidos.size < tope && k < candidatos.length; k++) elegidos.add(candidatos[k])
-
-  return [...elegidos].sort((a, b) => a - b).map((i) => pasos[i])
+  if (pasos.length <= tope) return pasos.map((_, i) => i)
+  const indices = []
+  for (let i = 0; i < tope - 1; i++) indices.push(i)
+  indices.push(pasos.length - 1)
+  return indices
 }
 
 /**
@@ -274,15 +274,22 @@ for (const ex of exercises.filter((e) => !SOLO || SOLO.includes(e.id))) {
   fila.cobertura = elegido.cobertura
   if (todos.length < MINIMO) { fila.motivo = `solo ${todos.length} pasos trazados`; continue }
 
-  const pasos = anonimizarDirecciones(remarcarCambios(elegir(todos, TOPE))).map((p) => ({
-    line: p.line,
-    fn: p.functionName || 'main',
-    vars: (p.variables || []).map((x) => [x.name, x.type, String(x.value), x.changed ? 1 : 0]),
-  }))
+  const indices = elegir(todos, TOPE)
+  const pasos = anonimizarDirecciones(remarcarCambios(indices.map((i) => todos[i]))).map((p, k) => {
+    // `s` = cuántos pasos originales se saltan justo antes de este. Se guarda
+    // para que el recorrido pueda decirlo en pantalla en lugar de disimularlo.
+    const salto = k === 0 ? 0 : indices[k] - indices[k - 1] - 1
+    return {
+      line: p.line,
+      fn: p.functionName || 'main',
+      vars: (p.variables || []).map((x) => [x.name, x.type, String(x.value), x.changed ? 1 : 0]),
+      ...(salto > 0 ? { s: salto } : {}),
+    }
+  })
 
   fila.pasos = pasos.length
 
-  const leccion = { id: ex.id, args, fuente, stdout, pasos }
+  const leccion = { id: ex.id, args, fuente, stdout, total: todos.length, pasos }
   const destino = join(SALIDA, `${ex.id}.json`)
   const texto = JSON.stringify(leccion) + '\n'
 

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
  * --------------
  * La misma lógica (índice actual, siguiente, anterior, reinicio, play/pausa,
  * velocidad, atajos de teclado) estaba reescrita al menos cuatro veces:
- * GdbStepper, LogicAnimator, useAnimationPlayer y varios visualizadores 3D.
+ * GdbStepper, useAnimationPlayer y varios visualizadores 3D.
  * Cada mejora había que hacerla cuatro veces y nunca quedaban iguales: unos
  * tenían atajos y otros no, unos reiniciaban al cambiar de datos y otros se
  * quedaban con un índice fuera de rango.

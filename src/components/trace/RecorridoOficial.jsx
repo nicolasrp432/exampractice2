@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Play, Loader2 } from 'lucide-react'
 import TraceScene from '@/components/trace/TraceScene'
 import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
@@ -37,7 +37,7 @@ import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
    deja un trozo por ejercicio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-export default function RecorridoOficial({ exercise }) {
+export default function RecorridoOficial({ exercise, auto = false }) {
   const [estado, setEstado] = useState('cerrado') // cerrado | cargando | abierto | nada
   const [datos, setDatos] = useState(null)
 
@@ -48,6 +48,14 @@ export default function RecorridoOficial({ exercise }) {
     setDatos(datos)
     setEstado('abierto')
   }, [exercise?.id])
+
+  // En `/fundamentos` el recorrido es un apoyo secundario y se pide con un
+  // botón: así no se descargan 6 KB que casi nadie mira. En la pestaña del
+  // ejercicio ES el contenido, y un botón solo en medio de una pestaña vacía
+  // es una puerta de más.
+  useEffect(() => {
+    if (auto && estado === 'cerrado') cargar()
+  }, [auto, estado, cargar])
 
   if (!exercise?.id || estado === 'nada') return null
 

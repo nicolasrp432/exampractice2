@@ -46,6 +46,10 @@ export function aPasos(datos) {
   return (datos?.pasos || []).map((p) => ({
     line: p.line,
     functionName: p.fn,
+    // Cuántos pasos originales se saltan justo antes de este. El recorrido lo
+    // dice en pantalla: una traza con agujeros que no los declara enseña un
+    // programa que no puede existir.
+    salto: p.s || 0,
     variables: (p.vars || []).map(([name, type, value, changed]) => ({
       name,
       type,

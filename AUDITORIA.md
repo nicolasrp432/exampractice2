@@ -1225,3 +1225,117 @@ iban por fuera—, no para un parámetro. Los pasos sin dibujo bajan de 56 a 49 
 - **`firebase-applet-config.json`** lleva la clave web commiteada. Es pública por
   diseño, pero conviene revisar las reglas de Firestore para `users/{uid}`:
   ahí es donde está el control real.
+
+---
+
+## V. La animación que enseñaba otro ejercicio, y los recorridos imposibles
+
+Esta tanda sale de una pregunta: el recorrido visual dibuja el estado y resalta
+la línea, pero **¿dice en algún momento lo que acaba de pasar?** No lo decía. Y
+tirando de ahí aparecieron dos fallos más grandes que el que buscaba.
+
+### V.1. «Animación Interactiva de la Lógica»: 53 de 56 animaban otra cosa
+
+`LogicAnimator` traía la lógica escrita a mano para **tres** ejercicios
+—`first_word`, `epur_str`, `expand_str`—. Para los **53 restantes** caía en una
+animación genérica que copia `"  hello   world  "` carácter a carácter diciendo
+«Procesando str[0] = ' '. Avanzamos.».
+
+Medido ejecutando su propio generador fuera de React:
+
+| ejercicio | pasos | primera nota |
+|---|---|---|
+| `ft_atoi` | 19 | `Procesando str[0] = ' '. Avanzamos.` |
+| `sort_list` | 19 | `Procesando str[0] = ' '. Avanzamos.` |
+| `print_bits` | 19 | `Procesando str[0] = ' '. Avanzamos.` |
+
+Tres ejercicios que no se parecen en nada, la misma animación idéntica, bajo un
+título que promete la lógica **de ese** ejercicio. Eso no es contenido
+incompleto: es una respuesta equivocada con pinta de autoridad. El alumno que ve
+«copiar hello world» en `print_bits` no tiene cómo saber que le enseñan otra
+cosa — y `print_bits` es justo donde más perdido está.
+
+**Lo que había al lado sin usar:** 56 recorridos reales, generados compilando y
+ejecutando la solución oficial de cada ejercicio. Estaban enchufados solo en
+tres pilares de `/fundamentos`. **53 de los 56 no se podían ver desde ninguna
+parte.** Ahora la pestaña Simulador abre el recorrido del ejercicio que estás
+mirando, y `LogicAnimator` (457 líneas) se ha ido.
+
+### V.2. Trece recorridos enseñaban un programa que no puede existir
+
+El generador submuestreaba: por encima de 48 pasos repartía los «interesantes» a
+lo largo de la traza. Suena razonable. Y como **un retorno no cambia ninguna
+variable**, el submuestreo se los comía. Resultado en `fizzbuzz`:
+
+```
+Entra en `ft_putnbr` con `n` = 7
+Entra en `ft_putnbr` con `n` = 11     ← sin haber vuelto de la anterior
+Entra en `ft_putnbr` con `n` = 13     ← ni de esa
+`i`: 1 → 4 … `i`: 19 → 21             ← una `i++` que sube de tres en tres
+```
+
+No era una traza recortada: era un programa imposible. Pasaba en **13 de los 56**
+y precisamente en los difíciles: `ft_split`, `flood_fill`, `sort_list`, `union`,
+`inter`. En `sort_list` el submuestreo tiraba **5 pasos de 53**: destrozaba la
+coherencia a cambio de nada.
+
+Ahora se guarda un **tramo contiguo** (los primeros 47 pasos y el último). Un
+tramo contiguo siempre es coherente. Se pierde el medio, y **se dice**: cada
+recorrido guarda cuántos pasos omite y el hueco sale rotulado en pantalla. Un
+hueco declarado en vez de cuarenta escondidos.
+
+`src/data/lecciones.test.js` lo vigila: mostrados + omitidos tiene que dar la
+traza entera. Es un fallo que no se ve compilando ni mirando la pantalla un
+rato; hay que seguir la traza paso a paso para notarlo.
+
+### V.3. El pie de foto de cada paso
+
+El `desglose` escrito a mano da el POR QUÉ, pero solo engancha en el **43 %** de
+los pasos: está redactado en pseudocódigo y bajar el listón del emparejador
+ataría explicaciones a líneas que no son. En 6 de cada 10 pasos el alumno veía
+un dibujo moviéndose **sin una palabra**.
+
+`narrarPaso.js` da el QUÉ, y no se escribe: se deriva de comparar el paso con el
+anterior. **1546 de 1709 pasos (90 %)** llevan frase:
+
+```
+Entra en `ft_atoi` con `str` = "-42"
+`sign`: 1 → -1
+`str` avanza a "42"            ← no «"-42" → "42"»: el puntero anda, la cadena no
+`result`: 0 → 4
+Escribe `fizz↵`                ← leído del propio `write(1, "fizz", 4)`
+```
+
+El valor **anterior** es lo único que no estaba en ninguna otra parte de la
+pantalla: la tabla dice `result = 42`, no dice que hace un instante valía 4.
+
+Los 163 pasos restantes se quedan mudos a propósito. `write(1, &argv[1][i], 1)`
+se podría narrar indexando el argumento guardado, pero algunos ejercicios
+modifican `argv[1]` en el sitio y entonces diría el carácter original: una frase
+plausible y falsa. **Se para donde empieza la conjetura.**
+
+Dos fallos propios encontrados al construirlo:
+
+- **La condición nunca se narraba.** Escribí la rama que dice «la condición ya
+  no se cumple: sale del bucle», con su contador de llaves. **Cero** de los 1709
+  pasos cae en una línea de control: el instrumentador solo pone sonda en
+  sentencias. Código muerto con un comentario que presumía de resolver el
+  momento clave. Fuera.
+- **La recursión se narraba como una variable nacida sola.** Detectaba el marco
+  nuevo por el cambio de nombre de función, y `ft_putnbr` llamándose a sí misma
+  sigue llamándose `ft_putnbr`. **36 entradas reales** en las 56 trazas. Ahora el
+  marco se reconoce por la línea de la llave de apertura, y cada marco cuenta sus
+  propias vueltas.
+
+### V.4. Dos rótulos que enseñaban el error
+
+- **`str = 1`.** La flecha de un puntero que anda se rotulaba como un índice.
+  `str` no vale 1: vale una dirección, y el 1 es lo que ha avanzado. Quien lee
+  `str = 1` aprende justo el malentendido que arruina los ejercicios de
+  punteros. Ahora pone `*str`, que es lo que de verdad hay en la casilla
+  señalada y la notación que tiene que aprender a leer.
+- **Un cubo de 380 px para enseñar un número.** El lienzo medía 380 px de alto
+  siempre y el encuadre estiraba el dibujo hasta llenarlo: `fizzbuzz`, que no
+  tiene más que su `i`, salía como un cubo gigante con un 12 dentro y media
+  pantalla en blanco debajo. Nada se entiende mejor por estar más grande. El
+  dibujo ya no pasa de su tamaño natural y `height` es un techo, no una medida.

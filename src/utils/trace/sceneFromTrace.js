@@ -465,7 +465,12 @@ export function sceneAt(planCompleto, step) {
           .map((ix) => ({ nombre: ix.nombre, n: Number(valorDe(step, ix.nombre)?.value) }))
           .filter((c) => Number.isInteger(c.n) && c.n >= 0 && c.n <= texto.length)
       : []
-    if (camina) cursores.push({ nombre: carril.nombre, n: carril.base.length - ahora.length })
+    // Un puntero que anda NO es un índice. Su flecha decía `str = 1`, y `str`
+    // no vale 1: vale una dirección, y el 1 es lo que ha avanzado. Rotularlo
+    // como un índice enseña justo el error que arruina los ejercicios de
+    // punteros. Lo que de verdad hay en la casilla señalada es `*str`, que
+    // además es la notación que el alumno tiene que aprender a leer.
+    if (camina) cursores.push({ nombre: carril.nombre, n: carril.base.length - ahora.length, anda: true })
     const activos = new Set(cursores.map((c) => c.n))
 
     items.push(
@@ -480,7 +485,11 @@ export function sceneAt(planCompleto, step) {
       text: carril.nombre, dx: -56, dy: 0, tone: 'base',
     })
     cursores.forEach((c, n) =>
-      items.push(pointer(`p_${c.nombre}`, c.n, y, `${c.nombre} = ${c.n}`, { dy: 54 + n * 20 }))
+      items.push(
+        pointer(`p_${c.nombre}`, c.n, y, c.anda ? `*${c.nombre}` : `${c.nombre} = ${c.n}`, {
+          dy: 54 + n * 20,
+        })
+      )
     )
     y += 2
   }
