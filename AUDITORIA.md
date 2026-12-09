@@ -1728,9 +1728,9 @@ blanco rompe la prueba.
   AE. Y la estimación de arriba («unas 11 000 líneas») era falsa: multiplicaba
   las 209 líneas de `repeat_alpha` por 55 sin ver que **170 de esas 209 son la
   escena**, y las escenas ya estaban hechas desde la sección Z. Costaron
-  **1 412 líneas**, 25,7 por ejercicio. Queda un límite real: la traza de
-  `flood_fill` no llega a `fill`, y el arreglo —presupuesto de pasos por
-  función en vez de global— no está hecho; el porqué está en AE.
+  **1 412 líneas**, 25,7 por ejercicio. El límite de `flood_fill` que esa
+  sección daba por pendiente también está hecho, y lo que destapó al hacerlo
+  —cuatro defectos más, dos de ellos míos— está en la sección AF.
 - **Firebase en el navegador**: los 674 KB ya no se descargan sin sesión (la
   portada pasó de 1122 a 450 KB). Lo que no se ha podido probar aquí es el
   camino con cuenta: entrar, sincronizar y volver a entrar pide un proyecto de
@@ -2002,24 +2002,26 @@ las vueltas repetidas de una misma línea: se guardan las dos primeras y la
 algoritmo de verdad. En total: **1 685 pasos guardados de 3 407 ejecutados**,
 30,1 por ejercicio.
 
-### `flood_fill`: el límite que se queda, y por qué
+### `flood_fill`: el límite que había aquí, y la cadena que destapó
 
-Sus 48 pasos están **todos** dentro de `make_area`, el copiador de rejilla del
-arnés. `fill`, `flood_fill`, `print_area` y `free_area` no aparecen en la traza.
-Es el único de los 56 al que le pasa.
+> **Esta sección decía otra cosa, y se ha reescrito.** Lo que ponía era que la
+> lección de `flood_fill` «ancla donde hay escena —la rejilla de `make_area`—»
+> y que el arreglo de verdad, un presupuesto por función, «no está hecho». Las
+> dos frases eran falsas: no había ninguna rejilla en pantalla, y el arreglo sí
+> se hizo. Lo que pasó al hacerlo está en la sección AF, porque destapó cuatro
+> defectos más que no tenían nada que ver con `flood_fill`.
 
-Se podría arreglar generalizando el colapso a ciclos de varias líneas, y lo
-probé. **Lo descarté**: un límite de tres ciclos destroza los bucles que sí
+Sus 48 pasos estaban **todos** dentro de `make_area`, el copiador de rejilla del
+arnés. `fill`, `flood_fill`, `print_area` y `free_area` no aparecían en la
+traza. Era el único de los 56 al que le pasaba.
+
+Se podría haber arreglado generalizando el colapso a ciclos de varias líneas, y
+lo probé. **Lo descarté**: un límite de tres ciclos destroza los bucles que sí
 enseñan. El guion de `print_bits` ancla en la vuelta 7 y la vuelta 8 de sus ocho
 bits, porque el sentido del ejercicio está precisamente en ver los ocho. Cambiar
 un ejercicio roto por diez empobrecidos es un mal cambio.
 
-Así que la lección de `flood_fill` ancla donde hay escena —la rejilla de
-`make_area`—, enciende en el panel de código las líneas de `fill`, y sus pies
-dicen que la rejilla es *sobre la que corre* el relleno, no que la animación lo
-esté recorriendo. Es honesto y es peor que las otras 55. El arreglo de verdad
-sería un presupuesto de pasos **por función** en vez de uno global, y no está
-hecho.
+El que sí sirve es un presupuesto **por función**, y está en AF.
 
 ### Comprobado
 
@@ -2036,3 +2038,141 @@ hecho.
   ninguna vez** y el «ninguno vacío» de antes no medía nada. Arreglado, vuelto a
   medir. Si una comprobación acusa a todo por igual, lo primero que hay que
   dudar es de la comprobación.
+
+---
+
+## AF. Tirando del hilo de `flood_fill`: cinco defectos, y dos eran míos
+
+La sección AE dejaba `flood_fill` como «honesto y peor que las otras 55». Al ir
+a arreglarlo salieron cuatro cosas más, ninguna suya. Van en orden de
+aparición, porque cada una solo se ve después de arreglar la anterior.
+
+### AF.1. El presupuesto de pasos era global
+
+Si lo primero que hace el programa es un bucle largo, se come los 48 pasos
+antes de llegar al algoritmo. Medido sobre los 56, le pasaba a uno:
+`flood_fill` los gastaba dentro de `make_area`.
+
+El arreglo no es un caso especial. La regla es **«toda función que se ejecuta
+sale en la lección»**, y hay una función nueva que se aplica exactamente cuando
+esa regla se incumple: reparte el presupuesto por llenado de agua, sirviendo
+primero a las funciones con menos pasos —que caben enteras— para que lo que no
+gastan engorde la cuota de las demás. Blast radius medido antes de tocar nada:
+de los 11 ejercicios que agotan los 48 pasos, **solo `flood_fill` dejaba alguna
+función sin visitar**, y al regenerar las 56 trazas **cambió un solo fichero**.
+
+El test de los guiones lo cazó al instante, que es para lo que está: `flood_fill
+/ MARCAR ANTES: cae en el paso 0, anterior al 15 del compás de antes`.
+
+### AF.2. El escenario dibujaba un argumento que el marco no tiene
+
+Y aquí está lo que de verdad le pasaba a `flood_fill`, que no era lo que yo
+había escrito. Sus pasos dentro de `make_area` **no dibujaban una rejilla**.
+Dibujaban las letras `s a m p l e` —el token que el arnés le pasa por la línea
+de órdenes— mientras los pies de foto que yo mismo había escrito decían «la
+rejilla, celda a celda» y «el array de filas, recién reservado».
+
+No es un dibujo pobre. Es un dibujo de otra cosa con un rótulo que afirma lo que
+no se ve, que es el defecto que este proyecto arrastraba en dos sitios más y el
+peor de todos: el alumno no tiene cómo saber que le engañan.
+
+La causa: un marco que no dibuja nada heredaba los argumentos del terminal. Para
+`main` eso es bueno y está razonado en el código —une lo que escribes en
+`./solution "hola"` con lo que entra en la función—, pero se aplicaba a todos los
+marcos. Y había un segundo camino, peor: si el marco tiene una `i` que se mueve,
+se le inventaba un carril `argv[1]` para que la `i` tuviera algo a lo que apuntar.
+`make_area` tiene una `i` y una `j`.
+
+**Medido: 149 pasos de 12 ejercicios** pintaban el argumento donde no está.
+
+Ahora hacen falta dos condiciones, y las dos son comprobables: que el marco
+tenga `argv`/`argc` entre sus variables, o que su firma reciba un `char *` de
+**una** estrella. `ft_atoi(char *str)` sigue dibujando su cadena;
+`make_area(t_point size, char **zone)` y `cmp_int(int *a, int *b)` ya no. El
+tipo trazado no sirve para decidirlo —el instrumentador aplana `char *`, `char
+**` e `int *` a la palabra «puntero»—, pero la firma sí, y la fuente ya viajaba
+hasta ahí para el detector de bits.
+
+Quedan 85 pasos marcados por mi detector. Los he mirado uno a uno y son cadenas
+de verdad: `iter` tiene `s=hello` en ámbito, `ft_itoa` dibuja el resultado que
+construye. El detector se equivoca porque compara el dibujo con el argumento del
+programa, y en esos casos coinciden. Pasos en blanco sobre los 56: siguen siendo
+**2 de 1685**, los mismos de antes.
+
+### AF.3. La rejilla sí se puede dibujar, pero no desde la traza
+
+El instrumentador guarda `zone` y `tab` como dirección, y eso no tiene arreglo
+razonable. Pero el dato existe y está a la vista del alumno: es el literal `char
+*zone[]` del código, en el mismo panel, dos dedos a la izquierda del dibujo. Y
+la salida real está en `stdout`.
+
+Un compás puede traer ahora su propia `escena`. No es una puerta para inventar:
+la lección escrita a mano de `repeat_alpha` ya construía las suyas así, y lo
+único que se hace es dejar que el formato corto llegue donde llega el largo.
+Quien use el hueco tiene que poder señalar de dónde sale cada caja.
+
+Los seis compases de `flood_fill` dibujan la rejilla de verdad, y comprobado por
+programa, no por lectura: el literal del guion coincide con el del código, el
+resultado coincide con `stdout`, y el relleno calculado desde `begin = {7,4}` da
+exactamente esa salida —**22 unos a F, 18 ceros intactos**—.
+
+Esa comprobación encontró **una afirmación mía falsa**: había escrito que «los
+unos del interior rodeados de ceros tampoco se rellenan», y en este mapa se
+rellenan los 22. Reescrito por lo que sí es cierto, y la regla general —el
+relleno no cruza en diagonal— puesta como aviso, sin decir que el dibujo la
+enseñe.
+
+### AF.4. El panel de código señalaba una línea y enseñaba otra
+
+Al mirar la pantalla: la cabecera decía «líneas 75–81» y solo se veía la 75,
+pegada al borde de abajo. El literal del que habla el texto quedaba fuera.
+
+La causa era `scrollIntoView({ block: 'nearest' })` sobre la primera línea
+encendida. Con un rango, el navegador la sube hasta el borde más cercano y las
+demás se quedan fuera.
+
+Ahora se busca la ventana del alto del panel donde caben **más** líneas
+encendidas y se centra lo que haya dentro. Medido en pantalla: `sort_list` pasó
+de enseñar 1 de 5 a **4 de 5**, `ft_list_foreach` de 1 de 4 a **3 de 4**,
+`ft_list_size` y `print_bits` a 3 de 4. Los que siguen incompletos piden líneas
+separadas por más de lo que cabe —`sort_list` pide la 2 y la 60— y ahí no hay
+desplazamiento que valga.
+
+Se calcula sobre la caja en vez de llamar a `scrollIntoView` porque ese mueve
+**todos** los contenedores con desplazamiento, la página incluida, y centrar
+dentro de un panel no debe dar un salto a la página.
+
+**Y aquí me metí un fallo yo**, que es la parte que importa de esta sección: la
+primera versión medía con `offsetTop`, que se cuenta contra el ancestro
+*posicionado* más cercano, y el `<pre>` no lo es. El panel saltaba a un sitio
+donde no había nada encendido. **17 pasos de seis ejercicios se quedaban sin una
+sola línea resaltada a la vista** y los tests seguían en verde.
+
+Lo vio el navegador, no el razonamiento. Y casi no lo ve: mi verificador contaba
+las marcas **presentes en el DOM**, que es como no medir nada, porque el panel
+tiene su propio desplazamiento. Reforzado para medir visibilidad real, y ahí
+aparecieron los 17.
+
+### AF.5. La insignia de la cabecera mentía
+
+Ponía siempre `líneas <mínima>–<máxima>`, y eso solo es cierto si el tramo es
+seguido. **Medido: 160 de 314 compases** resaltan líneas sueltas, así que más de
+la mitad de las veces nombraba un rango lleno de líneas apagadas. En `flood_fill`
+ponía «líneas 19–74» para tres líneas.
+
+Un rótulo que no coincide con lo que se ve enseña a no fiarse de los rótulos.
+Ahora dice las líneas cuando son pocas y cuántas hay cuando son muchas.
+
+### Lo que esto deja dicho
+
+Dos de los cinco defectos los metí yo en esta misma sesión, y los dos se vieron
+solo mirando la pantalla. El patrón que se repite en toda esta auditoría:
+**cuando una comprobación da verde en algo que no has mirado, dudar primero de
+la comprobación.** El verificador que contaba marcas en el DOM daba verde sobre
+17 pasos rotos, igual que el que buscaba el contador como `Paso N / M` —sección
+AE— daba verde sin ejecutar ni una vuelta.
+
+Comprobado: **224 tests pasan**; los 56 por el navegador sobre el build de
+producción con el verificador reforzado; y el recorrido paso a paso de tres
+ejercicios pulsado hasta el final, con la línea marcada a la vista en todos los
+pasos.
