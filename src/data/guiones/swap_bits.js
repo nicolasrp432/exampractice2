@@ -8,7 +8,7 @@
    la transformación, y no hay dos filas que se tapen. El rótulo de cada bit
    dice de qué mitad viene, que es lo único que hay que seguir aquí. */
 
-import { bitRow } from '../../components/iso/scenes.js'
+import { arc, bitRow } from '../../components/iso/scenes.js'
 
 const BYTE = 0xff
 const entra = (recorrido) => Number((recorrido?.args || [])[0]) & BYTE
@@ -39,6 +39,7 @@ const subido = (_p, recorrido) => {
       (_b, i) => (i === 7 ? 'vino del bajo' : i === 3 ? 'ceros que entran' : ''),
       (_b, i) => (i >= 4 ? 'accent' : 'ghost')
     ),
+    arc('shl', { x: 5.5, y: 0, z: 1 }, { x: 1.5, y: 0, z: 1 }, '<< 4 (sube bajo)', { tone: 'accent', lift: 56 }),
     { key: 'val', x: 9, y: 0, h: 2, label: String(r), sub: 'octet << 4', tone: 'base' },
   ]
 }
@@ -51,9 +52,10 @@ const unido = (_p, recorrido) => {
     ...fila(
       r,
       (_b, i) => (i === 7 ? 'del bajo' : i === 3 ? 'del alto' : ''),
-      (_b, i) => (i >= 4 ? 'accent' : 'base')
+      (_b, i) => (i >= 4 ? 'accent' : 'ok')
     ),
-    { key: 'val', x: 9, y: 0, h: 2, label: String(r), sub: 'el byte devuelto', tone: 'accent', hatch: true },
+    arc('shr', { x: 1.5, y: 0, z: 1 }, { x: 5.5, y: 0, z: 1 }, '>> 4 (baja alto) | OR', { tone: 'ok', lift: 56 }),
+    { key: 'val', x: 9, y: 0, h: 2, label: String(r), sub: 'el byte devuelto', tone: 'ok', hatch: true },
   ]
 }
 

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
+import MnemonicAvatar from './MnemonicAvatar'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    El método Campayo aplicado a un ejercicio.
@@ -138,8 +139,13 @@ export default function CampayoMethodCard({ exercise }) {
 
       {palacio?.historia && (
         <Paso n={4} titulo="Dónde vive en tu palacio">
-          <div className="flex items-start gap-2.5">
-            <span className="shrink-0 text-3xl leading-none">{palacio.emoji}</span>
+          <div className="flex items-start gap-3">
+            <MnemonicAvatar
+              exerciseId={exercise?.id}
+              emoji={palacio.emoji || '✨'}
+              alt={palacio.personaje || exercise?.nombre}
+              size="lg"
+            />
             <div className="min-w-0 space-y-0.5">
               <p className="text-[13px] font-semibold text-ink">{palacio.personaje}</p>
               <p className="text-[11px] text-ink-faint">

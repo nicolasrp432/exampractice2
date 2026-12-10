@@ -19,6 +19,7 @@ import StoryCard from '@/components/exercise/StoryCard'
 import CodeViewer from '@/components/exercise/CodeViewer'
 import TrapsList from '@/components/exercise/TrapsList'
 import ImageGenerator from '@/components/exercise/ImageGenerator'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import InputPlayground from '@/components/simulator/InputPlayground'
@@ -284,9 +285,9 @@ function TabHistoria({ exercise }) {
 
       {activeMnemonicView === 'palacio' ? (
         <div className="space-y-4">
-          <StoryCard palacio={exercise.palacio} relacionados={exercise.relacionados} />
+          <StoryCard exerciseId={exercise.id} palacio={exercise.palacio} relacionados={exercise.relacionados} />
           <Plegable
-            titulo="Crear una imagen para recordarlo"
+            titulo="Personalizar o regenerar imagen (Nano Banana)"
             icono={Sparkles}
             tono="fuerte"
             inicial={yaHayImagen}
@@ -751,22 +752,27 @@ export default function ExerciseDetail() {
      sin un contenedor que los recorte. Lo que parecía desbordar son bloques
      de código dentro de su propio scroll horizontal. */
   return (
-    <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
 
       {/* ── Header del ejercicio ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          <span className="text-5xl shrink-0">{exercise.palacio.emoji}</span>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+          <MnemonicAvatar
+            exerciseId={exercise.id}
+            emoji={exercise.palacio?.emoji || '✨'}
+            alt={exercise.palacio?.personaje || exercise.nombre}
+            size="md"
+          />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-bold text-zinc-900 font-mono">{exercise.nombre}</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-zinc-900 font-mono">{exercise.nombre}</h1>
               <LevelBadge nivel={exercise.nivel} />
               <span className={clsx('badge border', statusCfg.bg, statusCfg.text, statusCfg.border)}>
                 {statusCfg.label}
               </span>
             </div>
             {exercise.descripcion && (
-              <p className="text-sm text-zinc-500 mt-0.5 truncate">{exercise.descripcion}</p>
+              <p className="text-xs sm:text-sm text-zinc-500 mt-0.5 line-clamp-2 sm:truncate">{exercise.descripcion}</p>
             )}
           </div>
         </div>

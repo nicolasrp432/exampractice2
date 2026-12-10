@@ -36,17 +36,16 @@ export function useStepPlayer(total, options = {}) {
 
   const count = Math.max(0, Number(total) || 0)
   const last = Math.max(0, count - 1)
-  // Una traza empieza en `main`, y `main` casi siempre tarda unos pasos en
-  // tener algo que ensenar. Abrir ahi dejaba el escenario en blanco hasta que
-  // el alumno avanzaba a mano. `inicio` no recorta nada: la barra sigue
-  // llegando al paso 0 y el boton de atras tambien.
   const arranque = Math.min(Math.max(0, Number(inicio) || 0), last)
 
   const [index, setIndexRaw] = useState(arranque)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(initialSpeed)
+  const [looping, setLooping] = useState(Boolean(loop))
   const onStepRef = useRef(onStep)
   onStepRef.current = onStep
+
+  const stepDelayMs = Math.max(120, Math.round(baseDelayMs / (speed || 1)))
 
   const setIndex = useCallback(
     (next) => {
@@ -60,25 +59,21 @@ export function useStepPlayer(total, options = {}) {
     [last]
   )
 
-  // Si la secuencia cambia de longitud, no dejar el índice fuera de rango.
-  // (Era un fallo real: al cambiar de camino de GDB se quedaba apuntando a un
-  // paso inexistente y el panel se quedaba en blanco.)
   useEffect(() => {
     setIndexRaw((i) => Math.min(i, last))
   }, [last])
 
-  // Al cambiar de secuencia, abrir donde toca.
   useEffect(() => {
     setIndexRaw(arranque)
   }, [arranque])
 
   const next = useCallback(() => {
-    setIndexRaw((i) => (i >= last ? (loop ? 0 : last) : i + 1))
-  }, [last, loop])
+    setIndexRaw((i) => (i >= last ? (looping ? arranque : last) : i + 1))
+  }, [last, looping, arranque])
 
   const prev = useCallback(() => {
-    setIndexRaw((i) => (i <= 0 ? (loop ? last : 0) : i - 1))
-  }, [last, loop])
+    setIndexRaw((i) => (i <= 0 ? (looping ? last : 0) : i - 1))
+  }, [last, looping])
 
   const reset = useCallback(() => {
     setIndexRaw(arranque)
@@ -87,10 +82,11 @@ export function useStepPlayer(total, options = {}) {
 
   const toEnd = useCallback(() => setIndexRaw(last), [last])
 
+  const toggleLoop = useCallback(() => setLooping((l) => !l), [])
+
   const toggle = useCallback(() => {
     setPlaying((p) => {
       if (p) return false
-      // Pulsar play al final reinicia en lugar de no hacer nada.
       setIndexRaw((i) => (i >= last ? arranque : i))
       return last > 0
     })
@@ -99,14 +95,13 @@ export function useStepPlayer(total, options = {}) {
   // Avance automático
   useEffect(() => {
     if (!playing || count === 0) return
-    if (index >= last && !loop) {
+    if (index >= last && !looping) {
       setPlaying(false)
       return
     }
-    const delay = Math.max(60, baseDelayMs / (speed || 1))
-    const timer = setTimeout(next, delay)
+    const timer = setTimeout(next, stepDelayMs)
     return () => clearTimeout(timer)
-  }, [playing, index, last, count, loop, speed, baseDelayMs, next])
+  }, [playing, index, last, count, looping, stepDelayMs, next])
 
   // Atajos de teclado. Se ignoran mientras se escribe en un campo o editor.
   useEffect(() => {
@@ -148,8 +143,12 @@ export function useStepPlayer(total, options = {}) {
       toggle,
       speed,
       setSpeed,
+      looping,
+      setLooping,
+      toggleLoop,
+      stepDelayMs,
     }),
-    [index, setIndex, count, last, next, prev, reset, toEnd, playing, toggle, speed]
+    [index, setIndex, count, last, next, prev, reset, toEnd, playing, toggle, speed, looping, toggleLoop, stepDelayMs]
   )
 }
 

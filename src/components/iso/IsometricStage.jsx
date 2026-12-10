@@ -1,24 +1,18 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef, useEffect, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Escenario isométrico en SVG.
+   Escenario isométrico en SVG con motor Launch-Motion.
 
-   POR QUÉ SVG Y NO THREE.JS
-   -------------------------
-   El laboratorio 3D anterior usaba three.js con cámara orbitable. Tres
-   problemas, por orden de gravedad:
-
-   1. La cámara libre roba atención. El alumno gira el modelo en vez de leer el
-      algoritmo. Aquí el punto de vista es fijo y elegido: siempre se ve lo que
-      hay que ver.
-   2. No distinguía ejercicios: 56 ejercicios compartían 9 escenas genéricas.
-      Con una primitiva declarativa, montar una escena propia para un ejercicio
-      cuesta unas pocas líneas de datos.
-   3. three.js es el paquete más pesado del bundle y dibuja en canvas: borroso
-      al ampliar, invisible para el lector de pantalla, imposible de copiar.
-
-   La proyección isométrica da la misma sensación de volumen con geometría
-   plana: nítida a cualquier zoom, animable con CSS y accesible.
+   Principios de movimiento:
+   · Nada se mueve de forma lineal: física de muelle con ligero overshoot.
+   · Las losas activas se elevan suavemente y emiten un halo vivo (nada muere).
+   · Los punteros se deslizan entre posiciones en vez de teletransportarse.
+   · Los arcos curvos (`type: 'arc'`) muestran de un vistazo la transformación
+     (entrada → operación → salida) sin necesidad de leer un párrafo.
+   · Adaptación real a móvil y panel estrecho: nunca aplasta el texto a 5 px;
+     si una escena ancha no cabe en móvil, permite deslizar horizontalmente y
+     centra automáticamente la celda activa.
    ──────────────────────────────────────────────────────────────────────────── */
 
 /** Mitad del ancho de una celda en pantalla. */
@@ -27,6 +21,20 @@ export const TILE_W = 44
 export const TILE_H = 24
 /** Altura de un nivel en el eje vertical. */
 export const LIFT = 26
+
+const DEFAULT_PHYSICS = { stiffness: 340, damping: 17, mass: 0.72, lift: 6, drift: 1.5, stagger: 0.022 }
+
+const TONE_PALETTE = {
+  base:   { top: 'var(--iso-face-top)',  left: 'var(--iso-face-left)',  right: 'var(--iso-face-right)', text: 'var(--ink)',       sub: 'var(--ink-soft)',  pillBg: 'var(--ink)',       pillFg: '#fff' },
+  ghost:  { top: 'var(--iso-face-top)',  left: 'var(--iso-face-left)',  right: 'var(--iso-face-right)', text: 'var(--ink-faint)', sub: 'var(--ink-faint)', pillBg: 'var(--surface-sunk)', pillFg: 'var(--ink-soft)' },
+  accent: { top: 'var(--accent)',        left: 'var(--accent-hover)',   right: 'var(--accent-ink)',     text: '#fff',             sub: 'var(--accent-ink)',pillBg: 'var(--accent)',    pillFg: '#fff' },
+  ok:     { top: 'var(--iso-ok-top)',    left: 'var(--iso-ok-left)',    right: 'var(--iso-ok-right)',   text: '#fff',             sub: 'var(--ok)',        pillBg: 'var(--iso-ok-top)',pillFg: '#fff' },
+  err:    { top: 'var(--iso-err-top)',   left: 'var(--iso-err-left)',   right: 'var(--iso-err-right)',  text: '#fff',             sub: 'var(--err)',       pillBg: 'var(--iso-err-top)',pillFg: '#fff' },
+  warn:   { top: 'var(--iso-warn-top)',  left: 'var(--iso-warn-left)',  right: 'var(--iso-warn-right)', text: '#fff',             sub: 'var(--warn)',      pillBg: 'var(--iso-warn-top)',pillFg: '#fff' },
+  info:   { top: 'var(--iso-info-top)',  left: 'var(--iso-info-left)',  right: 'var(--iso-info-right)', text: '#fff',             sub: 'var(--iso-info-left)', pillBg: 'var(--iso-info-top)', pillFg: '#fff' },
+}
+
+const isColoredTone = (tone) => tone === 'accent' || tone === 'ok' || tone === 'err' || tone === 'warn' || tone === 'info'
 
 /**
  * Proyecta coordenadas de rejilla (x hacia la derecha-abajo, y hacia la
@@ -69,26 +77,26 @@ function facesOf(x, y, z, h) {
 
 const toPoints = (pts) => pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ')
 
+function activeLiftOf(item, dimmed, physics) {
+  if (dimmed) return 0
+  if (item.tone === 'accent' || item.hatch) return -(physics.lift ?? 6)
+  if (item.tone === 'warn') return -Math.round((physics.lift ?? 6) * 0.6)
+  return 0
+}
+
 /* ── Un bloque ──────────────────────────────────────────────────────────────*/
 
-/**
- * Cubitos sobre la cara superior de una losa.
- *
- * Es la forma de representar una CANTIDAD sin usar altura. Una columna alta
- * tapa lo que tiene detrás y rompe la lectura; unos cubitos encima no tapan
- * nada y se cuentan de un vistazo. Por encima de `maxPips` se pasa a número,
- * porque nadie cuenta 26 cubos.
- */
-function Pips({ n, center, dimmed, maxPips = 9 }) {
+function Pips({ n, center, dimmed, maxPips = 9, tone = 'base' }) {
   if (!n || n < 1) return null
   const fill = dimmed ? 'var(--iso-dim-top)' : 'var(--iso-face-top)'
   const stroke = dimmed ? 'var(--iso-dim-stroke)' : 'var(--iso-stroke)'
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.accent
 
   if (n > maxPips) {
     return (
       <g>
         <rect x={center.sx - 17} y={center.sy - 22} width="34" height="19" rx="6"
-          fill={dimmed ? 'var(--iso-dim-top)' : 'var(--accent)'} stroke={stroke} strokeWidth="1.2" />
+          fill={dimmed ? 'var(--iso-dim-top)' : pal.pillBg} stroke={stroke} strokeWidth="1.2" />
         <text x={center.sx} y={center.sy - 12} textAnchor="middle" dominantBaseline="middle"
           fontSize="11" fontWeight="700" fill={dimmed ? 'var(--ink-faint)' : '#fff'}
           style={{ pointerEvents: 'none' }}>×{n}</text>
@@ -101,7 +109,6 @@ function Pips({ n, center, dimmed, maxPips = 9 }) {
   const cw = TILE_W / 3.8
   const ch = TILE_H / 3.8
   const lift = LIFT / 2.6
-  // Se elevan sobre la losa para no pisar la etiqueta del carácter.
   const rise = TILE_H * 0.62
   const out = []
   let k = 0
@@ -127,65 +134,95 @@ function Pips({ n, center, dimmed, maxPips = 9 }) {
 }
 
 /**
- * Cuerpo del prisma. Se pinta en la primera pasada, de atrás hacia delante,
- * para que la oclusión entre bloques sea correcta.
+ * Cuerpo del prisma con elevación de muelle y halo vivo en el bloque activo.
  */
-function BlockBody({ item, dimmed, hatchId }) {
+function BlockBody({ item, dimmed, hatchId, physics, index, reduced }) {
   const { x = 0, y = 0, z = 0, h = 1, tone = 'base', hatch = false } = item
   const { topFace, leftFace, rightFace } = facesOf(x, y, z, h)
 
-  const accent = tone === 'accent'
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.base
   const ghost = tone === 'ghost'
+  const isAccent = !dimmed && (tone === 'accent' || hatch)
 
-  const fillTop = dimmed ? 'var(--iso-dim-top)' : accent ? 'var(--accent)' : 'var(--iso-face-top)'
-  const fillLeft = dimmed ? 'var(--iso-dim-left)' : accent ? 'var(--accent-hover)' : 'var(--iso-face-left)'
-  const fillRight = dimmed ? 'var(--iso-dim-right)' : accent ? 'var(--accent-ink)' : 'var(--iso-face-right)'
+  const fillTop = dimmed ? 'var(--iso-dim-top)' : pal.top
+  const fillLeft = dimmed ? 'var(--iso-dim-left)' : pal.left
+  const fillRight = dimmed ? 'var(--iso-dim-right)' : pal.right
   const stroke = dimmed ? 'var(--iso-dim-stroke)' : 'var(--iso-stroke)'
+  const liftY = activeLiftOf(item, dimmed, physics)
+
+  const spring = reduced
+    ? { duration: 0.01 }
+    : { type: 'spring', stiffness: physics.stiffness, damping: physics.damping, mass: physics.mass }
 
   return (
-    <g style={{ transition: 'opacity 220ms ease' }} opacity={ghost ? 0.3 : 1}>
-      <polygon points={toPoints(leftFace)} fill={fillLeft} stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" />
-      <polygon points={toPoints(rightFace)} fill={fillRight} stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" />
-      {/* Tramado diagonal: marca el bloque vivo sin depender sólo del color. */}
+    <motion.g
+      initial={reduced ? false : { opacity: 0, y: liftY - 12 }}
+      animate={{ opacity: ghost ? 0.34 : 1, y: liftY }}
+      transition={{
+        y: spring,
+        opacity: { duration: 0.24, delay: reduced ? 0 : Math.min(index * (physics.stagger ?? 0.02), 0.18) },
+      }}
+    >
+      {/* Sombra sutil en el suelo cuando la losa se eleva */}
+      {liftY < 0 && !ghost && (
+        <polygon
+          points={toPoints(topFace)}
+          transform={`translate(0, ${h * LIFT - liftY + 2})`}
+          fill="var(--ink)"
+          opacity="0.09"
+          stroke="none"
+        />
+      )}
+      <polygon
+        points={toPoints(leftFace)}
+        fill={fillLeft}
+        stroke={stroke}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        style={{ transition: 'fill 260ms ease, stroke 260ms ease' }}
+      />
+      <polygon
+        points={toPoints(rightFace)}
+        fill={fillRight}
+        stroke={stroke}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        style={{ transition: 'fill 260ms ease, stroke 260ms ease' }}
+      />
       {hatch && !dimmed && (
         <polygon points={toPoints(rightFace)} fill={`url(#${hatchId})`} stroke="none" />
       )}
-      <polygon points={toPoints(topFace)} fill={fillTop} stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" />
-    </g>
+      <polygon
+        points={toPoints(topFace)}
+        fill={fillTop}
+        stroke={stroke}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeDasharray={ghost ? '4 3' : undefined}
+        style={{ transition: 'fill 260ms ease, stroke 260ms ease' }}
+      />
+      {/* Halo respiratorio en la losa activa: regla de oro de Launch Motion (nada se congela) */}
+      {isAccent && !reduced && (
+        <motion.polygon
+          points={toPoints(topFace)}
+          fill="none"
+          stroke={pal.top}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+          initial={{ opacity: 0.55 }}
+          animate={{ opacity: [0.18, 0.72, 0.18] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+    </motion.g>
   )
 }
 
-/**
- * Etiquetas, cubitos y pies de cada bloque.
- *
- * Van en una SEGUNDA pasada, por encima de todos los cuerpos. Cuando se
- * pintaban junto a su bloque, el bloque de delante tapaba la etiqueta del de
- * detrás y el diagrama quedaba ilegible justo donde más importaba.
- */
-/**
- * La celda de papel donde se escribe el pie de un bloque.
- *
- * Por defecto, una celda hacia delante (`y + 1`): es lo correcto para una fila
- * de caracteres, que se extiende en `x` y deja ese hueco libre. Pero las
- * barras se apilan precisamente en `y`, y ahí "una celda hacia delante" ES la
- * barra siguiente: el nombre de cada barra se pintaba dentro de su vecina y
- * desaparecía. `tab_mult` enseñaba dos barras y un solo nombre; `pgcd`
- * amontonaba `tmp` y `b` en el mismo punto. Por eso la figura declara su
- * dirección libre con `subCell` en vez de que el escenario la suponga.
- */
 function subCellOf(item) {
   const { x = 0, y = 0, subCell } = item
   return { x: x + (subCell?.dx ?? 0), y: y + (subCell?.dy ?? 1) }
 }
 
-/* El rótulo de un cubo tiene que caber en la cara de arriba, que da para unos
-   72 px. En monoespaciada un carácter ocupa 0,6 del cuerpo, así que el cuerpo
-   máximo es 120/n. Antes era fijo —15 o 12— y `./ft_strlen "hello world"`
-   pintaba un rótulo de 79 px que se salía del cubo por los dos lados.
-
-   Suelo de 9 px: por debajo no se lee. Lo que no quepa ni así se recorta, y no
-   se pierde nada, porque la cabecera del reproductor enseña la línea de
-   comandos entera y la tabla de Estado el valor completo. */
 const CUERPO_MIN = 9
 const ANCHO_CARA = 72
 
@@ -201,37 +238,48 @@ export function recortado(label) {
   return t.length <= caben ? t : t.slice(0, caben - 1) + '…'
 }
 
-function BlockDecor({ item, dimmed }) {
+function BlockDecor({ item, dimmed, physics, reduced }) {
   const { x = 0, y = 0, z = 0, h = 1, label, sub, tone = 'base', pips = 0 } = item
   const pie = subCellOf(item)
   const { center } = facesOf(x, y, z, h)
-  const accent = tone === 'accent'
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.base
   const ghost = tone === 'ghost'
 
-  const textFill = dimmed ? 'var(--ink-faint)' : accent ? '#fff' : 'var(--ink)'
+  const textFill = dimmed ? 'var(--ink-faint)' : pal.text
+  const subFill = dimmed ? 'var(--ink-faint)' : pal.sub
   const hasLabel = label !== undefined && label !== null && label !== ''
+  const liftY = activeLiftOf(item, dimmed, physics)
+
+  const spring = reduced
+    ? { duration: 0.01 }
+    : { type: 'spring', stiffness: physics.stiffness, damping: physics.damping, mass: physics.mass }
 
   return (
-    <g style={{ transition: 'opacity 220ms ease' }} opacity={ghost ? 0.45 : 1}>
-      {pips > 0 && <Pips n={pips} center={center} dimmed={dimmed} />}
+    <g>
+      <motion.g
+        initial={false}
+        animate={{ opacity: ghost ? 0.5 : 1, y: liftY }}
+        transition={{ y: spring, opacity: { duration: 0.22 } }}
+      >
+        {pips > 0 && <Pips n={pips} center={center} dimmed={dimmed} tone={tone} />}
 
-      {hasLabel && (
-        <text
-          x={center.sx}
-          y={center.sy + (pips > 0 ? TILE_H * 0.42 : 1)}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={cuerpoDeLetra(label)}
-          fontWeight="600"
-          fill={textFill}
-          style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
-        >
-          {recortado(label)}
-        </text>
-      )}
+        {hasLabel && (
+          <text
+            x={center.sx}
+            y={center.sy + (pips > 0 ? TILE_H * 0.42 : 1)}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={cuerpoDeLetra(label)}
+            fontWeight="700"
+            fill={textFill}
+            style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none', transition: 'fill 220ms ease' }}
+          >
+            {recortado(label)}
+          </text>
+        )}
+      </motion.g>
 
-      {/* El pie va DEBAJO del bloque, sobre el papel, no sobre una cara:
-          encima de la cara en color no había contraste suficiente. */}
+      {/* El pie se queda anclado al papel debajo del bloque */}
       {sub !== undefined && sub !== null && sub !== '' && (
         <text
           x={project(pie.x, pie.y).sx}
@@ -239,8 +287,8 @@ function BlockDecor({ item, dimmed }) {
           textAnchor="middle"
           fontSize="11"
           fontWeight="600"
-          fill={dimmed ? 'var(--ink-faint)' : accent ? 'var(--accent-ink)' : 'var(--ink-soft)'}
-          style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
+          fill={subFill}
+          style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none', transition: 'fill 220ms ease' }}
         >
           {sub}
         </text>
@@ -249,34 +297,205 @@ function BlockDecor({ item, dimmed }) {
   )
 }
 
+/* ── Arco animado curvo (transformación entrada → salida / swap) ───────────*/
 
-/* ── Una llamada (pastilla + línea guía) ────────────────────────────────────*/
+function arcGeometry(item) {
+  const fromY = item.from.y ?? 0
+  const toY = item.to.y ?? 0
+  const p1 = project(item.from.x ?? 0, fromY, item.from.z ?? 1)
+  const p2 = project(item.to.x ?? 0, toY, item.to.z ?? 1)
+  const crossLane = Math.abs(toY - fromY) >= 2
+  const lift = item.lift ?? 46
 
-function Callout({ item, dimmed }) {
-  const { x = 0, y = 0, z = 0, text, dx = 90, dy = -52, tone = 'base' } = item
-  const anchor = project(x, y, z)
-  const px = anchor.sx + dx
-  const py = anchor.sy + dy
+  let cx, cy, pillYOffset
+  if (crossLane) {
+    // Entre dos carriles (y=0 → y=3), el pasillo vacío está justo en el punto
+    // medio entre filas: arquear suavemente hacia el pasillo evita pisar losas.
+    cx = (p1.sx + p2.sx) / 2 + 16
+    cy = (p1.sy + p2.sy) / 2 + 16
+    pillYOffset = 0
+  } else {
+    // En un mismo carril (swaps, saltos), el arco sube limpio al cielo por encima.
+    cx = (p1.sx + p2.sx) / 2
+    cy = Math.min(p1.sy, p2.sy) - Math.max(lift, 68)
+    pillYOffset = -12
+  }
 
-  const accent = tone === 'accent'
-  const bg = dimmed ? 'var(--surface-sunk)' : accent ? 'var(--accent)' : 'var(--ink)'
-  const fg = dimmed ? 'var(--ink-faint)' : '#fff'
-  const w = Math.max(34, String(text).length * 7.6 + 18)
+  // Punto medio real de la curva de Bézier cuadrática (t = 0.5)
+  const midX = 0.25 * p1.sx + 0.5 * cx + 0.25 * p2.sx
+  const midY = 0.25 * p1.sy + 0.5 * cy + 0.25 * p2.sy
+  const pillY = midY + pillYOffset
+  const d = `M ${p1.sx.toFixed(1)} ${p1.sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.sx.toFixed(1)} ${p2.sy.toFixed(1)}`
+  const pillW = item.text ? Math.max(32, String(item.text).length * 7.2 + 18) : 0
+  return { p1, p2, cx, cy, midX, midY, pillY, d, pillW }
+}
+
+function ArcConnector({ item, dimmed, physics, reduced, markerPrefix }) {
+  const { tone = 'accent', text = '', bidi = false, dashed = false } = item
+  const { p1, p2, midX, pillY, d, pillW } = arcGeometry(item)
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.accent
+  const stroke = dimmed ? 'var(--iso-dim-stroke)' : pal.pillBg
+  const markerEnd = `url(#${markerPrefix}-${tone})`
+  const markerStart = bidi ? `url(#${markerPrefix}-start-${tone})` : undefined
 
   return (
-    <g style={{ transition: 'opacity 220ms ease' }} opacity={dimmed ? 0.45 : 1}>
-      <line x1={anchor.sx} y1={anchor.sy} x2={px - w / 2} y2={py} stroke={bg} strokeWidth="1.5" />
-      <circle cx={anchor.sx} cy={anchor.sy} r="3.5" fill={bg} />
-      <rect x={px - w / 2} y={py - 12} width={w} height="24" rx="7" fill={bg} />
+    <motion.g
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: dimmed ? 0.35 : 1 }}
+      transition={{ duration: 0.26 }}
+    >
+      {/* Sombra de trazo suave */}
+      <path d={d} fill="none" stroke="var(--paper)" strokeWidth="5.5" strokeLinecap="round" opacity="0.7" />
+      <motion.path
+        d={d}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeDasharray={dashed ? '5 4' : undefined}
+        markerEnd={markerEnd}
+        markerStart={markerStart}
+        initial={reduced ? false : { pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: reduced ? 0.01 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+      />
+      {/* Partícula viajando a lo largo del arco */}
+      {!reduced && !dimmed && (
+        <circle r="3.2" fill={stroke} opacity="0.9">
+          <animateMotion dur="1.65s" repeatCount="indefinite" path={d} />
+        </circle>
+      )}
+      <circle cx={p1.sx} cy={p1.sy} r="3.2" fill={stroke} />
+      {!bidi && <circle cx={p2.sx} cy={p2.sy} r="2.2" fill={stroke} opacity="0.5" />}
+
+      {text && (
+        <motion.g
+          initial={reduced ? false : { scale: 0.72, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={
+            reduced
+              ? { duration: 0.01 }
+              : { type: 'spring', stiffness: physics.stiffness, damping: Math.max(12, physics.damping - 2), delay: 0.1 }
+          }
+          style={{ transformOrigin: `${midX}px ${pillY}px` }}
+        >
+          <rect
+            x={midX - pillW / 2}
+            y={pillY - 11}
+            width={pillW}
+            height="22"
+            rx="11"
+            fill={stroke}
+            stroke="var(--paper)"
+            strokeWidth="2"
+          />
+          <text
+            x={midX}
+            y={pillY + 0.5}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="11"
+            fontWeight="700"
+            fill="#fff"
+            style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
+          >
+            {text}
+          </text>
+        </motion.g>
+      )}
+    </motion.g>
+  )
+}
+
+/* ── Tarjeta HUD flotante (flags, contadores, signo, acumulador) ──────────*/
+
+function badgeSize(item) {
+  const fullText = item.value !== '' ? `${item.label} ${item.value}` : item.label
+  const w = Math.max(54, fullText.length * 7.4 + 24)
+  return { w, h: 26, fullText }
+}
+
+function HudBadge({ item, cx, cy, dimmed, physics, reduced }) {
+  const { tone = 'warn' } = item
+  const { w, h, fullText } = badgeSize(item)
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.warn
+  const bg = dimmed ? 'var(--surface-sunk)' : pal.pillBg
+  const fg = dimmed ? 'var(--ink-faint)' : '#fff'
+
+  return (
+    <motion.g
+      initial={reduced ? false : { opacity: 0, scale: 0.84 }}
+      animate={{ opacity: dimmed ? 0.45 : 1, scale: 1 }}
+      transition={
+        reduced
+          ? { duration: 0.01 }
+          : { type: 'spring', stiffness: physics.stiffness, damping: physics.damping }
+      }
+      style={{ transformOrigin: `${cx}px ${cy}px` }}
+    >
+      <rect
+        x={cx - w / 2}
+        y={cy - h / 2}
+        width={w}
+        height={h}
+        rx="8"
+        fill={bg}
+        stroke="var(--paper)"
+        strokeWidth="2"
+      />
       <text
-        x={px} y={py + 1}
+        x={cx}
+        y={cy + 0.5}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fontSize="11.5"
+        fontWeight="700"
+        fill={fg}
+        style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
+      >
+        {fullText}
+      </text>
+    </motion.g>
+  )
+}
+
+/* ── Una llamada / puntero deslizante (pastilla + línea guía) ──────────────*/
+
+function Callout({ item, dimmed, physics, reduced }) {
+  const { x = 0, y = 0, z = 0, text, dx = 90, dy = -52, tone = 'base' } = item
+  const anchor = project(x, y, z)
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.base
+
+  const bg = dimmed ? 'var(--surface-sunk)' : isColoredTone(tone) ? pal.pillBg : 'var(--ink)'
+  const fg = dimmed ? 'var(--ink-faint)' : '#fff'
+  const w = Math.max(36, String(text).length * 7.6 + 20)
+
+  const spring = reduced
+    ? { duration: 0.01 }
+    : { type: 'spring', stiffness: physics.stiffness, damping: physics.damping, mass: physics.mass }
+
+  // Conectar la línea guía al borde más cercano de la pastilla
+  const lineTargetX = dx > 12 ? dx - w / 2 : dx < -12 ? dx + w / 2 : dx
+  const lineTargetY = dy > 12 ? dy - 12 : dy < -12 ? dy + 12 : dy
+
+  return (
+    <motion.g
+      initial={reduced ? false : { x: anchor.sx, y: anchor.sy, opacity: 0 }}
+      animate={{ x: anchor.sx, y: anchor.sy, opacity: dimmed ? 0.45 : 1 }}
+      transition={{ x: spring, y: spring, opacity: { duration: 0.2 } }}
+    >
+      <line x1={0} y1={0} x2={lineTargetX} y2={lineTargetY} stroke={bg} strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx={0} cy={0} r="3.6" fill={bg} stroke="var(--paper)" strokeWidth="1.2" />
+      <rect x={dx - w / 2} y={dy - 12} width={w} height="24" rx="7" fill={bg} stroke="var(--paper)" strokeWidth="1.2" />
+      <text
+        x={dx} y={dy + 0.5}
         textAnchor="middle" dominantBaseline="middle"
-        fontSize="12" fontWeight="600" fill={fg}
-        style={{ pointerEvents: 'none' }}
+        fontSize="11.5" fontWeight="700" fill={fg}
+        style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
       >
         {text}
       </text>
-    </g>
+    </motion.g>
   )
 }
 
@@ -297,15 +516,6 @@ function Grid({ cols, rows }) {
 
 /* ── Escenario ──────────────────────────────────────────────────────────────*/
 
-/**
- * @param {object}   props
- * @param {Array}    props.items   bloques y llamadas de la escena
- * @param {Set|Array|null} [props.focus] claves de los elementos resaltados.
- *        Si se indica, TODO lo demás se apaga. Es el mecanismo central:
- *        una sola escena y cada paso ilumina una parte distinta.
- * @param {string}   [props.caption] pie de figura, una línea
- * @param {boolean}  [props.grid=true]
- */
 export default function IsometricStage({
   items = [],
   focus = null,
@@ -316,21 +526,41 @@ export default function IsometricStage({
   className = '',
   height = 380,
   title = 'Diagrama del algoritmo',
+  motionProfile = null,
+  compact = false,
+  onSwipeNext = null,
+  onSwipePrev = null,
 }) {
   const uid = useId().replace(/:/g, '')
   const hatchId = `hatch-${uid}`
+  const markerPrefix = `arr-${uid}`
+  const reduced = useReducedMotion()
+  const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...(motionProfile || {}) }), [motionProfile])
+
+  const scrollerRef = useRef(null)
+  const touchStartRef = useRef(null)
+  const [containerW, setContainerW] = useState(0)
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width || 0
+      if (w > 0) setContainerW(Math.round(w))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const focusSet = useMemo(() => {
     if (!focus) return null
     return focus instanceof Set ? focus : new Set(focus)
   }, [focus])
 
-  // Pintar de atrás hacia delante para que los bloques se solapen bien.
-  // Las llamadas van siempre encima de todos los bloques.
   const blocks = useMemo(
     () =>
       items
-        .filter((it) => it.type !== 'callout')
+        .filter((it) => it.type !== 'callout' && it.type !== 'arc' && it.type !== 'badge')
         .map((it, i) => ({ ...it, _k: it.key ?? `b${i}` }))
         .sort((a, b) => (a.x + a.y + (a.z || 0)) - (b.x + b.y + (b.z || 0))),
     [items]
@@ -339,105 +569,266 @@ export default function IsometricStage({
     () => items.filter((it) => it.type === 'callout').map((it, i) => ({ ...it, _k: it.key ?? `c${i}` })),
     [items]
   )
+  const arcs = useMemo(
+    () => items.filter((it) => it.type === 'arc').map((it, i) => ({ ...it, _k: it.key ?? `a${i}` })),
+    [items]
+  )
+  const badges = useMemo(
+    () => items.filter((it) => it.type === 'badge').map((it, i) => ({ ...it, _k: it.key ?? `g${i}` })),
+    [items]
+  )
 
-  // Encuadre automático: se calcula la caja que ocupan los elementos y se
-  // añade margen. Así una escena de 3 celdas y otra de 40 se ven igual de bien.
-  const viewBox = useMemo(() => {
+  // Encuadre automático preciso (incluye elevación activa, arcos y banda HUD superior sin solapes).
+  const { viewBox, badgeLayout } = useMemo(() => {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
     const touch = (sx, sy) => {
       if (sx < minX) minX = sx; if (sx > maxX) maxX = sx
       if (sy < minY) minY = sy; if (sy > maxY) maxY = sy
     }
+    const maxLift = physics.lift ?? 6
     for (const it of items) {
-      const h = it.type === 'callout' ? 0 : (it.h ?? 1)
-      const { topFace, leftFace, rightFace } = facesOf(it.x ?? 0, it.y ?? 0, it.z ?? 0, h)
-      for (const face of [topFace, leftFace, rightFace]) for (const [a, b] of face) touch(a, b)
-      if (it.sub) {
-        /* El ancho se calcula a partir del texto, como ya se hacía con las
-           callouts. Con un ±34 fijo, un subtítulo de veinte caracteres se salía
-           del encuadre por la izquierda y se veía «ode→next» en vez de
-           «node→next». Se vio en una captura: ningún test mira el recorte. */
-        const c = subCellOf(it)
-        const f = project(c.x, c.y)
-        const w = Math.max(68, String(it.sub).length * 7 + 12)
-        touch(f.sx - w / 2, f.sy + TILE_H + 6)
-        touch(f.sx + w / 2, f.sy + TILE_H + 6)
+      if (it.type === 'badge') continue
+      if (it.type === 'arc') {
+        const g = arcGeometry(it)
+        touch(g.p1.sx, g.p1.sy)
+        touch(g.p2.sx, g.p2.sy)
+        touch(g.midX - g.pillW / 2 - 4, g.pillY - 14)
+        touch(g.midX + g.pillW / 2 + 4, g.pillY + 14)
+        continue
       }
-      if (it.pips) touch(project(it.x ?? 0, it.y ?? 0).sx, project(it.x ?? 0, it.y ?? 0, it.z ?? 0).sy - h * LIFT - TILE_H - 14)
       if (it.type === 'callout') {
         const p = project(it.x ?? 0, it.y ?? 0, it.z ?? 0)
-        const w = Math.max(34, String(it.text).length * 7.6 + 18)
-        touch(p.sx + (it.dx ?? 90) - w / 2, p.sy + (it.dy ?? -52) - 14)
-        touch(p.sx + (it.dx ?? 90) + w / 2, p.sy + (it.dy ?? -52) + 14)
+        const w = Math.max(36, String(it.text).length * 7.6 + 20)
+        touch(p.sx, p.sy)
+        touch(p.sx + (it.dx ?? 90) - w / 2 - 2, p.sy + (it.dy ?? -52) - 14)
+        touch(p.sx + (it.dx ?? 90) + w / 2 + 2, p.sy + (it.dy ?? -52) + 14)
+        continue
+      }
+      const h = it.h ?? 1
+      const { topFace, leftFace, rightFace } = facesOf(it.x ?? 0, it.y ?? 0, it.z ?? 0, h)
+      for (const face of [topFace, leftFace, rightFace]) {
+        for (const [a, b] of face) {
+          touch(a, b)
+          touch(a, b - maxLift)
+        }
+      }
+      if (it.sub) {
+        const c = subCellOf(it)
+        const f = project(c.x, c.y)
+        const w = Math.max(68, String(it.sub).length * 7.2 + 14)
+        touch(f.sx - w / 2, f.sy + TILE_H + 8)
+        touch(f.sx + w / 2, f.sy + TILE_H + 8)
+      }
+      if (it.pips) {
+        const p = project(it.x ?? 0, it.y ?? 0, it.z ?? 0)
+        touch(p.sx - 20, p.sy - h * LIFT - TILE_H - 18 - maxLift)
+        touch(p.sx + 20, p.sy - h * LIFT - TILE_H - 18 - maxLift)
       }
     }
-    if (!Number.isFinite(minX)) return { caja: '-200 -140 400 280', ancho: 400, alto: 280 }
+
+    // Colocar las tarjetas HUD (`badge`) en una banda superior limpia por encima
+    // de todos los bloques, arcos y callouts → CERO solapes garantizados.
+    const layout = []
+    if (badges.length > 0) {
+      const centerX = Number.isFinite(minX) ? (minX + maxX) / 2 : 0
+      const bandY = (Number.isFinite(minY) ? minY : 0) - 24
+      const gap = 10
+      const sizes = badges.map((b) => badgeSize(b))
+      const totalW = sizes.reduce((acc, s) => acc + s.w, 0) + gap * (sizes.length - 1)
+      let curX = centerX - totalW / 2
+      badges.forEach((b, i) => {
+        const s = sizes[i]
+        const cx = curX + s.w / 2
+        layout.push({ item: b, cx, cy: bandY })
+        touch(cx - s.w / 2 - 4, bandY - s.h / 2 - 4)
+        touch(cx + s.w / 2 + 4, bandY + s.h / 2 + 4)
+        curX += s.w + gap
+      })
+    }
+
+    if (!Number.isFinite(minX)) {
+      return {
+        viewBox: { caja: '-200 -140 400 280', ancho: 400, alto: 280, minX: -200 },
+        badgeLayout: layout,
+      }
+    }
     const pad = 26
     const ancho = maxX - minX + pad * 2
     const alto = maxY - minY + pad * 2
-    return { caja: `${minX - pad} ${minY - pad} ${ancho} ${alto}`, ancho, alto }
-  }, [items])
+    return {
+      viewBox: { caja: `${minX - pad} ${minY - pad} ${ancho} ${alto}`, ancho, alto, minX: minX - pad },
+      badgeLayout: layout,
+    }
+  }, [items, badges, physics.lift])
 
-  /* El encuadre ya se ajusta al contenido, pero el lienzo medía 380 px de alto
-     SIEMPRE y `meet` estira el dibujo hasta llenarlo. Una escena de una sola
-     variable —`fizzbuzz` no tiene más que su `i`— salía como un cubo gigante
-     de 380 px con un número dentro, y debajo quedaba media pantalla en blanco.
-     Nada se entiende mejor por estar más grande: lo que se entiende mejor es
-     tener el pie de foto y el código cerca, y para eso hace falta el sitio.
-     Así que `height` deja de ser una medida fija para ser un techo.
+  // En pantallas estrechas (móvil o barra lateral de PracticeMode), evitamos que
+  // una escena muy ancha encoja las etiquetas por debajo del umbral legible.
+  const minReadableScale = compact ? 0.62 : 0.68
+  const minSvgWidth = Math.round(viewBox.ancho * minReadableScale)
+  const needsPan = containerW > 0 && minSvgWidth > containerW + 20
 
-     MATIZ, MEDIDO CONTRA LA REFERENCIA
-     ----------------------------------
-     Lo que sí era demasiado estricto es «no pasar del tamaño natural». En
-     `byte-sized-algorithms` el lienzo mide 640x672 en todas sus lecciones, un
-     escenario fijo y grande; aquí `rot_13` dibujaba 452 px en una columna de
-     552 y dejaba el resto en blanco, porque 452 es el ancho natural de su
-     viewBox y ahí paraba.
+  // Auto-centrado suave en la celda activa cuando hay desplazamiento horizontal.
+  useEffect(() => {
+    if (!needsPan || !scrollerRef.current) return
+    const active =
+      blocks.find((b) => b.tone === 'accent' || b.hatch) ||
+      blocks.find((b) => b.tone === 'ok' || b.tone === 'warn') ||
+      callouts.find((c) => c.isPointer)
+    if (!active) return
+    const pt = project(active.x ?? 0, active.y ?? 0, active.z ?? 0)
+    const ratio = (pt.sx - viewBox.minX) / Math.max(1, viewBox.ancho)
+    const targetLeft = ratio * minSvgWidth - containerW / 2
+    scrollerRef.current.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: reduced ? 'auto' : 'smooth',
+    })
+  }, [needsPan, blocks, callouts, viewBox.minX, viewBox.ancho, minSvgWidth, containerW, reduced])
 
-     El margen de 1,5x usa ese sitio sin reeditar el problema de antes: el
-     techo de alto sigue siendo `height`, así que una escena de una variable
-     no se convierte en un cubo de media pantalla —crece como mucho la mitad,
-     y solo si hay hueco horizontal de verdad. */
+  const handleTouchStart = (e) => {
+    if (needsPan || (!onSwipeNext && !onSwipePrev)) return
+    const t = e.touches?.[0]
+    if (t) touchStartRef.current = { x: t.clientX, y: t.clientY }
+  }
+  const handleTouchEnd = (e) => {
+    if (!touchStartRef.current) return
+    const t = e.changedTouches?.[0]
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    if (!t) return
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) onSwipeNext?.()
+      else onSwipePrev?.()
+    }
+  }
+
   const anchoMax = Math.min(viewBox.ancho * 1.5, 980)
-
   const isDim = (key) => focusSet !== null && !focusSet.has(key)
 
+  const arrowTones = ['accent', 'ok', 'err', 'warn', 'info', 'base']
+
   return (
-    <figure className={`m-0 ${className}`}>
-      <svg
-        viewBox={viewBox.caja}
-        role="img"
-        aria-label={caption || title}
-        style={{
-          width: '100%',
-          maxWidth: anchoMax,
-          height: 'auto',
-          maxHeight: height,
-          margin: '0 auto',
-          display: 'block',
-        }}
+    <figure className={`m-0 w-full ${className}`}>
+      <div
+        ref={scrollerRef}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className={needsPan ? 'relative w-full overflow-x-auto pb-1 touch-pan-x' : 'relative w-full'}
       >
-        <defs>
-          <pattern id={hatchId} width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-            <line x1="0" y1="0" x2="0" y2="7" stroke="var(--accent)" strokeWidth="3.5" opacity="0.75" />
-          </pattern>
-        </defs>
+        <svg
+          viewBox={viewBox.caja}
+          role="img"
+          aria-label={caption || title}
+          style={{
+            width: needsPan ? `${minSvgWidth}px` : '100%',
+            maxWidth: needsPan ? 'none' : anchoMax,
+            height: 'auto',
+            maxHeight: needsPan ? Math.max(height, 260) : height,
+            margin: '0 auto',
+            display: 'block',
+          }}
+        >
+          <defs>
+            <pattern id={hatchId} width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="#fff" strokeWidth="2.4" opacity="0.35" />
+            </pattern>
+            {arrowTones.map((t) => {
+              const fill = TONE_PALETTE[t]?.pillBg || 'var(--accent)'
+              return (
+                <g key={t}>
+                  <marker
+                    id={`${markerPrefix}-${t}`}
+                    viewBox="0 0 10 10"
+                    refX="7.5"
+                    refY="5"
+                    markerWidth="5.5"
+                    markerHeight="5.5"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill={fill} />
+                  </marker>
+                  <marker
+                    id={`${markerPrefix}-start-${t}`}
+                    viewBox="0 0 10 10"
+                    refX="2.5"
+                    refY="5"
+                    markerWidth="5.5"
+                    markerHeight="5.5"
+                    orient="auto"
+                  >
+                    <path d="M 9 1.5 L 1.5 5 L 9 8.5 z" fill={fill} />
+                  </marker>
+                </g>
+              )
+            })}
+          </defs>
 
-        {grid && gridCols > 0 && gridRows > 0 && <Grid cols={gridCols} rows={gridRows} />}
+          {grid && gridCols > 0 && gridRows > 0 && <Grid cols={gridCols} rows={gridRows} />}
 
-        {/* 1 · cuerpos, de atrás hacia delante */}
-        {blocks.map((it) => (
-          <BlockBody key={`body-${it._k}`} item={it} dimmed={isDim(it._k)} hatchId={hatchId} />
-        ))}
-        {/* 2 · etiquetas y cubitos, por encima de todos los cuerpos */}
-        {blocks.map((it) => (
-          <BlockDecor key={`decor-${it._k}`} item={it} dimmed={isDim(it._k)} />
-        ))}
-        {/* 3 · llamadas, siempre lo más alto */}
-        {callouts.map((it) => (
-          <Callout key={it._k} item={it} dimmed={isDim(it._k)} />
-        ))}
-      </svg>
+          {/* 1 · cuerpos, de atrás hacia delante */}
+          {blocks.map((it, i) => (
+            <BlockBody
+              key={`body-${it._k}`}
+              item={it}
+              dimmed={isDim(it._k)}
+              hatchId={hatchId}
+              physics={physics}
+              index={i}
+              reduced={reduced}
+            />
+          ))}
+          {/* 2 · etiquetas y cubitos, por encima de todos los cuerpos */}
+          {blocks.map((it) => (
+            <BlockDecor
+              key={`decor-${it._k}`}
+              item={it}
+              dimmed={isDim(it._k)}
+              physics={physics}
+              reduced={reduced}
+            />
+          ))}
+          {/* 3 · arcos animados de transformación */}
+          {arcs.map((it) => (
+            <ArcConnector
+              key={`arc-${it._k}`}
+              item={it}
+              dimmed={isDim(it._k)}
+              physics={physics}
+              reduced={reduced}
+              markerPrefix={markerPrefix}
+            />
+          ))}
+          {/* 4 · llamadas / punteros deslizantes */}
+          {callouts.map((it) => (
+            <Callout
+              key={it._k}
+              item={it}
+              dimmed={isDim(it._k)}
+              physics={physics}
+              reduced={reduced}
+            />
+          ))}
+          {/* 5 · tarjetas HUD flotantes (banda superior sin colisiones) */}
+          {badgeLayout.map(({ item: it, cx, cy }) => (
+            <HudBadge
+              key={`badge-${it._k}`}
+              item={it}
+              cx={cx}
+              cy={cy}
+              dimmed={isDim(it._k)}
+              physics={physics}
+              reduced={reduced}
+            />
+          ))}
+        </svg>
+      </div>
+
+      {needsPan && (
+        <p className="mt-0.5 text-center text-[10px] font-medium text-ink-faint">
+          ↔ Desliza el diagrama para ver toda la fila
+        </p>
+      )}
       {caption && (
         <figcaption className="mt-1 text-center text-[11px] text-ink-faint">{caption}</figcaption>
       )}

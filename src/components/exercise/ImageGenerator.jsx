@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useSettingsStore } from '@/store/settingsStore';
+import { getMnemonicImageSrc } from '@/data/exercisePersonas';
 
 const STYLE_PRESETS = [
   { id: 'octane', label: '🎨 3D Surrealista', promptSuffix: 'vibrant 3D cartoon octane render, surreal visual association, detailed lighting, character focus, 8k render' },
@@ -42,7 +43,7 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
   const [selectedStyle, setSelectedStyle] = useState('octane');
   const [aspectRatio, setAspectRatio] = useState('1:1');
   const [imageUrl, setImageUrl] = useState(
-    savedImageUrl || localStorage.getItem(`42prep-img-${exercise?.id}`) || null
+    savedImageUrl || getMnemonicImageSrc(exercise?.id) || null
   );
   const [prompt, setPrompt] = useState('');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -86,13 +87,10 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
     }
   }, [exercise]);
 
-  // Sync with savedImageUrl from parent
   useEffect(() => {
-    if (savedImageUrl) {
-      setImageUrl(savedImageUrl);
-      setIsSaved(true);
-    }
-  }, [savedImageUrl]);
+    setHasError(false);
+    setImageUrl(savedImageUrl || getMnemonicImageSrc(exercise?.id) || null);
+  }, [exercise?.id, savedImageUrl]);
 
   const buildFinalPrompt = () => {
     const base = customPrompt.trim() || prompt;
@@ -404,6 +402,9 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
               key={imageUrl}
               src={imageUrl}
               alt={`Mnemotecnia para ${exercise?.nombre}`}
+              onError={() => {
+                if (imageUrl?.startsWith('/mnemonics/')) setImageUrl(null);
+              }}
               initial={{ scale: 1.05, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"

@@ -36,7 +36,7 @@ export function tieneLeccion(id) {
   return hayGuion(id)
 }
 
-export default function LeccionDelEjercicio({ id }) {
+export default function LeccionDelEjercicio({ id, exercise = null, compact = false }) {
   const navigate = useNavigate()
   const [leccion, setLeccion] = useState(null)
 
@@ -55,13 +55,18 @@ export default function LeccionDelEjercicio({ id }) {
   if (!tieneLeccion(id)) return null
 
   return (
-    <section className="rounded-xl border border-accent-line bg-accent-soft/30 p-3">
-      <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">
-        Lección guiada{leccion?.steps?.length ? ` · ${leccion.steps.length} pasos` : ''}
+    <section className={compact ? 'space-y-2' : 'rounded-xl border border-accent-line bg-accent-soft/25 p-2.5 sm:p-3.5'}>
+      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">
+        Animación guiada{leccion?.steps?.length ? ` · ${leccion.steps.length} pasos` : ''}
       </h3>
       {leccion ? (
         <Suspense fallback={<Reserva />}>
-          <LessonView lesson={leccion} onFinish={() => navigate(`/practicar/${id}`)} />
+          <LessonView
+            lesson={leccion}
+            exercise={exercise}
+            compact={compact}
+            onFinish={() => navigate(`/practicar/${id}`)}
+          />
         </Suspense>
       ) : (
         <Reserva />

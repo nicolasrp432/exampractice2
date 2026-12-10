@@ -175,7 +175,7 @@ function Quiz({ quiz, desnudo }) {
   )
 }
 
-export default function AlgorithmThinkingGuide({ exercise }) {
+export default function AlgorithmThinkingGuide({ exercise, compact = false }) {
   if (!exercise) return null
 
   const { formulaClave, tipoEntrega } = exercise
@@ -183,16 +183,12 @@ export default function AlgorithmThinkingGuide({ exercise }) {
   const propio = contenidoPropioDe(exercise)
   const esPrograma = tipoEntrega === 'programa'
 
-  // El recorrido no depende del desglose: sale de ejecutar la solución. Así
-  // que un ejercicio sin prosa no se queda con la pestaña vacía.
-  // `desglose` y `trampas` ya no se pintan aquí (ver abajo), así que no
-  // pueden seguir decidiendo si esta pestaña tiene algo que enseñar.
   const hayAlgo = formulaClave || propio
   if (!hayAlgo) {
     return (
       <div className="space-y-2.5">
-        <LeccionDelEjercicio id={exercise.id} />
-        <RecorridoOficial exercise={exercise} />
+        <LeccionDelEjercicio id={exercise.id} exercise={exercise} compact={compact} />
+        <RecorridoOficial exercise={exercise} compact={compact} />
         <p className="py-8 text-center text-sm text-ink-faint">
           Este ejercicio todavía no tiene desglose escrito.
         </p>
@@ -202,8 +198,6 @@ export default function AlgorithmThinkingGuide({ exercise }) {
 
   return (
     <div className="space-y-2.5">
-      {/* La ficha de familia: lo que este ejercicio comparte con otros. No es
-          su análisis, y por eso ocupa una línea y no media pantalla. */}
       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
         <span
           className={clsx(
@@ -227,16 +221,9 @@ export default function AlgorithmThinkingGuide({ exercise }) {
         )}
       </div>
 
-      {/* Antes que el texto. El pedido era «menos texto, más visual», y el
-          orden es parte de eso: quien abre esta pestaña sin saber hacer el
-          ejercicio puede verlo resolverse y leer el plan después, en vez de
-          tener que atravesar tres bloques de prosa para llegar al dibujo. */}
-      {/* La lección guiada va primero cuando existe: cuenta POR QUÉ el
-          algoritmo es así, con sus trampas. El recorrido, debajo, enseña QUÉ
-          pasa al ejecutarlo. Lo primero no se puede derivar de la traza. */}
-      <LeccionDelEjercicio id={exercise.id} />
+      <LeccionDelEjercicio id={exercise.id} exercise={exercise} compact={compact} />
 
-      <RecorridoOficial exercise={exercise} />
+      <RecorridoOficial exercise={exercise} compact={compact} />
 
       <FormulaClave formulaClave={formulaClave} />
 

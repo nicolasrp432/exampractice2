@@ -37,7 +37,7 @@ import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
    deja un trozo por ejercicio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-export default function RecorridoOficial({ exercise, auto = false }) {
+export default function RecorridoOficial({ exercise, auto = false, compact = false }) {
   const [estado, setEstado] = useState('cerrado') // cerrado | cargando | abierto | nada
   const [datos, setDatos] = useState(null)
 
@@ -109,6 +109,8 @@ export default function RecorridoOficial({ exercise, auto = false }) {
         stdout={datos?.stdout || ''}
         args={datos?.args || []}
         desglose={exercise.desglose}
+        exerciseId={exercise.id}
+        compact={compact}
       />
 
       <p className="text-[11px] leading-relaxed text-ink-faint">

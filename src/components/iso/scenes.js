@@ -220,5 +220,52 @@ export function callout(key, x, y, text, opts = {}) {
 /** Índice visual de un puntero sobre una fila (i, j, start, end…). */
 export function pointer(key, x, y, name, opts = {}) {
   const { dx = 0, dy = 62, tone = 'accent' } = opts
-  return { type: 'callout', key, x, y, z: 0, text: name, dx, dy, tone }
+  return { type: 'callout', key, x, y, z: 0, text: name, dx, dy, tone, isPointer: true }
+}
+
+/**
+ * Arco animado curvo (Launch Motion) que conecta una celda de origen con una
+ * celda de destino y muestra la operación en la cúspide (+13, ±32, swap, etc.).
+ *
+ * Permite entender la transformación de un ejercicio EN MEDIO SEGUNDO sin leer
+ * un solo párrafo: se ve literalmente de dónde sale el dato y en qué se convierte.
+ */
+export function arc(key, from, to, text = '', opts = {}) {
+  const {
+    tone = 'accent',
+    lift = 46,
+    bidi = false,
+    dashed = false,
+  } = opts
+  return {
+    type: 'arc',
+    key,
+    from: { x: from.x ?? 0, y: from.y ?? 0, z: from.z ?? 1 },
+    to: { x: to.x ?? 0, y: to.y ?? 0, z: to.z ?? 1 },
+    text,
+    tone,
+    lift,
+    bidi,
+    dashed,
+  }
+}
+
+/**
+ * Tarjeta HUD flotante en el escenario para variables clave que gobiernan el
+ * algoritmo: bandera k, signo, acumulador result, divisor, máximo, etc.
+ */
+export function badge(key, x, y, label, value, opts = {}) {
+  const { z = 0, dx = 0, dy = -44, tone = 'warn' } = opts
+  return {
+    type: 'badge',
+    key,
+    x,
+    y,
+    z,
+    label: String(label ?? ''),
+    value: value !== undefined && value !== null ? String(value) : '',
+    dx,
+    dy,
+    tone,
+  }
 }

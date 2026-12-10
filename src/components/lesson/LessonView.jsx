@@ -1,69 +1,78 @@
-import { useMemo } from 'react'
-import { ArrowLeft, ArrowRight, Lightbulb, Play, Pause, RotateCcw } from 'lucide-react'
+import { useMemo, useState, useRef, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowLeft, ArrowRight, Lightbulb, Code2, ChevronDown, ChevronUp, X, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
 import IsometricStage from '@/components/iso/IsometricStage'
+import StageTransportBar from '@/components/iso/StageTransportBar'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import useStepPlayer from '@/hooks/useStepPlayer'
+import { personaDe, getMnemonicImageSrc } from '@/data/exercisePersonas'
 import { CodePanel, DataPanel } from './panels'
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Vista de lección.
+   Vista de lección visual con motor Launch-Motion y adaptación móvil real.
 
-   La idea de fondo, tomada de Algo Lab: UNA escena y N pasos. Cada paso no
-   dibuja algo nuevo, sino que APAGA todo menos lo que explica — y lo hace a la
-   vez en las tres representaciones: el diagrama, la línea de código y la fila
-   de datos. Ver lo mismo señalado en tres sitios es lo que hace que se entienda
-   sin leer un párrafo largo.
-
-   De ahí la otra regla: el texto de un paso cabe en unas 40 palabras. Si hace
-   falta más, es que el paso son dos pasos.
+   · Container-aware (ResizeObserver): nunca aplasta el escenario dentro del
+     panel lateral de PracticeMode ni en pantallas de móvil.
+   · Controles fluidos: Play/Pausa, velocidad (0.5×–2×), bucle y pantalla
+     completa con gestos táctiles.
+   · Personalidad por ejercicio: avatar mnemotécnico Campayo (Nano Banana),
+     regla visual de 3 segundos y perfil de física propio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-function StepRail({ steps, index, onPick, player }) {
+function StepRail({ steps, index, onPick, compact }) {
+  if (compact) {
+    return (
+      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        {steps.map((s, i) => {
+          const done = i < index
+          const on = i === index
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => onPick(i)}
+              aria-current={on ? 'step' : undefined}
+              className={clsx(
+                'shrink-0 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors',
+                on
+                  ? 'border-accent bg-accent text-white font-semibold shadow-xs'
+                  : done
+                  ? 'border-accent-line/60 bg-accent-soft/60 text-accent-ink'
+                  : 'border-line bg-surface text-ink-soft hover:border-line-strong'
+              )}
+            >
+              <span className="mr-1 font-mono text-[10px] opacity-75">{i + 1}.</span>
+              <span>{s.tag || s.titulo}</span>
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
   return (
     <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-      <div className="mb-2.5 flex items-center justify-between gap-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-          En esta lección
+          Pasos de la animación
         </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={player.toggle}
-            className="rounded-md border border-line px-1.5 py-1 text-ink-soft transition-colors hover:bg-sunk"
-            title="Reproducir / pausa (espacio)"
-            aria-label={player.playing ? 'Pausa' : 'Reproducir'}
-          >
-            {player.playing ? <Pause size={12} /> : <Play size={12} />}
-          </button>
-          <button
-            onClick={player.reset}
-            className="rounded-md border border-line px-1.5 py-1 text-ink-soft transition-colors hover:bg-sunk"
-            title="Volver al inicio (Inicio)"
-            aria-label="Volver al inicio"
-          >
-            <RotateCcw size={12} />
-          </button>
-          <span className="ml-1 text-[11px] tabular-nums text-ink-soft">
-            {index + 1} / {steps.length}
-          </span>
-        </div>
+        <span className="text-[11px] tabular-nums text-ink-soft">
+          {index + 1} / {steps.length}
+        </span>
       </div>
 
-      {/* Envuelve, no hace scroll. Antes: `flex` con `overflow-x-auto`, cada
-          `li` en `flex-1 min-w-0` y el botón de dentro en `min-w-[84px]`. El
-          `li` encogía por debajo de 84 px y el botón se salía por encima del
-          vecino: con siete pasos en una columna de 480 px los rótulos se
-          pisaban y no se leía ninguno. El ancho mínimo tiene que estar en el
-          elemento flexible, no en su hijo. */}
-      <ol className="flex flex-wrap gap-x-2 gap-y-2.5">
+      <ol className="flex flex-wrap gap-x-2 gap-y-2">
         {steps.map((s, i) => {
           const done = i < index
           const on = i === index
           return (
             <li key={i} className="min-w-[88px] flex-1 basis-[88px]">
               <button
+                type="button"
                 onClick={() => onPick(i)}
                 aria-current={on ? 'step' : undefined}
-                className="group flex w-full flex-col items-start gap-1.5 text-left"
+                className="group flex w-full flex-col items-start gap-1 text-left"
               >
                 <span
                   className={clsx(
@@ -88,11 +97,188 @@ function StepRail({ steps, index, onPick, player }) {
   )
 }
 
-export default function LessonView({ lesson, onFinish = null }) {
-  const steps = lesson?.steps ?? []
-  const player = useStepPlayer(steps.length, { baseDelayMs: 2600 })
-  const step = steps[player.index] ?? null
+function MnemonicPeekModal({ open, onClose, exercise }) {
+  const [imgFailed, setImgFailed] = useState(false)
+  const src = getMnemonicImageSrc(exercise?.id)
 
+  useEffect(() => {
+    setImgFailed(false)
+  }, [exercise?.id])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open || !exercise) return null
+  const palacio = exercise.palacio || {}
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onClick={onClose}>
+        <motion.div
+          initial={{ scale: 0.92, opacity: 0, y: 12 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.94, opacity: 0, y: 8 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70"
+          >
+            <X size={16} />
+          </button>
+
+          {src && !imgFailed ? (
+            <div className="aspect-square w-full bg-sunk">
+              <img
+                src={src}
+                alt={palacio.personaje || exercise.nombre}
+                onError={() => setImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="flex aspect-[16/9] w-full items-center justify-center bg-accent-soft text-7xl">
+              {palacio.emoji || '✨'}
+            </div>
+          )}
+
+          <div className="space-y-2 p-4">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">{palacio.emoji}</span>
+              <div>
+                <h4 className="text-sm font-bold text-ink">{palacio.personaje || exercise.nombre}</h4>
+                <p className="text-[11px] text-ink-faint">
+                  Palacio · {palacio.habitacion}{palacio.mueble ? ` · ${palacio.mueble}` : ''}
+                </p>
+              </div>
+            </div>
+            {palacio.historia && (
+              <p className="text-xs leading-relaxed text-ink-soft">{palacio.historia}</p>
+            )}
+            {palacio.anclas?.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-1">
+                {palacio.anclas.map((a, i) => (
+                  <span key={i} className="rounded-md border border-accent-line bg-accent-soft px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent-ink">
+                    {a}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  )
+}
+
+function FullscreenStageModal({ open, onClose, lesson, exercise, persona, items, step, player }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-paper">
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5 shrink-0">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <MnemonicAvatar
+            exerciseId={exercise?.id || lesson?.titulo}
+            emoji={exercise?.palacio?.emoji || '✨'}
+            alt={exercise?.palacio?.personaje || lesson?.titulo}
+            size="xs"
+          />
+          <div className="min-w-0">
+            <p className="truncate font-mono text-xs font-bold text-ink">{lesson?.titulo}</p>
+            {persona?.regla && (
+              <p className="truncate font-mono text-[10.5px] text-accent-ink">{persona.regla}</p>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex items-center gap-1 rounded-lg border border-line bg-sunk px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-line"
+        >
+          <X size={14} /> Cerrar
+        </button>
+      </div>
+
+      <div className="flex flex-1 flex-col items-center justify-center overflow-auto p-3 sm:p-6">
+        <div className="w-full max-w-4xl rounded-2xl border border-line bg-surface p-3 sm:p-5 shadow-sm">
+          <IsometricStage
+            items={items}
+            focus={step.focus}
+            caption={step.caption}
+            gridCols={0}
+            gridRows={0}
+            height={420}
+            motionProfile={persona.physics}
+            title={`${lesson.titulo}: ${step.titulo}`}
+            onSwipeNext={player.next}
+            onSwipePrev={player.prev}
+          />
+        </div>
+
+        <div className="mt-3 w-full max-w-4xl rounded-xl border border-line bg-surface px-4 py-3">
+          <div className="flex items-center gap-2">
+            {step.tag && (
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-ink">
+                {step.tag}
+              </span>
+            )}
+            <h3 className="text-sm sm:text-base font-bold text-ink">{step.titulo}</h3>
+          </div>
+          <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-ink-soft">{step.cuerpo}</p>
+        </div>
+      </div>
+
+      <div className="shrink-0 border-t border-line bg-surface px-4 py-3 pb-safe">
+        <div className="mx-auto max-w-4xl">
+          <StageTransportBar player={player} onExpand={onClose} expanded showScrubber />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function LessonView({ lesson, exercise = null, onFinish = null, compact = false }) {
+  const steps = lesson?.steps ?? []
+  const player = useStepPlayer(steps.length, { baseDelayMs: 2400 })
+  const step = steps[player.index] ?? null
+  const [expanded, setExpanded] = useState(false)
+  const [showMnemonic, setShowMnemonic] = useState(false)
+  const [showCodeMobile, setShowCodeMobile] = useState(false)
+
+  // Detectar ancho real del contenedor (arregla tanto móvil como el sidebar de PracticeMode)
+  const rootRef = useRef(null)
+  const [containerWidth, setContainerWidth] = useState(0)
+
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width || 0
+      if (w > 0) setContainerWidth(Math.round(w))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const isCompact = compact || (containerWidth > 0 && containerWidth < 720)
+  const exerciseId = exercise?.id || lesson?.titulo
+  const persona = useMemo(() => personaDe(exerciseId), [exerciseId])
   const items = useMemo(() => (step?.scene ? step.scene() : []), [step])
 
   if (!step) {
@@ -106,109 +292,139 @@ export default function LessonView({ lesson, onFinish = null }) {
   const siguiente = steps[player.index + 1]
 
   return (
-    /* EL CÓDIGO, ANCHO; EL DIBUJO, SIN HUECO.
+    <div ref={rootRef} className="space-y-3">
+      {/* ── Cabecera de personalidad + regla en 3 segundos ── */}
+      {(exercise?.palacio || persona.regla) && (
+        <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
+          <MnemonicAvatar
+            exerciseId={exerciseId}
+            emoji={exercise?.palacio?.emoji || '✨'}
+            alt={exercise?.palacio?.personaje || lesson.titulo}
+            size={isCompact ? 'xs' : 'sm'}
+            onClick={exercise ? () => setShowMnemonic(true) : null}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {exercise?.palacio?.personaje && (
+                <span className="text-xs font-bold text-ink truncate">
+                  {exercise.palacio.personaje}
+                </span>
+              )}
+              {exercise && (
+                <button
+                  type="button"
+                  onClick={() => setShowMnemonic(true)}
+                  className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink hover:bg-accent/20 transition-colors"
+                  title="Ver imagen mnemotécnica y truco del palacio"
+                >
+                  <Sparkles size={10} />
+                  <span>Imagen</span>
+                </button>
+              )}
+            </div>
+            {persona.regla && (
+              <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-ink-soft" title={persona.regla}>
+                {persona.regla}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
-       Medido en los 56 ejercicios con el build de producción: el <pre> del
-       código medía 372 px y en 39 de 56 lecciones las líneas se salían por la
-       derecha —hasta 327 px escondidos, que son unos cuarenta caracteres. En
-       un ejercicio de C, el código escondido es contenido escondido, y no hay
-       barra visible que diga que hay más.
-
-       Era culpa del sitio, no del panel: el código estaba en la columna
-       estrecha. Y esa misma columna, al ser la alta, estiraba la fila y
-       dejaba un hueco blanco dentro de la caja del dibujo en 55 de 56
-       lecciones (mediana 155 px, peor 298).
-
-       Antes intenté arreglar el hueco bajando el alto del código a 255 px.
-       Eso igualaba las columnas sin tocar la causa, y encima recortaba
-       líneas. La causa es el ancho.
-
-       Ahora el código va debajo, a todo lo ancho, y arriba quedan las dos
-       cosas que se miran a la vez: el dibujo y el texto del paso. */
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
-        {/* ── Escena + riel de pasos ── */}
-        <div className="flex flex-col gap-4">
-          {/* `flex-1`: el escenario se come el sobrante de la columna en vez
-              de dejarlo en blanco. CSS grid estira las dos celdas a la misma
-              altura, así que manda la más alta. El dibujo no se estira con
-              ella: se centra en un marco más alto, como hace la referencia
-              —un lienzo grande con la escena dentro—, y lo que sobra se ve
-              como hueco.
-
-              Por eso importa qué hay en la otra columna. Con el código ahí,
-              el hueco era de 155 px de mediana y 298 en el peor caso, en 55
-              de 56 lecciones. Con el código debajo, la otra columna es solo
-              el texto del paso. */}
-          <div className="flex flex-1 items-center justify-center rounded-xl border border-line bg-surface p-3">
+      {/* ── Cuerpo principal: Escenario + Explicación (container-aware) ── */}
+      <div className={clsx('grid gap-3', !isCompact && 'grid-cols-[minmax(0,1.45fr)_minmax(300px,1fr)]')}>
+        {/* Escenario isométrico + controles fluidos debajo */}
+        <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-2.5 sm:p-3.5">
+          <div className="flex flex-1 items-center justify-center rounded-lg bg-paper/70 px-1 py-2">
             <IsometricStage
               items={items}
               focus={step.focus}
               caption={step.caption}
               gridCols={0}
               gridRows={0}
-              height={340}
+              height={isCompact ? 260 : 330}
+              motionProfile={persona.physics}
+              compact={isCompact}
               title={`${lesson.titulo}: ${step.titulo}`}
+              onSwipeNext={player.next}
+              onSwipePrev={player.prev}
               className="w-full"
             />
           </div>
+
+          <StageTransportBar
+            player={player}
+            compact={isCompact}
+            onExpand={() => setExpanded(true)}
+          />
         </div>
 
-        {/* ── Texto del paso + código + datos ── */}
-        <div className="flex flex-col gap-3">
-          {/* `flex-1`: la tarjeta del paso mide menos que el dibujo —medido,
-              128 px menos de mediana en 55 de 56—, y ese sobrante se veía
-              como un trozo de papel en blanco entre tarjetas. Creciendo la
-              tarjeta, el hueco queda dentro de algo que parece una tarjeta.
-              No es más contenido; es que el vacío deje de parecer un fallo. */}
-          <div className="flex-1 rounded-xl border border-line bg-surface p-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                Paso {player.index + 1} / {steps.length}
-              </span>
-              {step.tag && (
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-ink">
-                  {step.tag}
-                </span>
-              )}
-            </div>
+        {/* Tarjeta del paso actual + variables en vivo */}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex-1 rounded-xl border border-line bg-surface p-3.5 sm:p-4">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={player.index}
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+              >
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                    Paso {player.index + 1} / {steps.length}
+                  </span>
+                  {step.tag && (
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-ink">
+                      {step.tag}
+                    </span>
+                  )}
+                </div>
 
-            <h3 className="text-[1.25rem] font-bold leading-tight text-ink">{step.titulo}</h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{step.cuerpo}</p>
+                <h3 className={clsx('font-bold leading-tight text-ink', isCompact ? 'text-[1.05rem]' : 'text-[1.2rem]')}>
+                  {step.titulo}
+                </h3>
+                <p className="mt-1.5 text-[12.5px] sm:text-[13px] leading-relaxed text-ink-soft">{step.cuerpo}</p>
 
-            {step.aviso && (
-              <div className="mt-3 flex gap-2 rounded-lg border border-accent-line bg-accent-soft px-3 py-2.5">
-                <Lightbulb size={14} className="mt-0.5 shrink-0 text-accent" />
-                <p className="text-[12px] leading-relaxed text-accent-ink">{step.aviso}</p>
-              </div>
-            )}
+                {step.aviso && (
+                  <div className="mt-2.5 flex gap-2 rounded-lg border border-accent-line bg-accent-soft px-2.5 py-2">
+                    <Lightbulb size={13} className="mt-0.5 shrink-0 text-accent" />
+                    <p className="text-[11.5px] leading-relaxed text-accent-ink">{step.aviso}</p>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
 
-            <div className="mt-4 flex items-center gap-2">
-              <button
+            <div className="mt-3.5 flex items-center gap-2">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                type="button"
                 onClick={player.prev}
                 disabled={player.isFirst}
                 className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40"
               >
                 <ArrowLeft size={13} /> Atrás
-              </button>
+              </motion.button>
               {player.isLast ? (
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  type="button"
                   onClick={onFinish ?? undefined}
                   disabled={!onFinish}
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
                 >
                   Ir a escribir el código <ArrowRight size={13} />
-                </button>
+                </motion.button>
               ) : (
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  type="button"
                   onClick={player.next}
                   className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover"
                 >
-                  {/* Decir a dónde lleva, no sólo "siguiente": el lector sabe
-                      qué viene antes de pulsar. */}
                   <span className="truncate">Siguiente: {siguiente.titulo}</span>
                   <ArrowRight size={13} className="shrink-0" />
-                </button>
+                </motion.button>
               )}
             </div>
           </div>
@@ -217,19 +433,54 @@ export default function LessonView({ lesson, onFinish = null }) {
         </div>
       </div>
 
-      {/* EL RIEL, FUERA DE LA COLUMNA.
+      {/* ── Riel de pasos ── */}
+      <StepRail steps={steps} index={player.index} onPick={player.setIndex} compact={isCompact} />
 
-          Estaba debajo del escenario, y como el riel más el escenario medían
-          más que la tarjeta del paso, la fila se estiraba y dejaba el hueco
-          blanco debajo del texto: el hueco no se había ido, se había mudado.
-          Encima, en 530 px los cinco rótulos se cortaban («Un tabulador antes
-          de la…»). A todo lo ancho caben enteros y la fila de arriba la marca
-          el dibujo, que es lo que debe marcarla. */}
-      <StepRail steps={steps} index={player.index} onPick={player.setIndex} player={player} />
+      {/* ── Código C sincronizado (plegable en móvil/compact para priorizar lo visual) ── */}
+      {isCompact ? (
+        <div className="rounded-xl border border-line bg-surface overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowCodeMobile((v) => !v)}
+            className="flex w-full items-center justify-between px-3 py-2.5 text-xs font-semibold text-ink-soft hover:bg-sunk transition-colors"
+          >
+            <span className="flex items-center gap-1.5">
+              <Code2 size={14} className="text-accent" />
+              <span>Ver código C sincronizado</span>
+              {step.lines?.length > 0 && (
+                <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent-ink">
+                  L{step.lines[0]}{step.lines.length > 1 ? `–${step.lines[step.lines.length - 1]}` : ''}
+                </span>
+              )}
+            </span>
+            {showCodeMobile ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {showCodeMobile && (
+            <div className="border-t border-line p-2">
+              <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={220} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={255} />
+      )}
 
-      {/* El panel se desplaza solo hasta las líneas del compás, así que el
-          alto no esconde nada: lo que escondía era el ancho. */}
-      <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={255} />
+      {/* ── Modales de pantalla completa y vista rápida mnemotécnica ── */}
+      <FullscreenStageModal
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        lesson={lesson}
+        exercise={exercise}
+        persona={persona}
+        items={items}
+        step={step}
+        player={player}
+      />
+      <MnemonicPeekModal
+        open={showMnemonic}
+        onClose={() => setShowMnemonic(false)}
+        exercise={exercise}
+      />
     </div>
   )
 }

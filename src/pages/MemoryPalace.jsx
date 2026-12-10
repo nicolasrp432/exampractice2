@@ -7,6 +7,7 @@ import { catalogo as allExercises } from '@/data/catalogo';
 import { useProgressStore } from '@/store/progressStore';
 import { getToolById } from '@/utils/tools';
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio';
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar';
 
 const ROOMS = [
   { id: 'cocina', name: 'Cocina', icon: '🍳', level: 1, color: 'bg-purple-50 border-purple-200 text-purple-700', active: 'bg-purple-100' },
@@ -55,13 +56,13 @@ function PalaceView({ ejercicios }) {
                 onClick={() => navigate(`/ejercicio/${ex.id}`)}
                 className={clsx('flex flex-col items-center justify-center p-4 rounded-2xl border text-center transition-all hover:shadow-md cursor-pointer overflow-hidden', estadoColor)}
               >
-                {savedImg ? (
-                  <div className="w-16 h-16 rounded-xl overflow-hidden mb-2 shadow-xs border border-zinc-200/60 shrink-0">
-                    <img src={savedImg} alt={ex.nombre} className="w-full h-full object-cover" />
-                  </div>
-                ) : (
-                  <span className="text-5xl mb-3 block drop-shadow-sm">{ex.emoji || '❓'}</span>
-                )}
+                <MnemonicAvatar
+                  exerciseId={ex.id}
+                  emoji={ex.emoji || '❓'}
+                  alt={ex.personaje || ex.nombre}
+                  size="lg"
+                  className="mb-2.5"
+                />
                 <span className="font-bold text-zinc-800 text-sm mb-1">{ex.personaje || 'Sin Personaje'}</span>
                 <span className="font-mono text-xs text-zinc-500">{ex.nombre}</span>
               </motion.button>
@@ -185,13 +186,13 @@ function CharactersView({ ejercicios }) {
                 onClick={() => navigate(`/ejercicio/${ex.id}`)}
                 className="bg-white border border-zinc-200 rounded-2xl p-4 flex flex-col items-center text-center hover:shadow-md hover:border-zinc-300 transition-all text-left h-full overflow-hidden"
               >
-                {savedImg ? (
-                  <div className="w-16 h-16 rounded-xl overflow-hidden mb-3 shadow-xs border border-zinc-200 shrink-0">
-                    <img src={savedImg} alt={ex.nombre} className="w-full h-full object-cover" />
-                  </div>
-                ) : (
-                  <span className="text-5xl mb-3 drop-shadow-sm">{ex.emoji || '❓'}</span>
-                )}
+                <MnemonicAvatar
+                  exerciseId={ex.id}
+                  emoji={ex.emoji || '❓'}
+                  alt={ex.personaje || ex.nombre}
+                  size="lg"
+                  className="mb-3"
+                />
                 <h3 className="font-bold text-zinc-800 leading-tight mb-1">{ex.personaje || 'Sin Personaje'}</h3>
                 <span className="font-mono text-xs text-zinc-500 mb-3">{ex.nombre}</span>
                 

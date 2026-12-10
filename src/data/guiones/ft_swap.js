@@ -10,37 +10,27 @@
    número, y era el que peor lo enseñaba: dos cajas con un `0xa2` dentro.
 
    `verificar` comprueba los extremos contra la traza. Lo ejecuta el test. */
+import { arc } from '../../components/iso/scenes.js'
+
 const DIR_A = '0xa2'
 const DIR_B = '0xa3'
 
-/**
- * Los dos huecos de memoria, y opcionalmente los punteros y `tmp`.
- *
- * `valores` es el par [a, b] DESPUÉS de ejecutar la línea del compás; `tmp`,
- * null mientras no exista. `cambia` dice cuál de los dos acaba de escribirse.
- */
-const memoria = (valores, { punteros = false, tmp = null, cambia = -1 } = {}) => {
-  // La memoria DETRÁS (y = 0) y los punteros DELANTE (y = 2). En la proyección
-  // isométrica una `y` mayor está más cerca y se pinta encima, así que al
-  // revés —punteros detrás— las cajas altas de la memoria les comían la
-  // etiqueta. Visto en pantalla: el `0xa2` del puntero salía medio tapado por
-  // el 3 que tiene delante.
+const memoria = (valores, { punteros = false, tmp = null, cambia = -1, flecha = null } = {}) => {
   const items = [
-    // `&a`, no `a`: la caja vale 3, y lo que está en 0xa2 es su SITIO. Poner
-    // `a = 0xa2` al lado de un 3 dice una cosa falsa justo donde más daño hace.
     { key: 'ca', x: 0, y: 0, h: 2, label: String(valores[0]), sub: `&a = ${DIR_A}`, tone: cambia === 0 ? 'accent' : 'base', hatch: cambia === 0 },
     { key: 'cb', x: 2, y: 0, h: 2, label: String(valores[1]), sub: `&b = ${DIR_B}`, tone: cambia === 1 ? 'accent' : 'base', hatch: cambia === 1 },
   ]
   if (tmp !== null) {
-    items.push({ key: 'tmp', x: 4, y: 0, h: 2, label: String(tmp), sub: 'tmp', tone: 'accent', hatch: true })
+    items.push({ key: 'tmp', x: 4, y: 0, h: 2, label: String(tmp), sub: 'tmp', tone: 'warn', hatch: cambia === -1 })
   }
   if (punteros) {
     items.push(
-      // Sin pastilla: el texto del compás ya lo dice, y en pantalla la pastilla
-      // se montaba encima de estas dos etiquetas.
       { key: 'pa', x: 0, y: 2, h: 1, label: DIR_A, sub: 'a (ft_swap)', tone: 'ghost' },
       { key: 'pb', x: 2, y: 2, h: 1, label: DIR_B, sub: 'b (ft_swap)', tone: 'ghost' }
     )
+  }
+  if (flecha) {
+    items.push(arc('sw_arc', { x: flecha.from, y: 0, z: 2.2 }, { x: flecha.to, y: 0, z: 2.2 }, flecha.text, { tone: flecha.tone || 'accent', lift: 52 }))
   }
   return items
 }
@@ -83,7 +73,7 @@ export default {
       cuerpo: 'Dentro de la función, a y b ya no son números: son direcciones. *a lee el 3 que hay en la de a y lo copia a tmp, que es el único sitio donde ese 3 va a sobrevivir.',
       lineas: [3, 5],
       en: { linea: 5 },
-      escena: () => memoria([3, 7], { punteros: true, tmp: 3 }),
+      escena: () => memoria([3, 7], { punteros: true, tmp: 3, flecha: { from: 0, to: 4, text: 'tmp = *a (3)', tone: 'warn' } }),
       pie: 'tmp guarda una COPIA del 3; los huecos siguen igual.',
     },
     {
@@ -93,7 +83,7 @@ export default {
       aviso: 'Hacerlo al revés —*a = *b antes de guardar— deja los dos con 7. Es el fallo que más se repite.',
       lineas: [6],
       en: { linea: 6 },
-      escena: () => memoria([7, 7], { punteros: true, tmp: 3, cambia: 0 }),
+      escena: () => memoria([7, 7], { punteros: true, tmp: 3, cambia: 0, flecha: { from: 2, to: 0, text: '*a = *b (7)', tone: 'accent' } }),
       pie: 'El hueco de a ya pisado. Sin tmp, el 3 se habría perdido aquí.',
     },
     {
@@ -102,7 +92,7 @@ export default {
       cuerpo: '*b = tmp cierra el triángulo. Son tres asignaciones y ninguna se puede adelantar ni retrasar: el orden guardar, pisar, devolver es el algoritmo entero.',
       lineas: [7],
       en: { linea: 7 },
-      escena: () => memoria([7, 3], { punteros: true, tmp: 3, cambia: 1 }),
+      escena: () => memoria([7, 3], { punteros: true, tmp: 3, cambia: 1, flecha: { from: 4, to: 2, text: '*b = tmp (3)', tone: 'ok' } }),
       pie: 'Y el 3 vuelve desde tmp al hueco de b.',
     },
     {

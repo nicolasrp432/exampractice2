@@ -78,6 +78,20 @@
   --iso-dim-right:  #d9d4c8;
   --iso-dim-stroke: #bdb8ac;
 
+  /* Tonos semánticos isométricos (visual-first: significado al instante) */
+  --iso-ok-top:      #2fa363;
+  --iso-ok-left:     #258550;
+  --iso-ok-right:    #1c683e;
+  --iso-err-top:     #e05547;
+  --iso-err-left:    #bf4236;
+  --iso-err-right:   #993127;
+  --iso-warn-top:    #e8a027;
+  --iso-warn-left:   #c98518;
+  --iso-warn-right:  #a3690e;
+  --iso-info-top:    #4b7bec;
+  --iso-info-left:   #3863cc;
+  --iso-info-right:  #284ca6;
+
   --shadow-card: 0 1px 2px rgb(42 43 47 / 0.04), 0 1px 3px rgb(42 43 47 / 0.06);
   --shadow-pop:  0 4px 14px rgb(42 43 47 / 0.10);
 }
@@ -122,6 +136,19 @@
   --iso-dim-left:   #171a1f;
   --iso-dim-right:  #131619;
   --iso-dim-stroke: #3c4048;
+
+  --iso-ok-top:      #39b872;
+  --iso-ok-left:     #2b945a;
+  --iso-ok-right:    #1f7043;
+  --iso-err-top:     #ea6355;
+  --iso-err-left:    #c9493c;
+  --iso-err-right:   #9f342a;
+  --iso-warn-top:    #efb042;
+  --iso-warn-left:   #cc9028;
+  --iso-warn-right:  #a16e17;
+  --iso-info-top:    #638ff5;
+  --iso-info-left:   #4772d6;
+  --iso-info-right:  #3356ad;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-pop:  0 6px 20px rgb(0 0 0 / 0.5);
