@@ -2,8 +2,10 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import { exec, spawn } from 'child_process';
+import { exec, execFile, spawn } from 'child_process';
 import { GoogleGenAI, GenerateVideosOperation } from '@google/genai';
+import { filtrarFlagsGcc } from './src/utils/flagsGcc.js';
+import { comandoDe } from './src/utils/comandosTerminal.js';
 
 const BUILDS_DIR = path.join(os.tmpdir(), '42_exam_c_builds');
 
@@ -481,7 +483,15 @@ Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre 
         fs.mkdirSync(sessionDir, { recursive: true });
       }
 
-      const safeFilename = filename.endsWith('.c') ? filename : `${filename}.c`;
+      // El nombre venía del cuerpo de la peticion y se usaba tal cual en un
+      // path.join: `../../x` escribia fuera del directorio de la sesion. Se
+      // queda solo con el nombre base y con caracteres que un fichero .c de
+      // examen puede tener.
+      const baseFilename = path.basename(String(filename || 'solution.c'))
+        .replace(/[^a-zA-Z0-9_.-]/g, '')
+        .replace(/^\.+/, '')
+        .slice(0, 64) || 'solution.c';
+      const safeFilename = baseFilename.endsWith('.c') ? baseFilename : `${baseFilename}.c`;
       const primaryFile = path.join(sessionDir, safeFilename);
 
       if (code && typeof code === 'string') {
@@ -527,20 +537,14 @@ int main(int argc, char **argv) {
         });
       }
 
-      let cmdToRun = '';
-      const safeArgsStr = Array.isArray(args) ? args.map((a) => `"${String(a).replace(/"/g, '\\"')}"`).join(' ') : '';
-
-      if (action === 'compile') {
-        cmdToRun = `gcc -Wall -Wextra -Werror -std=c99 -g "${safeFilename}" -o solution`;
-      } else if (action === 'run') {
-        cmdToRun = `./solution ${safeArgsStr}`;
-      } else if (action === 'asan') {
-        cmdToRun = `gcc -fsanitize=address -g -O1 -std=c99 "${safeFilename}" -o solution_asan && ./solution_asan ${safeArgsStr}`;
-      } else if (action === 'gdb') {
-        cmdToRun = `gcc -g -O0 -std=c99 "${safeFilename}" -o solution_gdb && gdb --batch -ex "file ./solution_gdb" -ex "set print pretty on" -ex "run ${safeArgsStr}" -ex "where" -ex "info locals" -ex "quit"`;
-      } else {
-        cmdToRun = String(command || '').trim();
-      }
+      // La construccion vive en src/utils/comandosTerminal.js, donde SI se
+      // puede probar que un argumento con espacios, con $ o con acentos graves
+      // llega intacto al programa del alumno. Aqui dentro no se podia.
+      let cmdToRun = comandoDe(action, safeFilename, args) ?? '';
+      // Solo el comando que el alumno escribe a mano se mira con la lista
+      // negra. Los que construimos nosotros ya van entrecomillados.
+      const esLibre = !cmdToRun;
+      if (esLibre) cmdToRun = String(command || '').trim();
 
       if (!cmdToRun) {
         let currentFiles: string[] = [];
@@ -558,7 +562,7 @@ int main(int argc, char **argv) {
 
       // Filtro de seguridad
       const blocked = ['rm -rf /', 'mkfs', 'dd if=', ':(){:|:&};:', 'shutdown', 'reboot', 'chmod -R 777 /', '> /dev/sda'];
-      for (const b of blocked) {
+      for (const b of esLibre ? blocked : []) {
         if (cmdToRun.includes(b)) {
           let currentFiles: string[] = [];
           try { currentFiles = fs.readdirSync(sessionDir); } catch (e) {}
@@ -627,8 +631,19 @@ int main(int argc, char **argv) {
     }
   });
 
-  // ─── Vite Middleware o Servidor Estático ───
-  if (process.env.NODE_ENV !== 'production') {
+  /* ─── Vite Middleware o Servidor Estático ───
+     La condición era `NODE_ENV !== 'production'`, y ni `npm run dev` ni
+     `npm start` ponían la variable. Así que `node dist/server.cjs` —el
+     arranque de producción, el que corre sobre lo compilado— se metía por la
+     rama de desarrollo y servía el `index.html` de Vite con react-refresh,
+     ignorando `dist/` entero. Se vio pidiendo la raíz con curl: no traía el
+     `<script src="/registerSW.js">`, así que **el service worker no se
+     registraba nunca y la PWA no existía en producción**.
+
+     Ahora el desarrollo se pide de forma explícita y lo demás es producción,
+     que es lo que corresponde a un fichero que solo existe tras compilar. Los
+     dos scripts de `package.json` ponen la variable igualmente. */
+  if (process.env.NODE_ENV === 'development') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -777,22 +792,31 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
       flags.push('-Wno-unused-function', '-Wno-unused-variable', '-Wno-unused-parameter');
     }
 
-    // Flags adicionales personalizados
-    if (compilerOptionRaw && typeof compilerOptionRaw === 'string') {
-      const extraFlags = compilerOptionRaw
-        .split(/[\n\s]+/)
-        .map((f) => f.trim())
-        .filter(Boolean);
-      for (const ef of extraFlags) {
-        if (!flags.includes(ef)) {
-          flags.push(ef);
-        }
-      }
-    }
+    // Flags adicionales personalizados.
+    //
+    // Esto llega del cuerpo de la peticion. Tiene que parecer un flag de gcc
+    // y nada mas: sin `-o`, que redirigiria el binario a donde dijera quien
+    // llama, y sin rutas ni respuestas `@fichero`, que harian leer a gcc algo
+    // que no es el codigo del alumno.
+    const { flags: flagsExtra, ignorados: flagsIgnorados } = filtrarFlagsGcc(compilerOptionRaw, flags);
+    flags.push(...flagsExtra);
 
-    const compileCmd = `gcc ${flags.join(' ')} "${sourcePath}" -o "${binaryPath}"`;
+    // `execFile`, no `exec`: sin shell de por medio.
+    //
+    // Antes esto montaba una cadena y la pasaba por `/bin/sh -c`. Los flags de
+    // arriba van en esa cadena, asi que un `-O2 $(...)` en la casilla de
+    // opciones del compilador se EJECUTABA en la maquina que sirve la
+    // aplicacion. Con un array no hay nada que interpretar: cada elemento es
+    // un argumento. Es la misma forma que ya usa la ejecucion del binario unas
+    // lineas mas abajo.
+    const argvGcc = [...flags, sourcePath, '-o', binaryPath];
+    const compileCmd = `gcc ${argvGcc.join(' ')}`;
 
-    exec(compileCmd, { timeout: 8000 }, (error, stdout, stderr) => {
+    const avisoFlags = flagsIgnorados.length
+      ? `[Opciones del compilador ignoradas: ${flagsIgnorados.join(' ')} — solo se aceptan flags de gcc, sin rutas ni -o]`
+      : '';
+
+    execFile('gcc', argvGcc, { timeout: 8000 }, (error, stdout, stderr) => {
       try { fs.unlinkSync(sourcePath); } catch (e) {}
 
       if (error) {
@@ -812,7 +836,7 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
           return;
         }
 
-        const rawErr = stderr || stdout || error.message;
+        const rawErr = [avisoFlags, stderr || stdout || error.message].filter(Boolean).join('\n');
         resolve({
           compileError: rawErr,
           stdout: '',
@@ -820,6 +844,7 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
           exitCode: -1,
           signal: null,
           isCompilationError: true,
+          flagsIgnorados,
         });
         return;
       }
@@ -919,9 +944,10 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
         resolve({
           compileError: null,
           stdout: programStdout,
-          stderr: programStderr,
+          stderr: [avisoFlags, programStderr].filter(Boolean).join('\n'),
           exitCode: code ?? 0,
           signal: signalNum,
+          flagsIgnorados,
         });
       });
     });

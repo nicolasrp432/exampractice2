@@ -95,14 +95,6 @@ Los espacios entre palabras se reducen a exactamente uno.`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "hola mundo foo",
-      "modo": "rotar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -145,95 +137,8 @@ Los espacios entre palabras se reducen a exactamente uno.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=rostring.c
-file2=../../../../rendu/rostring/rostring.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 "abc   " > out1.txt 2>/dev/null
-    ./out2 "abc   " > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "Que la      lumiere soit et la lumiere fut" > out1.txt 2>/dev/null
-    ./out2 "Que la      lumiere soit et la lumiere fut" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "     AkjhZ zLKIJz , 23y" > out1.txt 2>/dev/null
-    ./out2 "     AkjhZ zLKIJz , 23y" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "first" "2" "11000000" > out1.txt 2>/dev/null
-    ./out2 "first" "2" "11000000" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["abc   "], salida: "abc\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["Que la      lumiere soit et la lumiere fut"], salida: "la lumiere soit et la lumiere fut Que\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["     AkjhZ zLKIJz , 23y"], salida: "zLKIJz , 23y AkjhZ\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["first","2","11000000"], salida: "first\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -414,11 +319,6 @@ while (...) write(...);`,
     },
   ],
 
-  bajoCelCapot: `rostring es “rotar una frase una palabra”.
-Es un patrón complementario a rev_wstr: aquí cambias el orden hacia la izquierda, no al revés.
-Controlar el primer grupo y normalizar espacios es la clave.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Trabaja con inicio/fin de palabras y con la normalización de espacios; entender el flujo de impresión evita errores de formato.',
   relacionados: ['rev_wstr', 'epur_str', 'first_word'],
 }

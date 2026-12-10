@@ -50,6 +50,13 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
   const [isLoading, setIsLoading] = useState(false);
   const [isSaved, setIsSaved] = useState(!!savedImageUrl);
   const [hasError, setHasError] = useState(false);
+  // De dónde salió la imagen que se está viendo. Sin clave de Gemini el
+  // servidor no falla: devuelve una URL de pollinations.ai con
+  // provider:'fallback'. La imagen aparece, el botón dice «Nano Banana» y
+  // nada en pantalla avisa de que el texto del prompt —que lleva el nombre
+  // del ejercicio y la habitación del palacio— ha salido a un tercero. Eso
+  // el usuario tiene que verlo.
+  const [provider, setProvider] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [urlInput, setUrlInput] = useState('');
   const [urlError, setUrlError] = useState('');
@@ -125,6 +132,7 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
       }
 
       setImageUrl(data.imageUrl);
+      setProvider(data.provider || 'gemini');
       localStorage.setItem(`42prep-img-${exercise?.id}`, data.imageUrl);
       localStorage.setItem(`42prep-prompt-${exercise?.id}`, finalPrompt);
       setIsSaved(false);
@@ -391,14 +399,24 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
             className="h-full w-full object-cover rounded-2xl"
           />
         ) : imageUrl && !hasError ? (
-          <motion.img
-            key={imageUrl}
-            src={imageUrl}
-            alt={`Mnemotecnia para ${exercise?.nombre}`}
-            initial={{ scale: 1.05, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          <>
+            <motion.img
+              key={imageUrl}
+              src={imageUrl}
+              alt={`Mnemotecnia para ${exercise?.nombre}`}
+              initial={{ scale: 1.05, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {provider === 'fallback' && (
+              <p className="absolute inset-x-0 bottom-0 bg-amber-50/95 px-3 py-2 text-[11px] leading-snug text-amber-900">
+                No hay clave de Gemini configurada, así que esta imagen no la ha
+                hecho Nano Banana: el texto del prompt se ha enviado a
+                <strong> pollinations.ai</strong>, un servicio de terceros, que
+                ha devuelto la imagen.
+              </p>
+            )}
+          </>
         ) : !imageUrl && !hasError ? (
           <div className="text-center p-6 space-y-3 text-zinc-400">
             <div className="h-16 w-16 rounded-3xl bg-purple-50 flex items-center justify-center mx-auto text-purple-400">

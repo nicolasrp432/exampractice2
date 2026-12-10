@@ -72,15 +72,6 @@ Sin el vaso vacío perdería uno de los valores para siempre.`,
     ],
   },
 
-  animacion: {
-    "tipo": "swap",
-    "config": {
-      "a": 42,
-      "b": 17,
-      "modo": "swap"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -132,40 +123,8 @@ Sin el vaso vacío perdería uno de los valores para siempre.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=ft_swap.c
-file2=../../../../rendu/ft_swap/ft_swap.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "Value of n1 is: 9 and the value of n2 is: 6.\nNow the value of n1 is: 6 and the value of n2 is: 9.\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -220,28 +179,28 @@ void    ft_swap(int *a, int *b)
       id: 'test_normal',
       descripcion: '3 y 7 → quedan 7 y 3',
       entrada: ['3', '7'],
-      salida: 'Antes:  a = 3, b = 7\nDespués: a = 7, b = 3\n',
+      salida: '7 3\n',
       tipo: 'normal',
     },
     {
       id: 'test_ceros',
       descripcion: '0 y 0 → siguen siendo 0 y 0',
       entrada: ['0', '0'],
-      salida: 'Antes:  a = 0, b = 0\nDespués: a = 0, b = 0\n',
+      salida: '0 0\n',
       tipo: 'edge',
     },
     {
       id: 'test_negativos',
       descripcion: '-1 y 5 → quedan 5 y -1',
       entrada: ['-1', '5'],
-      salida: 'Antes:  a = -1, b = 5\nDespués: a = 5, b = -1\n',
+      salida: '5 -1\n',
       tipo: 'normal',
     },
     {
       id: 'test_grandes',
       descripcion: '100 y -100 → quedan -100 y 100',
       entrada: ['100', '-100'],
-      salida: 'Antes:  a = 100, b = -100\nDespués: a = -100, b = 100\n',
+      salida: '-100 100\n',
       tipo: 'normal',
     },
   ],
@@ -380,12 +339,6 @@ void ft_swap(int *a, int *b) {
     },
   ],
 
-  bajoCelCapot: `Memoria: a y b son punteros (direcciones de memoria de 8 bytes en 64 bits).
-*a y *b acceden al entero (4 bytes) que vive en esas direcciones.
-tmp vive en el stack frame de ft_swap.
-Tras el return, tmp desaparece — el swap queda en memoria del caller.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de swap más fundamental. Aparece en sort, en ft_sort_int_tab, y en cualquier algoritmo de ordenación.',
   relacionados: ['ft_strcpy', 'ft_range'],
 }

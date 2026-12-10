@@ -11,7 +11,7 @@ export default {
 
   subject: `Assignment name  : add_prime_sum
 Expected files   : add_prime_sum.c
-Allowed functions: write
+Allowed functions: write, exit
 --------------------------------------------------------------------------------
 
 Write a program that takes a positive integer as argument and displays the
@@ -91,15 +91,6 @@ Si ninguno lo divide exactamente, es primo y lo suma al total.`,
     ],
   },
 
-  animacion: {
-    "tipo": "counter",
-    "config": {
-      "desde": 1,
-      "hasta": 12,
-      "condiciones": []
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -147,93 +138,8 @@ Si ninguno lo divide exactamente, es primo y lo suma al total.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=add_prime_sum.c
-file2=../../../../rendu/add_prime_sum/add_prime_sum.c
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "5" > out1.txt 2>/dev/null
-    ./out2 "5" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "Too" "Many" "Arguments" > out1.txt 2>/dev/null
-    ./out2 "Too" "Many" "Arguments" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "7" > out1.txt 2>/dev/null
-    ./out2 "7" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["5"], salida: "10\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["Too","Many","Arguments"], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["7"], salida: "17\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -540,12 +446,6 @@ unsigned long sum = 0;  // o long long`,
     },
   ],
 
-  bajoCelCapot: `Un número n es primo si solo es divisible por 1 y por sí mismo.
-Si n = a*b con a<=b, entonces a<=sqrt(n). Basta probar hasta sqrt(n).
-Primos hasta 20: 2, 3, 5, 7, 11, 13, 17, 19 → suma=77.
-El 2 es el único primo par. Todos los demás son impares.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La función is_prime con i*i<=n es el patrón que hay que memorizar. También se usa en pgcd, lcm y fprime.',
   relacionados: ['pgcd', 'lcm', 'fprime', 'tab_mult'],
 }

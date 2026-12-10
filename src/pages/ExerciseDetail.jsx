@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId, useMemo, lazy, Suspense } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ChevronLeft, ChevronRight, Play, ClipboardList,
   Gamepad2, Microscope, Shuffle, Trophy, Trash2, Copy, Check, Brain,
-  Swords, Sparkles, Code2, Zap,
+  Swords, Sparkles, Code2, Zap, BookOpen,
 } from 'lucide-react'
 import clsx from 'clsx'
-import { getExercise, getPrevExercise, getNextExercise } from '@/data/index'
+import { anteriorDe, siguienteDe } from '@/data/vecinos'
+import { useEjercicio } from '@/hooks/useEjercicio'
+import { argumentosDe } from '@/utils/argumentosDe'
+import { queRecibe, cuantosParametros } from '@/utils/queRecibe'
 import { useProgressStore } from '@/store/progressStore'
 import { useUserVariants } from '@/hooks/useUserVariants'
 import LevelBadge from '@/components/layout/LevelBadge'
@@ -17,34 +20,112 @@ import CodeViewer from '@/components/exercise/CodeViewer'
 import TrapsList from '@/components/exercise/TrapsList'
 import ImageGenerator from '@/components/exercise/ImageGenerator'
 import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
+import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import InputPlayground from '@/components/simulator/InputPlayground'
-import LogicAnimator from '@/components/simulator/LogicAnimator'
 import GdbStepper from '@/components/gdb/GdbStepper'
-import DojoLadder from '@/components/dojo/DojoLadder'
+import DebugLab from '@/components/gdb/DebugLab'
+import { cargarRecorrido, aPasos } from '@/utils/recorridoOficial'
+// El Dojo es lo único de esta página donde el alumno ESCRIBE, así que es lo
+// único que necesita Monaco. Importado de forma normal metía sus 2,2 MB en la
+// carga de cualquier ejercicio —también en móvil, también si nunca se abre la
+// pestaña—: medido sobre el build, era más de la mitad de los 4 MB que
+// costaba abrir un ejercicio.
+const DojoLadder = lazy(() => import('@/components/dojo/DojoLadder'))
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
-import Exercise3DDojo from '@/components/three/Exercise3DDojo'
-import MainTestingLab from '@/components/practice/MainTestingLab'
+import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
+import TabStrip, { panelDePestana } from '@/components/common/TabStrip'
+import Plegable from '@/components/common/Plegable'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
+// El orden es el del trabajo real sobre un ejercicio de examen: leerlo,
+// entenderlo, escribirlo, ejecutarlo, comprobarlo y guardarlo en la cabeza.
+// Antes iba `subject, lógica, flashcards, main, mnemotecnia, dojo…`, que
+// metía el repaso en medio de la escritura.
+//
+// Los nombres son cortos a propósito: la tira enseña los diez, y
+// «Lo que compila gcc» ocupaba el triple que `main.c` para decir lo mismo
+// con menos precisión.
 const TABS = [
-  { id: 'subject',   icon: ClipboardList, label: 'Subject'                },
-  { id: 'logica',    icon: Brain,         label: 'Lógica & 3D'            },
-  { id: 'flashcards',icon: Zap,           label: 'Flashcards C'           },
-  { id: 'mainlab',   icon: Code2,         label: 'Main de Pruebas'        },
-  { id: 'historia',  icon: Sparkles,      label: 'Mnemotecnia & Palacio'  },
-  { id: 'dojo',      icon: Swords,        label: 'Dojo'                   },
-  { id: 'simulador', icon: Gamepad2,      label: 'Simulador'              },
-  { id: 'gdb',       icon: Microscope,    label: 'GDB'                    },
-  { id: 'variantes', icon: Shuffle,       label: 'Soluciones'             },
-  { id: 'pruebate',  icon: Trophy,        label: 'Pruébate'               },
+  { id: 'subject',   icono: ClipboardList, label: 'Subject'     },
+  { id: 'logica',    icono: Brain,         label: 'Lógica'      },
+  { id: 'mainlab',   icono: Code2,         label: 'main.c'      },
+  { id: 'dojo',      icono: Swords,        label: 'Dojo'        },
+  { id: 'gdb',       icono: Microscope,    label: 'GDB'         },
+  { id: 'simulador', icono: Gamepad2,      label: 'Simulador'   },
+  { id: 'pruebate',  icono: Trophy,        label: 'Pruébate'    },
+  { id: 'variantes', icono: Shuffle,       label: 'Soluciones'  },
+  { id: 'flashcards',icono: Zap,           label: 'Tarjetas'    },
+  { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia' },
 ]
+
+/* ─────────────────────────────────────────────────────────────────────────
+   DIEZ PUERTAS IGUALES NO SON UN MAPA
+
+   Medido sobre el panel real (`[role="tabpanel"]`, que hasta hoy no existía:
+   el script anterior media la página entera y daba 8/8 en todo), con siete
+   ejercicios:
+
+     pestaña        letras  alto    dibujo
+     Subject          1001   718     0/7
+     Lógica           2925  1736     7/7
+     main.c           1239   543     0/7
+     Dojo              911  1224     0/7
+     GDB              1655   758     0/7
+     Simulador        1821  1651     7/7
+     Pruébate         1670  1305     0/7
+     Soluciones        868   732     0/7
+     Tarjetas         1463   806     0/7
+     Mnemotecnia      1728   898     0/7
+
+   15.281 letras por ejercicio repartidas en diez pastillas del mismo tamaño,
+   el mismo color y el mismo peso. Ocho de las diez son texto puro. La tira no
+   dice qué viene antes ni para qué sirve cada una: el alumno que acaba de
+   abrir `rot_13` tiene que elegir entre «Dojo», «GDB» y «Pruébate» sin saber
+   en qué se diferencian.
+
+   Lo que hace falta no es menos contenido —cada pestaña hace algo distinto y
+   de verdad—, es ORDEN. Las diez caen en cuatro intenciones, y son las cuatro
+   fases por las que pasa quien prepara un examen:
+
+     entender → ejecutar → practicar → memorizar
+
+   Así la tira de arriba son cuatro decisiones, no diez, y la de abajo nunca
+   pasa de tres. Y `activeTab` sigue siendo la única fuente de verdad: el
+   grupo abierto se DEDUCE de la pestaña, así que el localStorage, los enlaces
+   y el estado que ya había siguen funcionando sin tocarlos.
+   ───────────────────────────────────────────────────────────────────────── */
+const RECORRIDO = [
+  { id: 'entender',  icono: BookOpen, label: 'Entender',  tabs: ['subject', 'logica'] },
+  { id: 'ejecutar',  icono: Play,     label: 'Ejecutar',  tabs: ['mainlab', 'simulador', 'gdb'] },
+  { id: 'practicar', icono: Swords,   label: 'Practicar', tabs: ['dojo', 'pruebate', 'variantes'] },
+  { id: 'memorizar', icono: Brain,    label: 'Memorizar', tabs: ['flashcards', 'historia'] },
+]
+
+/** Toda pestaña vive en exactamente un paso; si alguna se queda fuera, falla. */
+const PASO_DE_TAB = Object.fromEntries(
+  RECORRIDO.flatMap((g) => g.tabs.map((t) => [t, g.id]))
+)
+
+/* Las pestañas de cada paso, calculadas una sola vez. El orden lo manda
+   RECORRIDO, no TABS: dentro de «Ejecutar» se ve el programa montado, luego
+   se mira correr narrado y solo después se depura a mano. Filtrar TABS lo
+   habría dejado en main.c → GDB → Simulador, que es el orden alfabético de
+   otra lista, no el de aprender. */
+const TABS_DEL_PASO = Object.fromEntries(
+  RECORRIDO.map((g) => [g.id, g.tabs.map((id) => TABS.find((t) => t.id === id))])
+)
 
 const STATUS_CONFIG = {
   dominado:    { label: 'Dominado',    bg: 'bg-green-100',  text: 'text-green-700',  border: 'border-green-200'  },
   practicando: { label: 'Practicando', bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200' },
   estudiando:  { label: 'Estudiando',  bg: 'bg-blue-100',   text: 'text-blue-700',   border: 'border-blue-200'   },
   no_iniciado: { label: 'Sin iniciar', bg: 'bg-zinc-100',   text: 'text-zinc-500',   border: 'border-zinc-200'   },
+}
+
+const parametrosDeFuncion = (ejercicio) => {
+  const n = cuantosParametros(queRecibe(ejercicio))
+  return n === 0 ? 'ninguno' : `${n} ${n === 1 ? 'parámetro' : 'parámetros'}`
 }
 
 // ─── Sub-componentes de tabs ──────────────────────────────────────────────────
@@ -75,7 +156,7 @@ function TabSubject({ exercise }) {
                 : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
             }`}
           >
-            Vigente
+            Explicado
           </button>
           {hasReal && (
             <button
@@ -85,9 +166,9 @@ function TabSubject({ exercise }) {
                   ? 'bg-blue-600 text-white border-blue-600'
                   : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'
               }`}
-              title="Subject literal del repo rank02 (sub.txt)"
+              title="El enunciado tal cual lo da el examen (repo rank02, sub.txt)"
             >
-              Examen real (rank02)
+              Como en el examen
             </button>
           )}
           {hasAlt && (
@@ -117,10 +198,22 @@ function TabSubject({ exercise }) {
         <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">Las 5 preguntas clave</p>
         {[
           ['¿Main o función?',  exercise.tipoEntrega === 'programa' ? 'main() — programa completo' : 'función — sin main'],
-          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa' ? 'argc = 2 (programa + 1 arg)' : 'recibe parámetros de función'],
-          ['¿Qué recibe?',      exercise.archivosEsperados?.[0]?.replace('.c', '') ?? '—'],
+          // Escrito a mano decía `argc = 2` para TODOS los programas, y es
+          // falso en 11 de los 28: `do_op` recibe tres, `inter` dos,
+          // `fizzbuzz` ninguno. Es justo el fallo de «está bien hecho y no
+          // funciona»: con la guarda `if (argc != 2)` copiada de la ficha,
+          // el programa rechaza la única forma correcta de llamarlo.
+          // Para una función decía «recibe parámetros de función», que es
+          // contestar «sí» a «¿cuántos?». El número sale del prototipo.
+          ['¿Cuántos args?',    exercise.tipoEntrega === 'programa'
+            ? argumentosDe(exercise).texto
+            : parametrosDeFuncion(exercise)],
+          // Decia el nombre del fichero: la ficha de `ft_strlen` contestaba
+          // «ft_strlen» a «¿que recibe?». Ahora sale del prototipo que el
+          // propio subject obliga a copiar, o de los argumentos de verdad.
+          ['¿Qué recibe?',      queRecibe(exercise)],
           ['¿Qué transforma?',  exercise.descripcion?.split('.')[0] ?? '—'],
-          ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver tab Variantes'],
+          ['¿Trampa especial?', exercise.trampas?.[0]?.titulo ?? 'Ver la pestaña Soluciones'],
         ].map(([q, a]) => (
           <div key={q} className="flex gap-2 text-sm">
             <span className="text-zinc-300 shrink-0">→</span>
@@ -133,22 +226,29 @@ function TabSubject({ exercise }) {
   )
 }
 
+// El laboratorio 3D que vivía aquí se fue; quedó su `<div>` vacío pintando una
+// tarjeta blanca de 90 px al final de la pestaña. El recorrido visual de verdad
+// está en «Ver ejecución paso a paso», sobre el código del alumno.
 function TabLogicaVisual({ exercise }) {
-  return (
-    <div className="space-y-6">
-      {/* Visual Thinking Guide */}
-      <AlgorithmThinkingGuide exercise={exercise} />
-
-      {/* Laboratorio 3D Dedicado al Ejercicio */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-        <Exercise3DDojo exercise={exercise} />
-      </div>
-    </div>
-  )
+  return <AlgorithmThinkingGuide exercise={exercise} />
 }
 
+/* LA MITAD DE ESTA PESTAÑA ERA UN GENERADOR DE IMÁGENES VACÍO
+
+   Medido: 1.728 letras y 898 px, de los cuales el 60 % lo ocupaba un panel
+   que decía «Sin imagen generada aún» con cinco estilos, cuatro proporciones
+   y un prompt editable. Lo que el alumno viene a leer —la habitación del
+   palacio, las anclas, los ejercicios hermanos— iba apretado en la mitad
+   izquierda.
+
+   El generador no se va: puede valer, y guarda la imagen por ejercicio. Pero
+   deja de ser lo primero. El contenido de memoria ocupa el ancho entero y la
+   imagen es un desplegable, cerrado mientras no haya una ya guardada. */
 function TabHistoria({ exercise }) {
   const [activeMnemonicView, setActiveMnemonicView] = useState('palacio') // 'palacio' | 'campayo'
+  const yaHayImagen = Boolean(
+    typeof localStorage !== 'undefined' && localStorage.getItem(`42prep-img-${exercise?.id}`)
+  )
 
   return (
     <div className="space-y-6">
@@ -164,7 +264,9 @@ function TabHistoria({ exercise }) {
           )}
         >
           <span>🏰</span>
-          <span>Palacio de la Memoria & Nano Banana</span>
+          {/* Ya no se llama «& Nano Banana»: el generador dejó de ser la
+              mitad de la pestaña, así que no manda en el nombre. */}
+          <span>Palacio de la Memoria</span>
         </button>
         <button
           onClick={() => setActiveMnemonicView('campayo')}
@@ -181,9 +283,16 @@ function TabHistoria({ exercise }) {
       </div>
 
       {activeMnemonicView === 'palacio' ? (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-4">
           <StoryCard palacio={exercise.palacio} relacionados={exercise.relacionados} />
-          <ImageGenerator exercise={exercise} />
+          <Plegable
+            titulo="Crear una imagen para recordarlo"
+            icono={Sparkles}
+            tono="fuerte"
+            inicial={yaHayImagen}
+          >
+            <ImageGenerator exercise={exercise} />
+          </Plegable>
         </div>
       ) : (
         <CampayoMethodCard exercise={exercise} />
@@ -192,16 +301,29 @@ function TabHistoria({ exercise }) {
   )
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   QUÉ HABÍA AQUÍ Y POR QUÉ SE FUE
+   -------------------------------
+   Una «Animación Interactiva de la Lógica» que traía la lógica escrita a mano
+   para tres ejercicios —`first_word`, `epur_str`, `expand_str`— y, para los
+   otros 53, caía en una animación genérica: copiar `"  hello   world  "`
+   carácter a carácter diciendo «Procesando str[0] = ' '. Avanzamos.». Medido
+   ejecutando su generador: `ft_atoi`, `sort_list` y `print_bits` devolvían los
+   mismos 19 pasos idénticos. Bajo un título que prometía la lógica DE ESE
+   ejercicio.
+
+   Eso no es una animación incompleta, es una respuesta equivocada con pinta de
+   autoridad: el alumno que ve «copiar hello world» en `print_bits` no tiene
+   cómo saber que le están enseñando otra cosa.
+
+   En su lugar va el recorrido de la solución oficial, que no se escribe: se
+   compila y se ejecuta. Son los 56, con los valores que de verdad toma ese
+   código, y cada paso lleva su frase derivada de la propia traza.
+   ──────────────────────────────────────────────────────────────────────────── */
 function TabSimulador({ exercise }) {
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="text-base">🎬</span>
-          <h3 className="font-bold text-sm text-zinc-800">Animación Interactiva de la Lógica</h3>
-        </div>
-        <LogicAnimator exerciseId={exercise.id} />
-      </div>
+      <RecorridoOficial exercise={exercise} auto />
 
       <div className="h-px bg-zinc-200" />
 
@@ -216,15 +338,118 @@ function TabSimulador({ exercise }) {
   )
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   La pestaña de depuración del ejercicio.
+
+   QUÉ HABÍA Y POR QUÉ NO BASTABA
+   ------------------------------
+   Un reproductor de una traza escrita a mano. El alumno veía pasos
+   precalculados y leía un tutorial de gdb aparte: nunca ponía un breakpoint,
+   nunca escribía `print`, nunca se equivocaba y lo descubría. Pediste
+   «desarrollar el debug de los ejercicios PARA APRENDER A USARLO», y mirar no
+   es usar.
+
+   QUÉ HAY AHORA
+   ------------
+   El laboratorio que ya existía en /practicar, aquí, sobre la traza REAL de la
+   solución oficial de este ejercicio —la misma que graba el generador
+   compilando y ejecutando el código de verdad—. Se escriben comandos de gdb y
+   responden como gdb: `break 12`, `next`, `print i`, `info locals`, `bt`.
+
+   Y existe antes de escribir una línea: el alumno que abre un ejercicio que no
+   sabe hacer puede depurar la solución para entender por qué funciona. Con su
+   propio código, el mismo laboratorio está en /practicar.
+
+   LA SESIÓN COMENTADA NO SE TIRA
+   ------------------------------
+   Sigue a un clic, como segunda vista. Son dos cosas distintas: una explica
+   con palabras lo que pasa en cada paso, la otra te deja equivocarte. Quitar
+   la primera para meter la segunda habría sido cambiar un hueco por otro.
+   ──────────────────────────────────────────────────────────────────────────── */
 function TabGDB({ exercise }) {
+  const [vista, setVista] = useState('lab')
+  const [datos, setDatos] = useState(null)
+  const [estado, setEstado] = useState('cargando')
+
+  useEffect(() => {
+    let vivo = true
+    setEstado('cargando')
+    cargarRecorrido(exercise.id).then((d) => {
+      if (!vivo) return
+      setDatos(d)
+      setEstado(d ? 'listo' : 'nada')
+    })
+    return () => { vivo = false }
+  }, [exercise.id])
+
+  const pasos = useMemo(() => (datos ? aPasos(datos) : []), [datos])
+  const entrada = datos?.args?.length
+    ? datos.args.map((a) => (a === '' ? '""' : a)).join(' ')
+    : 'sin argumentos'
+
   return (
-    <GdbStepper
-      exercise={exercise}
-      steps={exercise.gdbSteps}
-      caminos={exercise.gdbCaminos}
-      title={`GDB — ${exercise.nombre}`}
-      exerciseConceptos={exercise.conceptos || []}
-    />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex rounded-lg border border-line bg-sunk p-0.5">
+          {[
+            ['lab', 'Depurar tú', 'Comandos de gdb de verdad sobre la traza real'],
+            ['comentada', 'Sesión comentada', 'Los mismos pasos, explicados con palabras'],
+          ].map(([id, label, ayuda]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setVista(id)}
+              title={ayuda}
+              className={clsx(
+                'rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors',
+                vista === id ? 'bg-surface text-ink shadow-sm' : 'text-ink-faint hover:text-ink-soft'
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {vista === 'lab' && estado === 'listo' && (
+          <code
+            className="rounded-md border border-line bg-sunk px-1.5 py-0.5 text-[11px] text-ink-soft"
+            style={{ fontVariantLigatures: 'none' }}
+          >
+            ./{exercise.id} {entrada}
+          </code>
+        )}
+      </div>
+
+      {vista === 'comentada' ? (
+        <GdbStepper
+          exercise={exercise}
+          steps={exercise.gdbSteps}
+          caminos={exercise.gdbCaminos}
+          title={`GDB — ${exercise.nombre}`}
+          exerciseConceptos={exercise.conceptos || []}
+        />
+      ) : estado === 'cargando' ? (
+        <div className="rounded-xl border border-line bg-surface p-5 text-center text-[13px] text-ink-soft">
+          Cargando la traza real de la solución…
+        </div>
+      ) : (
+        <>
+          <DebugLab
+            code={datos?.fuente || ''}
+            steps={pasos}
+            file={`${exercise.id}.c`}
+            vacio="Este ejercicio todavía no tiene traza grabada. En «Sesión comentada» tienes los pasos explicados, y en /practicar puedes depurar tu propio código."
+          />
+          {estado === 'listo' && (
+            <p className="text-[11px] leading-relaxed text-ink-faint">
+              Es la solución oficial ejecutada de verdad. Las direcciones van
+              anonimizadas (<code>0xa1</code>, <code>0xa2</code>…): la real cambia en
+              cada ejecución y de un puntero aquí solo importa si es el mismo que
+              otro o no.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -311,7 +536,6 @@ function TabVariantes({ exercise }) {
               <CodeViewer
                 codigo={version.codigo}
                 titulo={exercise.archivosEsperados?.[0] ?? 'solution.c'}
-                lenguaje="c"
               />
             </>
           )}
@@ -349,7 +573,7 @@ function TabVariantes({ exercise }) {
                   </button>
                 </div>
               </div>
-              <CodeViewer codigo={v.codigo} titulo="mi_variante.c" lenguaje="c" />
+              <CodeViewer codigo={v.codigo} titulo="mi_variante.c" />
             </div>
           ))}
         </div>
@@ -379,12 +603,9 @@ function TabPruebate({ exercise, navigate }) {
         <p className="text-sm text-zinc-500">
           Sin mirar el código, intenta escribir la solución de memoria. Solo con las anclas que recuerdas.
         </p>
-        <button
-          onClick={() => navigate(`/practicar/${exercise.id}`)}
-          className="btn-primary mx-auto"
-        >
+        <Link to={`/practicar/${exercise.id}`} className="btn-primary mx-auto w-fit">
           <Play size={14} /> Abrir editor + Moulinette
-        </button>
+        </Link>
       </div>
 
       {/* Tests preview */}
@@ -432,12 +653,19 @@ export default function ExerciseDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  const exercise = getExercise(id)
-  const prev = getPrevExercise(id)
-  const next = getNextExercise(id)
+  // El ejercicio se baja solo: su módulo son unos 9 KB. Antes esta página
+  // importaba el barril, que trae los 56 de forma estática —504 KB— para
+  // enseñar uno. Los vecinos salen del catálogo: de ellos solo se usa el `id`.
+  const { ejercicio: exercise, cargando } = useEjercicio(id)
+  const prev = anteriorDe(id)
+  const next = siguienteDe(id)
 
   const progreso = useProgressStore(s => s.ejercicios[id])
   const marcarEstado = useProgressStore(s => s.marcarEstado)
+
+  // Raíz de identificadores compartida por la tira y su panel: sin esto el
+  // `aria-controls` de cada pestaña no apunta a nada.
+  const uidTabs = useId().replace(/:/g, '')
 
   const [activeTab, setActiveTab] = useState(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY))?.[id] ?? 'subject' }
@@ -456,6 +684,14 @@ export default function ExerciseDetail() {
     if (progreso?.estado === 'no_iniciado') marcarEstado(id, 'estudiando')
   }, [id])
 
+  if (cargando) {
+    return (
+      <div className="p-8 text-center text-sm text-ink-soft">
+        <p className="animate-pulse">Cargando el ejercicio…</p>
+      </div>
+    )
+  }
+
   if (!exercise) {
     return (
       <div className="p-8 text-center">
@@ -470,21 +706,52 @@ export default function ExerciseDetail() {
   const estado = progreso?.estado ?? 'no_iniciado'
   const statusCfg = STATUS_CONFIG[estado]
 
+  // El paso abierto se deduce de la pestaña, nunca se guarda aparte: dos
+  // estados para una sola cosa es cómo se desincronizan las interfaces.
+  // Sin `useMemo`: esto va DESPUÉS de los `return` de carga y de «no existe»,
+  // y un hook detrás de un return temprano es el error #310 de React. La
+  // lista ya está calculada arriba, así que aquí no hay nada que memorizar.
+  const pasoActivo = PASO_DE_TAB[activeTab] ?? RECORRIDO[0].id
+  const tabsDelPaso = TABS_DEL_PASO[pasoActivo]
+
   const tabContent = {
     subject:    <TabSubject exercise={exercise} />,
     logica:     <TabLogicaVisual exercise={exercise} />,
     flashcards: <AnkiFlashcardStudio initialExerciseId={exercise.id} />,
-    mainlab:    <MainTestingLab exercise={exercise} />,
+    mainlab: (
+      <TranslationUnit
+        exercise={exercise}
+        code={exercise.versiones?.[0]?.codigo || ''}
+        args={exercise.tests?.[0]?.entrada || []}
+        defaultOpen
+      />
+    ),
     historia:   <TabHistoria exercise={exercise} />,
-    dojo:      <DojoLadder exercise={exercise} />,
+    dojo: (
+      <Suspense fallback={<p className="p-8 text-center text-sm text-ink-soft">Preparando el editor…</p>}>
+        <DojoLadder exercise={exercise} />
+      </Suspense>
+    ),
     simulador: <TabSimulador exercise={exercise} />,
     gdb:       <TabGDB exercise={exercise} />,
     variantes: <TabVariantes exercise={exercise} />,
     pruebate:  <TabPruebate exercise={exercise} navigate={navigate} />,
   }
 
+  /* `max-w-5xl` y no `4xl`. Medido contra la referencia que diste
+     (byte-sized-algorithms): su lienzo mide 640x672 en TODAS sus lecciones
+     —fijo— y su página mide 1000 px exactos, o sea que nunca hace scroll. El
+     nuestro se quedaba en 452 px porque la ficha se cortaba en 896 px
+     mientras al lado de la barra lateral había unos 960 disponibles. Con el
+     ancho real el escenario sube a 505-534 px y su cuota del 10 % al 18 %
+     según el ejercicio.
+
+     Comprobado antes de quedármelo: en las diez pestañas, seis ejercicios y
+     dos anchos de pantalla (1400 y 1280), CERO elementos se salen del panel
+     sin un contenedor que los recorte. Lo que parecía desbordar son bloques
+     de código dentro de su propio scroll horizontal. */
   return (
-    <div className="max-w-4xl mx-auto px-6 py-6 space-y-6">
+    <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
 
       {/* ── Header del ejercicio ── */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -513,33 +780,38 @@ export default function ExerciseDetail() {
             className={clsx('btn-secondary px-2 py-2', !next && 'opacity-30 pointer-events-none')}>
             <ChevronRight size={16} />
           </Link>
-          <button
-            onClick={() => navigate(`/practicar/${id}`)}
-            className="btn-primary"
-          >
+          <Link to={`/practicar/${id}`} className="btn-primary">
             <Play size={14} /> Practicar
-          </button>
+          </Link>
         </div>
       </div>
 
-      {/* ── Tabs ── */}
-      <div className="flex gap-1 overflow-x-auto pb-1 -mb-1 scrollbar-none">
-        {TABS.map(({ id: tabId, icon: Icon, label }) => (
-          <button
-            key={tabId}
-            onClick={() => setActiveTab(tabId)}
-            className={activeTab === tabId ? 'tab-button-active' : 'tab-button'}
-          >
-            <Icon size={14} />
-            <span>{label}</span>
-          </button>
-        ))}
+      {/* ── El recorrido, y dentro las pestañas de ese paso ──
+          Antes: diez etiquetas, 1245 px de tira en 848 px de hueco, metidas en
+          un `overflow-x-auto scrollbar-none`. Tres pestañas quedaban siempre
+          fuera de la vista y cuáles dependía de dónde hubiera parado el
+          scroll, que además no se veía. Después caben, pero diez puertas
+          iguales siguen sin ser un mapa: ver el comentario de RECORRIDO. */}
+      <div className="space-y-2">
+        <TabStrip
+          variante="ruta"
+          modo="grupo"
+          etiqueta="Fases del estudio"
+          tabs={RECORRIDO}
+          activa={pasoActivo}
+          onChange={(gid) => {
+            const g = RECORRIDO.find((x) => x.id === gid)
+            if (g) setActiveTab(g.tabs[0])
+          }}
+        />
+        <TabStrip uid={uidTabs} tabs={tabsDelPaso} activa={activeTab} onChange={setActiveTab} />
       </div>
 
       {/* ── Contenido del tab activo ── */}
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTab}
+          {...panelDePestana(uidTabs, activeTab)}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}

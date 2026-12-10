@@ -15,14 +15,28 @@ function CodeBlock({ code, variant }) {
   )
 }
 
+/* Lo que mata primero, primero.
+
+   Este orden venía del bloque «Dónde se cae la gente» de la pestaña Lógica,
+   que pintaba estas mismas trampas por segunda vez. Al quitar la copia, el
+   orden se queda aquí en vez de perderse: una lista de avisos que empieza por
+   el que solo da un warning y acaba por el que te suspende está mal ordenada.
+
+   Se ordena con `toSorted` sobre una copia: `trampas` viene de los datos del
+   ejercicio y ordenarla en el sitio cambiaría el array compartido. */
+const ORDEN = { mortal: 0, warning: 1, info: 2 }
+
 export default function TrapsList({ trampas = [] }) {
   if (!trampas.length) {
     return <p className="text-sm text-zinc-400 text-center py-6">No hay trampas registradas todavía</p>
   }
+  const ordenadas = [...trampas].sort(
+    (a, b) => (ORDEN[a.severidad] ?? 3) - (ORDEN[b.severidad] ?? 3)
+  )
 
   return (
     <div className="space-y-4">
-      {trampas.map((t, i) => (
+      {ordenadas.map((t, i) => (
         <div
           key={i}
           className={clsx('card p-4 border-l-4',

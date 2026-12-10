@@ -84,14 +84,6 @@ El OR los combina.`,
     ],
   },
 
-  animacion: {
-    "tipo": "bits",
-    "config": {
-      "valor": 210,
-      "modo": "swap"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -129,80 +121,8 @@ El OR los combina.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=swap_bits.c
-file2=../../../../rendu/swap_bits/swap_bits.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 "a" > out1.txt 2>/dev/null
-    ./out2 "a" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 2. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "0" > out1.txt 2>/dev/null
-    ./out2 "0" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 3. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "P" > out1.txt 2>/dev/null
-    ./out2 "P" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1
-`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["a"], salida: "a\n\u0016\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["0"], salida: "0\n\u0003\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["P"], salida: "P\n\u0005\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'compacta',
@@ -245,6 +165,13 @@ unsigned char	swap_bits(unsigned char octet)
 }`,
     },
   ],
+
+  /* El ejercicio no tiene ramas, así que todos los casos tocan las mismas
+     líneas y el selector automático de `gen-lecciones` no puede distinguir.
+     0x41 es el que usan el quiz y los pasos de GDB de este mismo ejercicio, y
+     es el único con los dos cuartetos distintos y no nulos: 0100 0001 pasa a
+     0001 0100 y el intercambio se VE. */
+  casoLeccion: 'test_65',
 
   tests: [
     { id: 'test_uno', descripcion: '1 (00000001) → 16 (00010000)', entrada: ['1'], salida: '16\n', tipo: 'normal' },
@@ -335,14 +262,6 @@ return ((octet << 4) | (octet >> 4));`,
     },
   ],
 
-  bajoCelCapot: `Un nibble es la mitad de un byte (4 bits). Un byte tiene nibble alto (bits 4-7) y bajo (bits 0-3).
-0x0F = 00001111 (máscara nibble bajo)
-0xF0 = 11110000 (máscara nibble alto)
-(octet << 4) desplaza el nibble bajo a la posición alta (bits 4-7).
-(octet >> 4) desplaza el nibble alto a la posición baja (bits 0-3).
-OR combina las dos partes.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La fórmula (octet<<4)|(octet>>4) es corta pero no obvia. Hay que memorizarla junto con la visualización de nibbles.',
   relacionados: ['reverse_bits', 'print_bits', 'is_power_of_2'],
 }

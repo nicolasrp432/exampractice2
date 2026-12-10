@@ -4,17 +4,22 @@ import { motion } from 'framer-motion'
 import { Flame, Shuffle, BookOpen, Map, Wrench, BarChart2, Clock, ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
-import { allExercises, exercisesByLevel } from '@/data/index'
+import { catalogo, catalogoPorNivel } from '@/data/catalogo'
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
+/* Los totales se derivan del catálogo. Estaban a mano aquí y en Sidebar.jsx,
+   y los dos decían 12/17/15/3 cuando hay 12/19/15/10: el Garaje prometía 3
+   ejercicios de 10 y la barra de progreso mentía sobre cuánto quedaba. */
+const totalDe = (nivel) => (catalogoPorNivel[nivel] || []).length
+
 const ROOMS = [
-  { nivel: 1, emoji: '🍳', nombre: 'Cocina',      color: 'purple', total: 12, to: '/ejercicios/1',
+  { nivel: 1, emoji: '🍳', nombre: 'Cocina',      color: 'purple', to: '/ejercicios/1',
     bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-700', bar: 'bg-purple-500', ring: 'ring-purple-100' },
-  { nivel: 2, emoji: '🛋️', nombre: 'Salón',       color: 'green',  total: 17, to: '/ejercicios/2',
+  { nivel: 2, emoji: '🛋️', nombre: 'Salón',       color: 'green', to: '/ejercicios/2',
     bg: 'bg-green-50',  border: 'border-green-200',  text: 'text-green-700',  bar: 'bg-green-500',  ring: 'ring-green-100'  },
-  { nivel: 3, emoji: '🛏️', nombre: 'Dormitorio',  color: 'orange', total: 15, to: '/ejercicios/3',
+  { nivel: 3, emoji: '🛏️', nombre: 'Dormitorio',  color: 'orange', to: '/ejercicios/3',
     bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-700', bar: 'bg-orange-500', ring: 'ring-orange-100' },
-  { nivel: 4, emoji: '🔧', nombre: 'Garaje',       color: 'red',    total: 3,  to: '/ejercicios/4',
+  { nivel: 4, emoji: '🔧', nombre: 'Garaje',       color: 'red',  to: '/ejercicios/4',
     bg: 'bg-red-50',    border: 'border-red-200',    text: 'text-red-700',    bar: 'bg-red-500',    ring: 'ring-red-100'    },
 ]
 
@@ -55,7 +60,8 @@ const cellVariants = {
 
 // ─── Componentes internos ─────────────────────────────────────────────────────
 function RoomCard({ room, dominados }) {
-  const pct = Math.round((dominados / room.total) * 100)
+  const total = totalDe(room.nivel)
+  const pct = total ? Math.round((dominados / total) * 100) : 0
   return (
     <motion.div variants={itemVariants}>
       <Link
@@ -74,7 +80,7 @@ function RoomCard({ room, dominados }) {
         </div>
         <div>
           <p className={clsx('font-semibold', room.text)}>{room.nombre}</p>
-          <p className="text-xs text-zinc-500 mt-0.5">{dominados}/{room.total} ejercicios</p>
+          <p className="text-xs text-zinc-500 mt-0.5">{dominados}/{total} ejercicios</p>
         </div>
         <div className="h-1.5 bg-white/70 rounded-full overflow-hidden">
           <motion.div
@@ -101,7 +107,7 @@ function ExerciseCell({ exercise, estado }) {
         'hover:bg-white hover:border-zinc-200 hover:shadow-card'
       )}
     >
-      <span className="text-xl leading-none">{exercise.palacio.emoji}</span>
+      <span className="text-xl leading-none">{exercise.emoji}</span>
       <span className="text-[10px] text-zinc-500 text-center leading-tight truncate w-full text-center">
         {exercise.nombre.replace('ft_', '').replace('_', ' ')}
       </span>
@@ -120,7 +126,7 @@ function ReviewCard({ exercise, progreso }) {
       to={`/practicar/${exercise.id}`}
       className="flex items-center gap-3 p-3 rounded-lg hover:bg-zinc-50 transition-colors group"
     >
-      <span className="text-2xl">{exercise.palacio.emoji}</span>
+      <span className="text-2xl">{exercise.emoji}</span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-zinc-800 truncate">{exercise.nombre}</p>
         <p className="text-xs text-zinc-400">
@@ -147,7 +153,7 @@ export default function Home() {
 
   const dominadosPorNivel = useMemo(() => {
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0 }
-    allExercises.forEach(ex => {
+    catalogo.forEach(ex => {
       const p = ejercicios[ex.id]
       if (p?.estado === 'dominado') counts[ex.nivel]++
     })
@@ -156,7 +162,7 @@ export default function Home() {
 
   const paraRepasar = useMemo(() => {
     const hoy = new Date()
-    return allExercises
+    return catalogo
       .filter(ex => {
         const p = ejercicios[ex.id]
         return p?.proximaRepasion && new Date(p.proximaRepasion) <= hoy
@@ -165,7 +171,7 @@ export default function Home() {
   }, [ejercicios])
 
   function examAleatorio() {
-    const id = allExercises[Math.floor(Math.random() * allExercises.length)].id
+    const id = catalogo[Math.floor(Math.random() * catalogo.length)].id
     navigate(`/practicar/${id}`)
   }
 
@@ -184,7 +190,7 @@ export default function Home() {
             Hola, ¿listo para el examen? 👋
           </h1>
           <p className="text-zinc-500 mt-1">
-            <span className="font-semibold text-zinc-800">{dominadosTotal}</span>/47 ejercicios dominados
+            <span className="font-semibold text-zinc-800">{dominadosTotal}</span>/{catalogo.length} ejercicios dominados
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -287,7 +293,7 @@ export default function Home() {
                 whileInView="visible"
                 viewport={{ once: true, margin: '-40px' }}
               >
-                {(exercisesByLevel[room.nivel] ?? []).map(ex => (
+                {(catalogoPorNivel[room.nivel] ?? []).map(ex => (
                   <motion.div key={ex.id} variants={cellVariants}>
                     <ExerciseCell
                       exercise={ex}

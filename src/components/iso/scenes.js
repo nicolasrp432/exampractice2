@@ -1,0 +1,224 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Constructores de escena.
+
+   Cada función devuelve `items` para <IsometricStage>. Son piezas, no escenas
+   cerradas: una lección compone las que necesite y decide qué se resalta en
+   cada paso.
+
+   Regla de oro que viene de pelearse con la oclusión: **mantener h = 1 salvo
+   que la ALTURA sea el significado** (un array de enteros que se ordena). Para
+   todo lo demás, la cantidad se expresa con `pips`, que no tapan nada.
+   Y cuando se usa altura, los elementos altos van detrás.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/** Carácter imprimible para mostrar dentro de una celda. */
+export function displayChar(ch) {
+  if (ch === ' ') return '␣'
+  if (ch === '\t') return '⇥'
+  if (ch === '\n') return '↵'
+  if (ch === '\0' || ch === undefined) return '\\0'
+  // Cualquier otro carácter de control, por su código. `print_bits 2` guarda
+  // un `unsigned char` que vale 2, y 2 es STX: la tabla de Estado enseñaba el
+  // glifo crudo, que no se lee ni dice nada. `\x02` sí.
+  const cod = String(ch).charCodeAt(0)
+  if (cod < 32 || cod === 127) return '\\x' + cod.toString(16).padStart(2, '0')
+  return ch
+}
+
+/**
+ * Una fila de celdas de carácter, el elemento más común del examen:
+ * un `char *` es exactamente esto.
+ *
+ * @param {string} str
+ * @param {object} [opts]
+ * @param {number} [opts.y=0]        carril (profundidad) donde se dibuja
+ * @param {string} [opts.prefix='c'] prefijo de las claves: c0, c1, …
+ * @param {boolean}[opts.terminator=true] añadir la celda del \0
+ * @param {(ch:string,i:number)=>('base'|'accent'|'ghost')} [opts.toneOf]
+ * @param {(ch:string,i:number)=>number} [opts.pipsOf]
+ * @param {(ch:string,i:number)=>string} [opts.subOf]
+ */
+export function charRow(str, opts = {}) {
+  const {
+    y = 0, prefix = 'c', terminator = true,
+    toneOf = null, pipsOf = null, subOf = null,
+  } = opts
+  const chars = String(str ?? '').split('')
+  const items = chars.map((ch, i) => ({
+    key: `${prefix}${i}`,
+    x: i, y, h: 1,
+    label: displayChar(ch),
+    tone: toneOf ? toneOf(ch, i) : 'base',
+    hatch: toneOf ? toneOf(ch, i) === 'accent' : false,
+    pips: pipsOf ? pipsOf(ch, i) : 0,
+    sub: subOf ? subOf(ch, i) : undefined,
+  }))
+  if (terminator) {
+    items.push({
+      key: `${prefix}end`,
+      x: chars.length, y, h: 1,
+      label: '\\0', tone: 'ghost',
+    })
+  }
+  return items
+}
+
+/**
+ * Una fila de nodos encadenados: una lista enlazada.
+ *
+ * Se parece a `charRow` pero cada celda lleva un texto entero, no un
+ * carácter, porque un nodo guarda un dato y no una letra. Lo que distingue
+ * esto de un array es el final: un array acaba donde dice su longitud, una
+ * lista acaba en NULL, y ese NULL se dibuja. Es la condición de parada del
+ * `while (lst)` que escriben los cuatro ejercicios de lista, así que verla
+ * ahí es la mitad de entenderlos.
+ */
+export function nodeRow(textos, opts = {}) {
+  const { y = 0, prefix = 'nd', toneOf = null, hayMas = false } = opts
+  const items = (textos || []).map((t, i) => ({
+    key: `${prefix}${i}`,
+    x: i, y, h: 1,
+    label: t === '' ? '""' : String(t),
+    tone: toneOf ? toneOf(t, i) : 'base',
+    hatch: toneOf ? toneOf(t, i) === 'accent' : false,
+  }))
+  items.push({
+    key: `${prefix}fin`,
+    x: (textos || []).length, y, h: 1,
+    label: hayMas ? '…' : 'NULL',
+    tone: 'ghost',
+  })
+  return items
+}
+
+/**
+ * Una fila de barras: el contenido de un array de enteros.
+ *
+ * `valueBars` apila las barras en profundidad (una por fila), que vale para
+ * comparar dos o tres escalares sueltos. Un array necesita lo contrario: ir en
+ * línea a lo largo de x, como `charRow`, para que el cursor pueda señalar una
+ * posición concreta debajo y se vea QUÉ celda se está comparando.
+ *
+ * La altura dice el valor y la etiqueta lo repite: el dibujo da la forma de un
+ * vistazo —qué sobresale, qué está ordenado— y el número da el dato exacto.
+ * Una de las dos cosas sola no basta.
+ */
+export function barRow(values, opts = {}) {
+  const {
+    y = 0, prefix = 'a', maxHeight = 5, peak: dado = null,
+    toneOf = null, subOf = null, hayMas = false,
+  } = opts
+  // `null` = celda que existe pero no se ha escrito. Es el estado real de la
+  // memoria justo después de un malloc, y hay media docena de ejercicios cuyo
+  // bucle consiste precisamente en pasar de eso a un valor. Dibujarla con un
+  // cero sería mentir: el cero es un valor, la basura no.
+  const nums = (values || []).map((v) => (v === null || v === undefined ? null : Number(v) || 0))
+  const conValor = nums.filter((v) => v !== null)
+  const peak = dado && dado > 0 ? dado : Math.max(1, ...conValor.map(Math.abs))
+  const items = nums.map((v, i) => ({
+    key: `${prefix}${i}`,
+    x: i, y,
+    h: v === null ? 1 : Math.min(maxHeight, Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight))),
+    label: v === null ? '?' : String(v),
+    tone: v === null ? 'ghost' : toneOf ? toneOf(v, i) : 'base',
+    hatch: v !== null && toneOf ? toneOf(v, i) === 'accent' : false,
+    sub: subOf ? subOf(v, i) : undefined,
+  }))
+  if (hayMas) {
+    // Había más elementos de los que caben. Decirlo con una celda fantasma y
+    // no callarlo: si no, el alumno cuenta cinco y cree que el array tiene cinco.
+    items.push({ key: `${prefix}mas`, x: nums.length, y, h: 1, label: '…', tone: 'ghost' })
+  }
+  return items
+}
+
+/**
+ * Barras de altura proporcional al valor. Aquí la altura SÍ es el significado,
+ * así que los índices crecen hacia el fondo para que una barra alta nunca tape
+ * a la de detrás.
+ */
+export function valueBars(values, opts = {}) {
+  const { x = 0, prefix = 'v', maxHeight = 6, toneOf = null, peak: dada = null } = opts
+  const nums = (values || []).map((v) => Number(v) || 0)
+  // La escala puede venir dada desde fuera para que no cambie entre pasos.
+  const peak = dada && dada > 0 ? dada : Math.max(1, ...nums.map(Math.abs))
+  return nums.map((v, i) => ({
+    key: `${prefix}${i}`,
+    // y creciente = más al fondo: las barras posteriores no ocultan a las previas
+    x, y: nums.length - 1 - i,
+    // Con escala dada, un valor fuera de rango (basura sin inicializar) se
+    // recorta en vez de estirar el dibujo hasta reventarlo.
+    h: Math.min(maxHeight, Math.max(1, Math.round((Math.abs(v) / peak) * maxHeight))),
+    // Las barras ocupan el eje `y`, así que su nombre sale por `x`: hacia
+    // delante caería dentro de la barra vecina y no se leería ninguno.
+    subCell: { dx: 1, dy: 0 },
+    label: String(v),
+    tone: toneOf ? toneOf(v, i) : 'base',
+    hatch: toneOf ? toneOf(v, i) === 'accent' : false,
+  }))
+}
+
+/** Los 8 bits de un byte, de bit 7 a bit 0 (como se imprimen). */
+export function bitRow(value, opts = {}) {
+  const { y = 0, prefix = 'b', bits = 8, toneOf = null, subOf = null } = opts
+  const n = Number(value) || 0
+  const out = []
+  for (let i = bits - 1, col = 0; i >= 0; i--, col++) {
+    const bit = (n >> i) & 1
+    out.push({
+      key: `${prefix}${i}`,
+      x: col, y, h: 1,
+      label: String(bit),
+      // La potencia es el rótulo por defecto, pero en swap_bits o reverse_bits
+      // lo que hay que leer no es 2^i sino de qué mitad viene cada bit.
+      sub: subOf ? subOf(bit, i) : `2^${i}`,
+      tone: toneOf ? toneOf(bit, i) : bit ? 'accent' : 'base',
+      hatch: bit === 1,
+    })
+  }
+  return out
+}
+
+/** Nodos de lista enlazada: cada nodo es una losa y el enlace una llamada. */
+export function listNodes(values, opts = {}) {
+  const { y = 0, prefix = 'n', gap = 2, toneOf = null } = opts
+  const items = (values || []).map((v, i) => ({
+    key: `${prefix}${i}`,
+    x: i * gap, y, h: 1,
+    label: String(v),
+    sub: i === (values.length - 1) ? 'next → NULL' : 'next →',
+    tone: toneOf ? toneOf(v, i) : 'base',
+    hatch: toneOf ? toneOf(v, i) === 'accent' : false,
+  }))
+  return items
+}
+
+/** Matriz 2D (flood_fill): una losa por celda. */
+export function grid2d(rows, opts = {}) {
+  const { prefix = 'g', toneOf = null } = opts
+  const out = []
+  ;(rows || []).forEach((row, ry) => {
+    String(row).split('').forEach((ch, rx) => {
+      out.push({
+        key: `${prefix}${ry}_${rx}`,
+        x: rx, y: ry, h: 1,
+        label: displayChar(ch),
+        tone: toneOf ? toneOf(ch, rx, ry) : 'base',
+        hatch: toneOf ? toneOf(ch, rx, ry) === 'accent' : false,
+      })
+    })
+  })
+  return out
+}
+
+/** Pastilla con línea guía anclada a una celda. */
+export function callout(key, x, y, text, opts = {}) {
+  const { z = 1, dx = 96, dy = -58, tone = 'accent' } = opts
+  return { type: 'callout', key, x, y, z, text, dx, dy, tone }
+}
+
+/** Índice visual de un puntero sobre una fila (i, j, start, end…). */
+export function pointer(key, x, y, name, opts = {}) {
+  const { dx = 0, dy = 62, tone = 'accent' } = opts
+  return { type: 'callout', key, x, y, z: 0, text: name, dx, dy, tone }
+}

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
-import { exercisesByLevel } from '@/data/index'
+import { catalogoPorNivel } from '@/data/catalogo'
 
 const NAV_ITEMS = [
   { to: '/',            icon: Home,     label: 'Inicio'    },
@@ -19,11 +19,19 @@ const NAV_ITEMS = [
   { to: '/progreso',    icon: BarChart2, label: 'Progreso' },
 ]
 
+/* Los totales NO se escriben a mano.
+   Estaban puestos a dedo aquí y otra vez en Home.jsx, y los dos se habían
+   quedado atrás: decían 12/17/15/3 cuando el catálogo tiene 12/19/15/10. El
+   Garaje prometía 3 ejercicios y hay 10, así que la barra de progreso mentía
+   sobre cuánto queda y nueve ejercicios no se veían al navegar por niveles.
+   Una constante duplicada no se actualiza en los dos sitios: se deriva. */
+const totalDe = (nivel) => (catalogoPorNivel[nivel] || []).length
+
 const LEVELS = [
-  { nivel: 1, emoji: '🍳', room: 'Cocina',      total: 12, to: '/ejercicios/1', color: 'text-purple-600', activeBg: 'bg-purple-50', activeBar: 'bg-purple-500' },
-  { nivel: 2, emoji: '🛋️', room: 'Salón',       total: 17, to: '/ejercicios/2', color: 'text-green-600',  activeBg: 'bg-green-50',  activeBar: 'bg-green-500'  },
-  { nivel: 3, emoji: '🛏️', room: 'Dormitorio',  total: 15, to: '/ejercicios/3', color: 'text-orange-600', activeBg: 'bg-orange-50', activeBar: 'bg-orange-500' },
-  { nivel: 4, emoji: '🔧', room: 'Garaje',       total: 3,  to: '/ejercicios/4', color: 'text-red-600',    activeBg: 'bg-red-50',    activeBar: 'bg-red-500'    },
+  { nivel: 1, emoji: '🍳', room: 'Cocina', to: '/ejercicios/1', color: 'text-purple-600', activeBg: 'bg-purple-50', activeBar: 'bg-purple-500' },
+  { nivel: 2, emoji: '🛋️', room: 'Salón', to: '/ejercicios/2', color: 'text-green-600',  activeBg: 'bg-green-50',  activeBar: 'bg-green-500'  },
+  { nivel: 3, emoji: '🛏️', room: 'Dormitorio', to: '/ejercicios/3', color: 'text-orange-600', activeBg: 'bg-orange-50', activeBar: 'bg-orange-500' },
+  { nivel: 4, emoji: '🔧', room: 'Garaje',  to: '/ejercicios/4', color: 'text-red-600',    activeBg: 'bg-red-50',    activeBar: 'bg-red-500'    },
 ]
 
 export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
@@ -103,8 +111,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
           )}
         </div>
 
-        {LEVELS.map(({ nivel, emoji, room, total, to, color, activeBg, activeBar }) => {
-          const levelExs = exercisesByLevel[nivel] ?? []
+        {LEVELS.map(({ nivel, emoji, room, to, color, activeBg, activeBar }) => {
+          const total = totalDe(nivel)
+          const levelExs = catalogoPorNivel[nivel] ?? []
           const dominados = levelExs.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length
           const pct = Math.round((dominados / (levelExs.length || 1)) * 100)
 

@@ -3,7 +3,7 @@ export default {
   nombre: 'pgcd',
   nivel: 3,
   dificultad: 'medio',
-  tipoEntrega: 'funcion',
+  tipoEntrega: 'programa',
   archivosEsperados: ['pgcd.c'],
   // El subject real (programa con argv) permite printf, atoi, malloc, free.
   // La plataforma redibuja el ejercicio como función pura (sin I/O ni alloc),
@@ -12,7 +12,7 @@ export default {
 
   subject: `Assignment name  : pgcd
 Expected files   : pgcd.c
-Allowed functions: none
+Allowed functions: printf, atoi, malloc, free
 --------------------------------------------------------------------------------
 
 Write a function that takes two unsigned int as parameters and returns their
@@ -91,15 +91,6 @@ Imprime el resultado.`,
     ],
   },
 
-  animacion: {
-    "tipo": "recursion",
-    "config": {
-      "fn": "pgcd",
-      "a": 48,
-      "b": 18
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -142,119 +133,18 @@ Imprime el resultado.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=pgcd.c
-file2=../../../../rendu/pgcd/pgcd.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "2" "8" > out1.txt 2>/dev/null
-    ./out2 "2" "8" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "98" > out1.txt 2>/dev/null
-    ./out2 "98" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "42" "12" > out1.txt 2>/dev/null
-    ./out2 "42" "12" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "42" "10" > out1.txt 2>/dev/null
-    ./out2 "42" "10" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["2","8"], salida: "2\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["98"], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["42","12"], salida: "6\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["42","10"], salida: "2\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'iterativo',
       nombre: 'Iterativo con while (Euclides)',
       descripcion: 'La versión clásica. Más eficiente en memoria que la recursiva.',
       recomendada: true,
-      codigo: `unsigned int\tpgcd(unsigned int a, unsigned int b)
+      codigo: `#include <stdio.h>
+#include <stdlib.h>
+
+unsigned int\tpgcd(unsigned int a, unsigned int b)
 {
 \tunsigned int\ttmp;
 
@@ -265,6 +155,14 @@ file2=../../../../rendu/pgcd/pgcd.c
 \t\ta = tmp;
 \t}
 \treturn (a);
+}
+
+int\tmain(int argc, char **argv)
+{
+\tif (argc == 3)
+\t\tprintf("%u", pgcd(atoi(argv[1]), atoi(argv[2])));
+\tprintf("\\n");
+\treturn (0);
 }`,
     },
     {
@@ -272,11 +170,22 @@ file2=../../../../rendu/pgcd/pgcd.c
       nombre: 'Recursivo',
       descripcion: 'pgcd(b, a%b) si b!=0, sino a. Elegante y corto.',
       recomendada: false,
-      codigo: `unsigned int\tpgcd(unsigned int a, unsigned int b)
+      codigo: `#include <stdio.h>
+#include <stdlib.h>
+
+unsigned int\tpgcd(unsigned int a, unsigned int b)
 {
 \tif (b == 0)
 \t\treturn (a);
 \treturn (pgcd(b, a % b));
+}
+
+int\tmain(int argc, char **argv)
+{
+\tif (argc == 3)
+\t\tprintf("%u", pgcd(atoi(argv[1]), atoi(argv[2])));
+\tprintf("\\n");
+\treturn (0);
 }`,
     },
   
@@ -399,12 +308,6 @@ while (b) {
     },
   ],
 
-  bajoCelCapot: `PGCD = "Plus Grand Commun Diviseur" (en francés) = GCD (Greatest Common Divisor).
-El algoritmo de Euclides se basa en: gcd(a,b) = gcd(b, a mod b).
-Demostración: si d divide a y b, también divide a-b, y por extensión a mod b.
-Se converge en O(log(min(a,b))) iteraciones — muy eficiente.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El algoritmo de Euclides con tmp es la pieza central. Memorizar: while(b){tmp=b;b=a%b;a=tmp;} return a. Se usa en lcm, criptografía RSA y muchos algoritmos.',
   relacionados: ['lcm', 'add_prime_sum', 'fprime'],
 }

@@ -1,144 +1,186 @@
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 
-const ROOM_COLORS = {
-  cocina:     { border: 'border-purple-400', bg: 'bg-purple-50',  text: 'text-purple-700'  },
-  'salón':    { border: 'border-green-400',  bg: 'bg-green-50',   text: 'text-green-700'   },
-  dormitorio: { border: 'border-orange-400', bg: 'bg-orange-50',  text: 'text-orange-700'  },
-  garaje:     { border: 'border-red-400',    bg: 'bg-red-50',     text: 'text-red-700'     },
-}
+/* ─────────────────────────────────────────────────────────────────────────────
+   El método Campayo aplicado a un ejercicio.
 
-function Step({ number, title, color, children }) {
+   QUÉ SE ARREGLÓ
+   --------------
+   1. El texto se perdía. `datosPuros` se pintaba como
+      `<code className="shrink-0">` dentro de un flex: el código se negaba a
+      encoger, empujaba la nota fuera del panel y el recuadro crecía 200 px de
+      alto con todo su contenido invisible a la derecha. Ahora cada dato es un
+      bloque: el código arriba, la nota debajo, los dos con salto de línea.
+
+   2. Cinco acentos compitiendo. Azul, ámbar, rosa, el color de la habitación y
+      verde, uno por paso. El color no decía nada —ningún paso es más urgente
+      que otro—, solo hacía ruido. Un solo acento, y el número distingue.
+
+   3. Mucho texto que no era de este ejercicio. El paso 5 entero y el pie del
+      paso 1 son consejo genérico, idéntico en los 56 ejercicios: ocupaban casi
+      la mitad del panel repitiendo lo mismo. Bajan a un desplegable que se abre
+      cuando hace falta. Lo que queda arriba es lo que cambia de un ejercicio a
+      otro.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+function Paso({ n, titulo, children }) {
   return (
-    <div className={clsx('rounded-2xl border-l-4 p-4 space-y-2', color.border, color.bg)}>
-      <div className="flex items-center gap-2">
-        <span className={clsx('h-6 w-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 text-white', color.badge)}>
-          {number}
+    <section className="rounded-xl border border-line bg-surface p-3.5">
+      <div className="mb-2 flex items-center gap-2">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-black text-white">
+          {n}
         </span>
-        <p className={clsx('text-xs font-bold uppercase tracking-wide', color.text)}>{title}</p>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{titulo}</h3>
       </div>
       {children}
+    </section>
+  )
+}
+
+const MONO = { fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantLigatures: 'none' }
+
+/** Un trozo de código citado: envuelve, nunca se sale del panel. */
+function Codigo({ children, className }) {
+  return (
+    <code className={clsx('block break-words text-[11px] text-accent-ink', className)} style={MONO}>
+      {children}
+    </code>
+  )
+}
+
+function Fichas({ items }) {
+  if (!items?.length) return null
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((a, i) => (
+        <span
+          key={i}
+          className="rounded-md border border-line bg-sunk px-2 py-0.5 text-[11px] text-ink-soft"
+          style={MONO}
+        >
+          {a}
+        </span>
+      ))}
     </div>
   )
 }
 
+/** El consejo que es igual en los 56 ejercicios, plegado y fuera del camino. */
+function ComoSeUsa() {
+  return (
+    <details className="group rounded-xl border border-line bg-sunk px-3.5 py-2.5">
+      <summary className="cursor-pointer list-none text-[11px] font-semibold text-ink-soft outline-none">
+        Cómo se usa este método
+        <span className="ml-1 inline-block text-ink-faint transition-transform group-open:rotate-90">›</span>
+      </summary>
+      <ul className="mt-2.5 space-y-1.5 text-[11px] leading-relaxed text-ink-soft">
+        <li>Explica el paso 1 en voz alta como a un niño de 5 años. Si no puedes, aún no lo entiendes.</li>
+        <li>Escribe el código a mano mientras lo dices en voz alta.</li>
+        <li>Visualiza la imagen absurda justo antes de escribir cada línea clave.</li>
+        <li>Repasa hoy, mañana, en una semana y en un mes.</li>
+      </ul>
+      <Link
+        to="/progreso"
+        className="mt-2.5 inline-block text-[11px] font-semibold text-accent-ink underline underline-offset-2"
+      >
+        Ver mi calendario de repasos →
+      </Link>
+    </details>
+  )
+}
+
 export default function CampayoMethodCard({ exercise }) {
-  const { campayoMetodo, palacio, relacionados = [] } = exercise
+  const { campayoMetodo, palacio, relacionados = [] } = exercise || {}
 
   if (!campayoMetodo) {
     return (
-      <div className="py-16 text-center text-zinc-400">
-        <p className="text-4xl mb-3">🚧</p>
-        <p className="text-sm">Metodología Campayo en construcción para este ejercicio</p>
-      </div>
+      <p className="py-12 text-center text-sm text-ink-faint">
+        Este ejercicio aún no tiene método Campayo.
+      </p>
     )
   }
 
-  const roomColor = ROOM_COLORS[palacio?.habitacion] ?? { border: 'border-zinc-300', bg: 'bg-zinc-50', text: 'text-zinc-600' }
+  const { feynman, datosPuros = [], asociaciones = [] } = campayoMetodo
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-1">
-        <span className="text-lg">🧠</span>
-        <h2 className="text-sm font-bold text-zinc-800">Sistema Ramón Campayo — 5 pasos</h2>
-      </div>
+    <div className="space-y-2.5">
+      {feynman && (
+        <Paso n={1} titulo="La lógica, en tus palabras">
+          <p className="whitespace-pre-line text-[13px] leading-relaxed text-ink">{feynman}</p>
+        </Paso>
+      )}
 
-      {/* Paso 1 — Feynman */}
-      <Step number={1} title="Comprende la lógica · Método Feynman" color={{ border: 'border-blue-400', bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-500' }}>
-        <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-line">
-          {campayoMetodo.feynman}
-        </p>
-        <p className="text-[11px] text-blue-500 italic">
-          Explícalo en voz alta como si se lo contaras a un niño de 5 años. Si no puedes, no lo has entendido aún.
-        </p>
-      </Step>
+      {datosPuros.length > 0 && (
+        <Paso n={2} titulo="Lo que hay que memorizar tal cual">
+          <div className="space-y-1.5">
+            {datosPuros.map((d, i) => (
+              <div key={i} className="rounded-lg border border-line bg-paper px-2.5 py-1.5">
+                <Codigo>{d.elemento}</Codigo>
+                {d.nota && <p className="mt-0.5 text-[11px] leading-snug text-ink-faint">{d.nota}</p>}
+              </div>
+            ))}
+          </div>
+        </Paso>
+      )}
 
-      {/* Paso 2 — Datos Puros */}
-      <Step number={2} title="Aísla los Datos Puros" color={{ border: 'border-amber-400', bg: 'bg-amber-50', text: 'text-amber-700', badge: 'bg-amber-500' }}>
-        <p className="text-[11px] text-amber-600 mb-2">
-          Lo que NO puedes deducir por lógica y debes memorizar literalmente:
-        </p>
-        <div className="space-y-2">
-          {campayoMetodo.datosPuros.map((d, i) => (
-            <div key={i} className="flex items-start gap-2 bg-white rounded-lg px-3 py-2 border border-amber-100">
-              <code className="text-xs font-mono font-bold text-amber-800 shrink-0 mt-0.5">{d.elemento}</code>
-              {d.nota && <span className="text-[11px] text-zinc-500">— {d.nota}</span>}
-            </div>
-          ))}
-        </div>
-      </Step>
+      {asociaciones.length > 0 && (
+        <Paso n={3} titulo="La imagen absurda que lo fija">
+          <div className="space-y-1.5">
+            {asociaciones.map((a, i) => (
+              <div key={i} className="rounded-lg border border-line bg-paper px-2.5 py-1.5">
+                <Codigo>{a.dato}</Codigo>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">{a.imagen}</p>
+              </div>
+            ))}
+          </div>
+        </Paso>
+      )}
 
-      {/* Paso 3 — Asociaciones Inverosímiles */}
-      <Step number={3} title="Asociaciones Inverosímiles" color={{ border: 'border-pink-400', bg: 'bg-pink-50', text: 'text-pink-700', badge: 'bg-pink-500' }}>
-        <p className="text-[11px] text-pink-600 mb-2">
-          Imágenes absurdas y ridículas — cuanto más exageradas, mejor las recuerda el cerebro:
-        </p>
-        <div className="space-y-2">
-          {campayoMetodo.asociaciones.map((a, i) => (
-            <div key={i} className="rounded-xl bg-white border border-pink-100 p-3">
-              <code className="text-[11px] font-mono font-bold text-pink-700 block mb-1">{a.dato}</code>
-              <p className="text-xs text-zinc-700 leading-relaxed">🎨 {a.imagen}</p>
-            </div>
-          ))}
-        </div>
-      </Step>
-
-      {/* Paso 4 — Palacio de la Memoria */}
-      {palacio && (
-        <Step number={4} title="Palacio de la Memoria" color={{ border: roomColor.border, bg: roomColor.bg, text: roomColor.text, badge: 'bg-zinc-600' }}>
-          <div className="flex items-start gap-3">
-            <span className="text-4xl shrink-0">{palacio.emoji}</span>
-            <div className="space-y-1">
-              <p className="text-sm font-bold text-zinc-800">{palacio.personaje}</p>
-              <p className="text-xs text-zinc-500">
-                📍 {palacio.habitacion}{palacio.mueble ? ` · ${palacio.mueble}` : ''}
+      {palacio?.historia && (
+        <Paso n={4} titulo="Dónde vive en tu palacio">
+          <div className="flex items-start gap-2.5">
+            <span className="shrink-0 text-3xl leading-none">{palacio.emoji}</span>
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-[13px] font-semibold text-ink">{palacio.personaje}</p>
+              <p className="text-[11px] text-ink-faint">
+                {palacio.habitacion}
+                {palacio.mueble ? ` · ${palacio.mueble}` : ''}
               </p>
-              <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-line mt-1">{palacio.historia}</p>
+              <p className="whitespace-pre-line pt-0.5 text-[12px] leading-relaxed text-ink-soft">
+                {palacio.historia}
+              </p>
             </div>
           </div>
           {palacio.anclas?.length > 0 && (
-            <div className="mt-3">
-              <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">⚓ Anclas</p>
-              <div className="flex flex-wrap gap-1.5">
-                {palacio.anclas.map((a, i) => (
-                  <span key={i} className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white border border-zinc-200 text-zinc-700">
-                    {a}
-                  </span>
-                ))}
-              </div>
+            <div className="mt-2.5">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">Anclas</p>
+              <Fichas items={palacio.anclas} />
             </div>
           )}
-        </Step>
+        </Paso>
       )}
 
-      {/* Paso 5 — Sentidos + Repetición Espaciada */}
-      <Step number={5} title="Todos los sentidos · Repetición Espaciada" color={{ border: 'border-green-400', bg: 'bg-green-50', text: 'text-green-700', badge: 'bg-green-500' }}>
-        <ul className="space-y-1.5 text-sm text-zinc-700">
-          <li className="flex gap-2"><span>✍️</span><span>Escribe el código a mano mientras lo dices en voz alta</span></li>
-          <li className="flex gap-2"><span>🗣️</span><span>Gesticula y muévete mientras explicas cada paso</span></li>
-          <li className="flex gap-2"><span>👁️</span><span>Visualiza la imagen absurda antes de escribir cada línea clave</span></li>
-          <li className="flex gap-2"><span>📅</span><span>Repasa hoy, mañana, en 1 semana y en 1 mes (sistema Leitner)</span></li>
-        </ul>
-        <Link
-          to="/progreso"
-          className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-green-700 hover:text-green-900 underline"
-        >
-          Ver mi calendario de repasos →
-        </Link>
-        {relacionados.length > 0 && (
-          <div className="mt-3">
-            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">🔗 Ejercicios relacionados</p>
-            <div className="flex flex-wrap gap-1.5">
-              {relacionados.map(id => (
-                <Link key={id} to={`/ejercicio/${id}`}
-                  className="text-xs px-2.5 py-1 rounded-md border border-zinc-200 hover:bg-zinc-50 text-zinc-600 font-mono transition-colors">
-                  {id}
-                </Link>
-              ))}
-            </div>
+      <ComoSeUsa />
+
+      {relacionados.length > 0 && (
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">
+            Se parece a
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {relacionados.map((id) => (
+              <Link
+                key={id}
+                to={`/ejercicio/${id}`}
+                className="rounded-md border border-line px-2 py-0.5 text-[11px] text-ink-soft transition-colors hover:border-accent-line hover:text-accent-ink"
+                style={MONO}
+              >
+                {id}
+              </Link>
+            ))}
           </div>
-        )}
-      </Step>
+        </div>
+      )}
     </div>
   )
 }

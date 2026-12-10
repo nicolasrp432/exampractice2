@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -8,13 +8,82 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import confetti from 'canvas-confetti'
-import { allExercises } from '@/data/index'
-import Memory3DVisualizer from '@/components/three/Memory3DVisualizer'
-import BitSwitches3D from '@/components/three/BitSwitches3D'
-import LinkedList3D from '@/components/three/LinkedList3D'
-import StackFrames3DVisualizer from '@/components/three/StackFrames3DVisualizer'
+import { useEjercicio } from '@/hooks/useEjercicio'
+import { catalogo } from '@/data/catalogo'
+import CuandoSeVe from '@/components/common/CuandoSeVe'
+
+// Los cuatro traen three.js: 512 KB que se descargaban al abrir la página
+// aunque los visores estén por debajo del pliegue. Ahora llegan cuando el
+// alumno se acerca a ellos.
+const Memory3DVisualizer = lazy(() => import('@/components/three/Memory3DVisualizer'))
+const BitSwitches3D = lazy(() => import('@/components/three/BitSwitches3D'))
+const LinkedList3D = lazy(() => import('@/components/three/LinkedList3D'))
+/* Los dos pilares que no tenían nada que tocar. No son visores 3D: reutilizan
+   `IsometricStage`, el mismo escenario de las 56 lecciones, así que pesan
+   kilobytes y no megas. */
+const ArgvExplorer = lazy(() => import('@/components/iso/ArgvExplorer'))
+const AsciiExplorer = lazy(() => import('@/components/iso/AsciiExplorer'))
+const FlagExplorer = lazy(() => import('@/components/iso/FlagExplorer'))
+const StackFrames3DVisualizer = lazy(() => import('@/components/three/StackFrames3DVisualizer'))
+
+function Cargando3D() {
+  return (
+    <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-zinc-200 text-sm text-zinc-400">
+      Preparando el modelo 3D…
+    </div>
+  )
+}
+
+/** Un visor 3D que no se descarga hasta que se va a ver. */
+function Visor({ children }) {
+  return (
+    <CuandoSeVe aviso={<Cargando3D />}>
+      <Suspense fallback={<Cargando3D />}>{children}</Suspense>
+    </CuandoSeVe>
+  )
+}
+import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import { PATTERN_ARCHETYPES } from '@/data/exerciseThinkingRegistry'
+
+/**
+ * El ejercicio del examen que mejor enseña cada pilar.
+ *
+ * Solo para los que no tenían nada. Donde ya hay un visor que funciona
+ * —memoria, bits, stack, listas— no se toca: cambiarlo por esto sería tirar
+ * algo que explica bien para poner otra cosa que también explica bien.
+ *
+ *   ascii-numbers → `rot_13` desplaza cada letra 13 posiciones: el bucle
+ *                   enseña el carácter y su número a la vez.
+ *   argc-argv     → `do_op` recibe TRES argumentos, así que se ve que argv no
+ *                   es «el argumento» sino una fila de ellos.
+ *   flags-state   → `str_capitalizer` lleva una bandera `capitalize` que se
+ *                   enciende y se apaga mientras recorre la frase.
+ */
+const EJERCICIO_DEL_PILAR = {
+  'ascii-numbers': 'rot_13',
+  'argc-argv': 'do_op',
+  'flags-state': 'str_capitalizer',
+}
+
+function PilarConEjercicio({ id }) {
+  // Diferido: esta página tiraba de `@/data/index`, que importa los 56
+  // ejercicios de forma estática, así que abrir Fundamentos descargaba 498 KB
+  // de datos para enseñar tres recorridos.
+  const { ejercicio } = useEjercicio(id)
+  if (!ejercicio) return null
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h3 className="text-sm font-bold text-zinc-800">Míralo en un ejercicio del examen</h3>
+        <Link to={`/ejercicio/${id}`} className="text-xs font-semibold text-blue-600 hover:underline">
+          {id} →
+        </Link>
+      </div>
+      <RecorridoOficial exercise={ejercicio} />
+    </div>
+  )
+}
 
 // ─── 8 Pilares Fundamentales ───────────────────────────────────────────────────
 const FUNDAMENTALS_MODULES = [
@@ -137,7 +206,7 @@ const FUNDAMENTALS_MODULES = [
       { code: 'c - 32', desc: 'Convierte minúscula a mayúscula (porque \'a\'(97) - 32 = \'A\'(65))' },
       { code: 'c - \'0\'', desc: 'Convierte un char numérico en su entero real para ft_atoi' },
     ],
-    interactive3D: 'none',
+    interactive3D: 'ascii',
     quiz: {
       question: '¿Cuál es el valor resultante de la expresión: \'c\' - \'a\'?',
       options: [
@@ -189,7 +258,7 @@ const FUNDAMENTALS_MODULES = [
       { code: 'write(1, "\\n", 1);', desc: 'En 42: si argc no es el esperado, siempre se imprime solo un salto de línea' },
       { code: 'return (0);', desc: 'Indica al sistema operativo que el programa terminó con éxito' },
     ],
-    interactive3D: 'none',
+    interactive3D: 'argv',
     quiz: {
       question: 'Si ejecutas en la terminal "./a.out hello world", ¿cuánto vale "argc" y qué contiene "argv[1]"?',
       options: [
@@ -215,7 +284,7 @@ const FUNDAMENTALS_MODULES = [
       { code: 'if (!seen[(unsigned char)str[i]])', desc: 'Solo imprime si la bandera de esa letra estaba apagada' },
       { code: 'seen[(unsigned char)str[i]] = 1;', desc: 'Marca la letra como vista para no repetirla jamás' },
     ],
-    interactive3D: 'none',
+    interactive3D: 'flags',
     quiz: {
       question: 'En los ejercicios "inter" o "union", ¿para qué sirve crear un array "int seen[256] = {0}"?',
       options: [
@@ -230,19 +299,27 @@ const FUNDAMENTALS_MODULES = [
 ]
 
 export default function Fundamentos() {
-  const [activeTab, setActiveTab] = useState('academia') // 'academia' | 'metodo' | 'laboratorio' | 'quizzes'
+  const [activeTab, setActiveTab] = useState('academia') // 'academia' | 'metodo' | 'quizzes'
+
+  /* HABÍA UNA PESTAÑA «LABORATORIO 3D» Y MONTABA LOS MISMOS CUATRO VISORES
+     ----------------------------------------------------------------------
+     Los cuatro componentes 3D ya aparecen dentro del pilar que explican, con
+     los datos de ese pilar. La pestaña los repetía con valores inventados
+     —initialValue={42}, initialValues={[42, 13, 7, 99]}, "42 C School"—, sin
+     concepto detrás y sin nada que los relacionara con lo que el alumno está
+     estudiando. El visor es bueno; verlo suelto no enseña nada.
+
+     Así que el 3D se queda donde significa algo y desaparece donde no. Esto
+     es lo que había de «3D sin sentido»: no los visores, su segunda copia. */
   const [selectedModuleId, setSelectedModuleId] = useState(FUNDAMENTALS_MODULES[0].id)
   const [quizAnswers, setQuizAnswers] = useState({})
-  const [active3DLab, setActive3DLab] = useState('memory') // 'memory' | 'bits' | 'list' | 'stack'
   const [selectedExerciseExample, setSelectedExerciseExample] = useState('first_word')
 
   const selectedModule = useMemo(() => {
     return FUNDAMENTALS_MODULES.find((m) => m.id === selectedModuleId) || FUNDAMENTALS_MODULES[0]
   }, [selectedModuleId])
 
-  const targetExercise = useMemo(() => {
-    return allExercises.find((e) => e.id === selectedExerciseExample) || allExercises[0]
-  }, [selectedExerciseExample])
+  const { ejercicio: targetExercise } = useEjercicio(selectedExerciseExample)
 
   const handleQuizAnswer = (moduleId, optionIndex, correctIndex) => {
     const isCorrect = optionIndex === correctIndex
@@ -308,18 +385,6 @@ export default function Fundamentos() {
           >
             <Brain size={14} className="text-indigo-600" />
             <span>Razonamiento &amp; Arquetipos</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('laboratorio')}
-            className={clsx(
-              'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
-              activeTab === 'laboratorio'
-                ? 'bg-white text-zinc-900 shadow-xs font-semibold'
-                : 'text-zinc-500 hover:text-zinc-800'
-            )}
-          >
-            <Box size={14} />
-            <span>Laboratorio 3D</span>
           </button>
           <button
             onClick={() => setActiveTab('quizzes')}
@@ -453,7 +518,16 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-indigo-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Interactúa con la Memoria en 3D</h3>
                   </div>
-                  <Memory3DVisualizer initialType="string" initialText="42 Madrid" />
+                  {/* `pointers` y no `string`: los pilares 1 y 2 usaban el
+                      mismo visor abierto en la misma vista, así que enseñaban
+                      lo mismo dos veces. El 1 va de `&x` y `*ptr`; el 2, del
+                      `'\0'`. El componente ya sabía hacer las dos. */}
+                  <Visor>
+                    <Memory3DVisualizer
+                      initialType={selectedModule.id === 'memory-pointers' ? 'pointers' : 'string'}
+                      initialText="42 Madrid"
+                    />
+                  </Visor>
                 </div>
               )}
 
@@ -463,7 +537,7 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-emerald-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Prueba los 8 Interruptores en 3D</h3>
                   </div>
-                  <BitSwitches3D initialValue={42} />
+                  <Visor><BitSwitches3D initialValue={42} /></Visor>
                 </div>
               )}
 
@@ -473,7 +547,37 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-purple-600" />
                     <h3 className="text-sm font-bold text-zinc-800">Visualizador de Stack Frames y Punteros en 3D</h3>
                   </div>
-                  <StackFrames3DVisualizer />
+                  <Visor><StackFrames3DVisualizer /></Visor>
+                </div>
+              )}
+
+              {selectedModule.interactive3D === 'flags' && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-teal-600" />
+                    <h3 className="text-sm font-bold text-zinc-800">La misma bandera, tres ejercicios</h3>
+                  </div>
+                  <Visor><FlagExplorer /></Visor>
+                </div>
+              )}
+
+              {selectedModule.interactive3D === 'argv' && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-amber-600" />
+                    <h3 className="text-sm font-bold text-zinc-800">De la línea de órdenes a argv</h3>
+                  </div>
+                  <Visor><ArgvExplorer /></Visor>
+                </div>
+              )}
+
+              {selectedModule.interactive3D === 'ascii' && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-sky-600" />
+                    <h3 className="text-sm font-bold text-zinc-800">Las letras, con su número delante</h3>
+                  </div>
+                  <Visor><AsciiExplorer /></Visor>
                 </div>
               )}
 
@@ -483,7 +587,7 @@ export default function Fundamentos() {
                     <Sparkles size={16} className="text-blue-600" />
                     <h3 className="text-sm font-bold text-zinc-800">El Tren de Nodos en 3D</h3>
                   </div>
-                  <LinkedList3D initialValues={[42, 13, 7, 99]} />
+                  <Visor><LinkedList3D initialValues={[42, 13, 7, 99]} /></Visor>
                 </div>
               )}
 
@@ -543,6 +647,24 @@ export default function Fundamentos() {
               )}
             </motion.div>
           </div>
+
+          {/* Tres pilares —ASCII, argc/argv y banderas— no tenían cacharro
+              propio, y además de dárselo conservan esto: el recorrido completo
+              de un ejercicio de verdad. Los dos se complementan y no se pisan.
+              El cacharro deja probar TU caso —tu línea de órdenes, tu texto— y
+              el recorrido enseña el caso real, ejecutado, con sus variables en
+              cada paso. Es el mismo componente que usa la ficha, con el mismo
+              código.
+
+              A lo ancho de las doce columnas, no dentro de las ocho del
+              detalle: el recorrido trae su propia rejilla de dos columnas y
+              encajado en 653 px el dibujo se quedaba del tamaño de un sello
+              mientras media pantalla estaba en blanco. */}
+          {EJERCICIO_DEL_PILAR[selectedModule.id] && (
+            <div className="lg:col-span-12">
+              <PilarConEjercicio id={EJERCICIO_DEL_PILAR[selectedModule.id]} />
+            </div>
+          )}
         </div>
       )}
 
@@ -567,7 +689,7 @@ export default function Fundamentos() {
                 onChange={(e) => setSelectedExerciseExample(e.target.value)}
                 className="px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 font-semibold text-xs text-zinc-800 outline-none focus:border-indigo-500"
               >
-                {allExercises.map((ex) => (
+                {catalogo.map((ex) => (
                   <option key={ex.id} value={ex.id}>
                     Nivel {ex.nivel} · {ex.nombre} ({ex.tipoEntrega})
                   </option>
@@ -576,70 +698,7 @@ export default function Fundamentos() {
             </div>
           </div>
 
-          <AlgorithmThinkingGuide exercise={targetExercise} />
-        </div>
-      )}
-
-      {/* ─── TAB 3: LABORATORIO 3D ────────────────────────────────────────── */}
-      {activeTab === 'laboratorio' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setActive3DLab('memory')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'memory'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Box size={16} />
-              <span>Memoria &amp; Punteros 3D</span>
-            </button>
-            <button
-              onClick={() => setActive3DLab('stack')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'stack'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Layers size={16} />
-              <span>Stack Frames &amp; Funciones 3D</span>
-            </button>
-            <button
-              onClick={() => setActive3DLab('bits')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'bits'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Binary size={16} />
-              <span>Interruptores de Bits 3D</span>
-            </button>
-            <button
-              onClick={() => setActive3DLab('list')}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all',
-                active3DLab === 'list'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Network size={16} />
-              <span>Listas Enlazadas 3D</span>
-            </button>
-          </div>
-
-          <div>
-            {active3DLab === 'memory' && <Memory3DVisualizer initialType="string" initialText="42 C School" />}
-            {active3DLab === 'stack' && <StackFrames3DVisualizer />}
-            {active3DLab === 'bits' && <BitSwitches3D initialValue={42} />}
-            {active3DLab === 'list' && <LinkedList3D initialValues={[42, 13, 7, 99]} />}
-          </div>
+          {targetExercise && <AlgorithmThinkingGuide exercise={targetExercise} />}
         </div>
       )}
 

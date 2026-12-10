@@ -87,15 +87,6 @@ Si el número es 0, imprime "0".`,
     ],
   },
 
-  animacion: {
-    "tipo": "base-convert",
-    "config": {
-      "valor": 255,
-      "desdeBase": 10,
-      "hastaBase": 16
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -138,112 +129,8 @@ Si el número es 0, imprime "0".`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=print_hex.c
-file2=../../../../rendu/print_hex/print_hex.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "4324324" > out1.txt 2>/dev/null
-    ./out2 "4324324" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "98" > out1.txt 2>/dev/null
-    ./out2 "98" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "42" > out1.txt 2>/dev/null
-    ./out2 "42" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "10" > out1.txt 2>/dev/null
-    ./out2 "10" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["4324324"], salida: "41fbe4\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["98"], salida: "62\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["42"], salida: "2a\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["10"], salida: "a\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'recursiva',
@@ -426,12 +313,6 @@ if (n == 0) { write(1, "0\\n", 2); return 0; }
     },
   ],
 
-  bajoCelCapot: `Base 16: dígitos 0-9 y a-f. 10→a, 11→b, 12→c, 13→d, 14→e, 15→f.
-255 = 15*16 + 15 = 0xff. 42 = 2*16 + 10 = 0x2a.
-La tabla "0123456789abcdef" indexada por n%16 mapea automáticamente.
-La recursión print_hex(n/16); write(hex[n%16]) imprime MSB primero.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'La tabla "0123456789abcdef" + recursión base 16 es el patrón reutilizable para cualquier conversión de base con digits mixtos.',
   relacionados: ['ft_atoi_base', 'reverse_bits', 'print_bits'],
 }

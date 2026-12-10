@@ -4,8 +4,13 @@ import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu } from 'l
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
 import AuthModal from './AuthModal'
+import { catalogo } from '@/data/catalogo'
 
-const TOTAL_EXERCISES = 30
+// Contado, no escrito a mano. Decia 30 con 56 ejercicios en disco: el
+// contador de la cabecera iba al 187 % y la barra se quedaba llena desde el
+// ejercicio 30. Es el tercer sitio donde aparecia un total fijo; los otros
+// dos eran la portada y la barra lateral.
+const TOTAL_EXERCISES = catalogo.length
 
 const ROUTE_LABELS = {
   '/': 'Inicio',

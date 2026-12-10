@@ -134,14 +134,6 @@ Si el operador no es válido, o si se divide entre 0, imprime "Error".`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "42 + 8",
-      "modo": "todos"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -189,133 +181,8 @@ Si el operador no es válido, o si se divide entre 0, imprime "Error".`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=do_op.c
-file2=../../../../rendu/do_op/do_op.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 "123" "*" "456" > out1.txt 2>/dev/null
-    ./out2 "123" "*" "456" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "9828" "/" "234" > out1.txt 2>/dev/null
-    ./out2 "9828" "/" "234" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "9828" "%" "234" > out1.txt 2>/dev/null
-    ./out2 "9828" "%" "234" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "9828" "/" "2" > out1.txt 2>/dev/null
-    ./out2 "9828" "/" "2" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "1" "+" "-43" > out1.txt 2>/dev/null
-    ./out2 "1" "+" "-43" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-# 6. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["123","*","456"], salida: "56088\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["9828","/","234"], salida: "42\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["9828","%","234"], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["9828","/","2"], salida: "4914\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["1","+","-43"], salida: "-42\n", fuente: 'tester.sh' },
-    { id: 'tester_6', entrada: [], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -368,7 +235,7 @@ int\tmain(int argc, char **argv)
 
 \tif (argc != 4)
 \t{
-\t\twrite(1, "Error\\n", 6);
+\t\twrite(1, "\\n", 1);
 \t\treturn (0);
 \t}
 \ta = ft_atoi(argv[1]);
@@ -445,7 +312,7 @@ int\tmain(int argc, char **argv)
 
 \tif (argc != 4)
 \t{
-\t\twrite(1, "Error\\n", 6);
+\t\twrite(1, "\\n", 1);
 \t\treturn (0);
 \t}
 \ta = ft_atoi(argv[1]);
@@ -534,7 +401,7 @@ int	main(int ac, char **av)
     { id: 'test_mod', descripcion: '10 % 3 → 1', entrada: ['10', '%', '3'], salida: '1\n', tipo: 'normal' },
     { id: 'test_div_cero', descripcion: '5 / 0 → Error', entrada: ['5', '/', '0'], salida: 'Error\n', tipo: 'edge' },
     { id: 'test_bad_op', descripcion: 'Operador ^ inválido → Error', entrada: ['5', '^', '3'], salida: 'Error\n', tipo: 'edge' },
-    { id: 'test_bad_argc', descripcion: 'Sin argumentos → Error', entrada: [], salida: 'Error\n', tipo: 'edge' },
+    { id: 'test_bad_argc', descripcion: 'Sin argumentos → solo un salto de línea (lo que dice el enunciado)', entrada: [], salida: '\n', tipo: 'edge' },
   ],
 
   gdbSteps: [
@@ -624,11 +491,6 @@ else if (op == '%' && b != 0) result = a % b;`,
     },
   ],
 
-  bajoCelCapot: `El operador viene como string (argv[2]). Sólo el primer byte es relevante (argv[2][0]).
-La conversión de string a int la hace ft_atoi (o atoi si está permitida).
-El resultado debe imprimirse con ft_putnbr (o printf si está permitida).`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de parseo de argumentos múltiples + conversión de tipos. El manejo de argc==4 es la trampa clásica.',
   relacionados: ['ft_atoi', 'paramsum'],
 }

@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { instrument } from '../src/utils/tracer/instrumenter.js'
 import { parseTraceStream, stripTraceFromStderr } from '../src/utils/tracer/traceParser.js'
+import { shellQuote, toShellArgString } from '../src/utils/shellArgs.js'
 
 const FT_STRLEN_USER = `int ft_strlen(char *str)
 {
@@ -51,7 +52,7 @@ function run(name, source, argv) {
   let stdout = ''
   let stderr = ''
   try {
-    const result = execSync(`${exe} ${argv.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(' ')}`, {
+    const result = execSync(`${shellQuote(exe)} ${toShellArgString(argv)}`, {
       stdio: 'pipe',
       timeout: 5000,
     })
@@ -66,7 +67,7 @@ function run(name, source, argv) {
   // execSync collapses stderr unless we run differently — re-run with redirection.
   try {
     const both = execSync(
-      `${exe} ${argv.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(' ')} 2>${dir}/stderr.log`,
+      `${shellQuote(exe)} ${toShellArgString(argv)} 2>${shellQuote(dir + '/stderr.log')}`,
       { stdio: 'pipe', timeout: 5000 }
     )
     stdout = both.toString()

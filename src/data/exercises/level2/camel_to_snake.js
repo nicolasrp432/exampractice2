@@ -12,7 +12,7 @@ export default {
 
   subject: `Assignment name  : camel_to_snake
 Expected files   : camel_to_snake.c
-Allowed functions: write
+Allowed functions: malloc, free, realloc, write
 --------------------------------------------------------------------------------
 
 Write a program that takes a single string in lowerCamelCase format and
@@ -92,14 +92,6 @@ Ejemplo: helloWorld → hello_world`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "goProNow",
-      "modo": "copiar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -147,114 +139,8 @@ Ejemplo: helloWorld → hello_world`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=camel_to_snake.c
-file2=../../../../rendu/camel_to_snake/camel_to_snake.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "" > out1.txt 2>/dev/null
-    ./out2 "" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "hereIsACamelCaseString" > out1.txt 2>/dev/null
-    ./out2 "hereIsACamelCaseString" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "helloWorld" > out1.txt 2>/dev/null
-    ./out2 "helloWorld" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "testWith" "multipleArguments" "aAaAaAaAaAaAa" > out1.txt 2>/dev/null
-    ./out2 "testWith" "multipleArguments" "aAaAaAaAaAaAa" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: [""], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["hereIsACamelCaseString"], salida: "here_is_a_camel_case_string\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["helloWorld"], salida: "hello_world\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["testWith","multipleArguments","aAaAaAaAaAaAa"], salida: "\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -432,12 +318,6 @@ c = c + 32; // 'A'(65)+32=97='a' ✓`,
     },
   ],
 
-  bajoCelCapot: `lowerCamelCase → snake_case es una conversión de nombrado.
-Diferencia ASCII entre mayúsculas y minúsculas: siempre 32.
-El underscore ASCII = 95, entre 'Z'(90) y 'a'(97).
-Alternativa: usar tolower() si está permitida.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Patrón de transformación carácter a carácter con escritura condicional de prefijo. Aparece en str_capitalizer.',
   relacionados: ['ulstr', 'str_capitalizer'],
 }

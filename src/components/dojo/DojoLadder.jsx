@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import Editor from '@monaco-editor/react'
+import Editor from '@/components/editor/EditorDeCodigo'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Eye, Search, Blocks, Wrench, PenTool, ChevronRight, ChevronLeft,
@@ -114,7 +114,26 @@ function StepPredice({ exercise, code }) {
   )
 }
 
-// ─── Paso 2: Investiga ────────────────────────────────────────────────────────
+/* ─── Paso 2: Investiga ───────────────────────────────────────────────────────
+   LO QUE AQUÍ SE ENSEÑA NO SON LAS LÍNEAS DEL PROGRAMA
+
+   `desglose.lineas[].codigo` no es C. En rot_13 dice:
+
+       while (str[i])
+         if minúscula: c = (c - 'a' + 13) % 26 + 'a';
+
+   `if minúscula:` no compila, y el programa real dice `while (argv[1][i])`.
+   Es un plan en cuatro pasos, y como plan está bien: es exactamente lo que el
+   Simulador pinta bajo el rótulo «EL PLAN». El problema era que aquí iba en
+   un bloque negro de código, debajo del código de verdad, presentado como
+   «cada línea».
+
+   Medido en los 56: el desglose cubre de media el 37 % de las líneas con
+   código, y en 26 de ellos menos del 25 % (`ft_split`: 4 de 56). Como «las
+   líneas del ejercicio» eso es falso; como resumen de la idea, es correcto y
+   suficiente. Así que se llama por su nombre y se dice dónde está el detalle
+   de verdad: el Simulador, que recorre el código compilado línea a línea con
+   los valores que de verdad toma. */
 function StepInvestiga({ lineas, decisiones }) {
   const [openLine, setOpenLine] = useState(null)
   const [openDec, setOpenDec] = useState(null)
@@ -132,8 +151,10 @@ function StepInvestiga({ lineas, decisiones }) {
       <div className="card p-3 bg-purple-50/50 border-purple-100 flex gap-2">
         <Search className="text-purple-500 shrink-0" size={18} />
         <p className="text-sm text-zinc-700">
-          Toca cada línea para descubrir <strong>por qué está ahí</strong>. No memorices la sintaxis:
-          entiende la decisión detrás de cada una.
+          El plan en {lineas.length} {lineas.length === 1 ? 'paso' : 'pasos'}, en pseudocódigo.
+          Toca cada uno para ver <strong>por qué está ahí</strong>. Para el recorrido real,
+          línea a línea y con los valores que toma de verdad, ve a{' '}
+          <strong>Ejecutar → Simulador</strong>.
         </p>
       </div>
 
@@ -146,13 +167,19 @@ function StepInvestiga({ lineas, decisiones }) {
                 onClick={() => setOpenLine(open ? null : idx)}
                 className={clsx(
                   'w-full flex items-center gap-2 px-3 py-2 text-left transition-colors',
-                  open ? 'bg-purple-50' : 'bg-zinc-900 hover:bg-zinc-800'
+                  open ? 'bg-purple-50' : 'bg-white hover:bg-zinc-50'
                 )}
               >
+                {/* Numerado y sobre fondo claro: un paso del plan, no una
+                    línea del fichero. Antes iba en negro con la misma pinta
+                    que el bloque de código de arriba. */}
+                <span className="shrink-0 rounded-full bg-zinc-200 px-1.5 text-[10px] font-bold text-zinc-600">
+                  {idx + 1}
+                </span>
                 <code
                   className={clsx(
                     'flex-1 font-mono text-xs whitespace-pre-wrap break-all',
-                    open ? 'text-purple-900' : 'text-zinc-100'
+                    open ? 'text-purple-900' : 'text-zinc-700'
                   )}
                 >
                   {l.codigo}
@@ -161,7 +188,7 @@ function StepInvestiga({ lineas, decisiones }) {
                   <span
                     className={clsx(
                       'text-[9px] px-1.5 py-0.5 rounded-full font-semibold uppercase shrink-0',
-                      open ? 'bg-purple-200 text-purple-700' : 'bg-zinc-700 text-zinc-300'
+                      open ? 'bg-purple-200 text-purple-700' : 'bg-zinc-100 text-zinc-500'
                     )}
                   >
                     {l.concepto}
@@ -388,11 +415,18 @@ export default function DojoLadder({ exercise }) {
   const decisiones = exercise.desglose?.decisionesClave ?? []
   const datosPuros = exercise.campayoMetodo?.datosPuros ?? []
 
-  // Para Parsons: usa las líneas del desglose si existen; si no, parte el código.
-  const parsonsLines = useMemo(() => {
-    if (lineas.length) return lineas.map((l) => l.codigo)
-    return codeToLines(code)
-  }, [lineas, code])
+  /* Parsons sobre el CÓDIGO, nunca sobre el plan.
+
+     Usaba `lineas.map(l => l.codigo)`, o sea las mismas cuatro frases en
+     pseudocódigo del paso «Investiga». Reordenar `if minúscula: …` enseña a
+     ordenar un resumen que nadie va a escribir: en el examen hay que teclear
+     `if (c >= 'a' && c <= 'z')`. Y con `ft_split` eran 4 fichas para un
+     programa de 56 líneas, así que el ejercicio se resolvía sin pensar.
+
+     Ahora son las líneas reales. Medido en los 56: mediana 17 líneas sin
+     llaves sueltas, 39 de 56 por debajo de 20. Los largos (`ft_split`, 56)
+     salen largos, que es lo que son: ese ejercicio ES así de largo. */
+  const parsonsLines = useMemo(() => codeToLines(code), [code])
 
   const activeIdx = STEPS.findIndex((s) => s.id === active)
 
@@ -462,8 +496,8 @@ export default function DojoLadder({ exercise }) {
               <div className="card p-3 bg-amber-50/50 border-amber-100 flex gap-2">
                 <Blocks className="text-amber-500 shrink-0" size={18} />
                 <p className="text-sm text-zinc-700">
-                  Las líneas están <strong>desordenadas</strong>. Reconstruye la solución con las
-                  flechas. Aprendes la estructura sin la carga de teclear cada carácter.
+                  Las líneas de la solución, <strong>desordenadas</strong>. Reconstrúyelas con
+                  las flechas: aprendes la estructura sin la carga de teclear cada carácter.
                 </p>
               </div>
               <ParsonsBlock lineas={parsonsLines} />

@@ -88,14 +88,6 @@ Si no hay argumentos o la string está vacía, imprime solo un newline.`,
     ],
   },
 
-  animacion: {
-    "tipo": "word-split",
-    "config": {
-      "cadena": "hola mundo foo",
-      "modo": "revertir"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -138,95 +130,8 @@ Si no hay argumentos o la string está vacía, imprime solo un newline.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=rev_wstr.c
-file2=../../../../rendu/rev_wstr/rev_wstr.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 "order in us put" > out1.txt 2>/dev/null
-    ./out2 "order in us put" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "done! well it, did You" > out1.txt 2>/dev/null
-    ./out2 "done! well it, did You" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "You hate people! But I love gatherings. Isn't it ironic?" > out1.txt 2>/dev/null
-    ./out2 "You hate people! But I love gatherings. Isn't it ironic?" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "abcdefghijklm" > out1.txt 2>/dev/null
-    ./out2 "abcdefghijklm" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["order in us put"], salida: "put us in order\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["done! well it, did You"], salida: "You did it, well done!\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["You hate people! But I love gatherings. Isn't it ironic?"], salida: "ironic? it Isn't gatherings. love I But people! hate You\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["abcdefghijklm"], salida: "abcdefghijklm\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -244,7 +149,6 @@ int main(int ac, char **av)
 {
 \tint i;
 \tint end;
-\tint start;
 \tint printed;
 
 \tif (ac != 2)
@@ -252,24 +156,21 @@ int main(int ac, char **av)
 \ti = 0;
 \twhile (av[1][i])
 \t\ti++;
-\tend = i;
 \tprinted = 0;
-\twhile (i >= 0)
+\twhile (i > 0)
 \t{
-\t\tif (i == 0 || is_sep(av[1][i - 1]))
+\t\twhile (i > 0 && is_sep(av[1][i - 1]))
+\t\t\ti--;
+\t\tend = i;
+\t\twhile (i > 0 && !is_sep(av[1][i - 1]))
+\t\t\ti--;
+\t\tif (i < end)
 \t\t{
-\t\t\tstart = i;
-\t\t\tif (start < end)
-\t\t\t{
-\t\t\t\tif (printed)
-\t\t\t\t\twrite(1, " ", 1);
-\t\t\t\twhile (start < end)
-\t\t\t\t\twrite(1, &av[1][start++], 1);
-\t\t\t\tprinted = 1;
-\t\t\t\tend = i - 1;
-\t\t\t}
+\t\t\tif (printed)
+\t\t\t\twrite(1, " ", 1);
+\t\t\twrite(1, &av[1][i], end - i);
+\t\t\tprinted = 1;
 \t\t}
-\t\ti--;
 \t}
 \twrite(1, "\\n", 1);
 \treturn (0);
@@ -387,11 +288,6 @@ while (i >= 0) write(1, &av[1][i--], 1);`,
     },
   ],
 
-  bajoCelCapot: `rev_wstr suele resolverse con un scan hacia atrás.
-La trampa no es técnica, sino de interpretación: palabras al revés, letras intactas.
-Es el espejo de first_word/last_word y un buen ejercicio de índices.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Es un problema de delimitación de palabras y control de índices; entender los bordes evita duplicar espacios o invertir caracteres.',
   relacionados: ['rostring', 'first_word', 'last_word'],
 }

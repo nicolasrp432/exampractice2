@@ -76,50 +76,59 @@ Al terminar, el array está ordenado.`,
     ],
   },
 
-  animacion: {
-    "tipo": "sort",
-    "config": {
-      "array": [
-        5,
-        2,
-        8,
-        1,
-        9,
-        3
-      ],
-      "algoritmo": "bubble"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
-        "codigo": "while (i < size - 1)  // pasadas",
-        "porque": "Repite pasadas sobre el array.",
-        "concepto": "bucles"
-      },
-      {
-        "codigo": "  while (j < size - 1 - i)",
-        "porque": "Compara vecinos; los ya ordenados quedan al final.",
-        "concepto": "bucles"
-      },
-      {
-        "codigo": "    if (tab[j] > tab[j+1]) swap(...);",
-        "porque": "Intercambia si están desordenados.",
+        "codigo": "if (size < 2)",
+        "porque": "Con 0 o 1 elemento no hay nada que ordenar. Y hay una razón más dura: size es unsigned, así que size - 1 con size = 0 no da -1, da 4294967295.",
         "concepto": "variables"
+      },
+      {
+        "codigo": "i = 0;",
+        "porque": "Un solo índice recorre el array. Esta versión no lleva dos bucles anidados.",
+        "concepto": "variables"
+      },
+      {
+        "codigo": "while (i < size - 1)",
+        "porque": "Compara cada elemento con su vecino de la derecha, por eso para en size - 1.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "if (tab[i] > tab[i + 1])",
+        "porque": "Están del revés: hay que intercambiarlos.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "temp = tab[i];",
+        "porque": "Para intercambiar dos valores hace falta un tercero: sin temp, la primera asignación pisa el valor que todavía se necesita.",
+        "concepto": "variables"
+      },
+      {
+        "codigo": "i = 0;",
+        "porque": "Tras intercambiar vuelve al principio, porque un valor pequeño puede tener que subir muchas posiciones y el trozo de atrás ya no está garantizado.",
+        "concepto": "bucles"
+      },
+      {
+        "codigo": "i++;",
+        "porque": "Solo avanza cuando el par ya estaba en orden. Si llega al final sin intercambiar nada, el array está ordenado.",
+        "concepto": "bucles"
       }
     ],
     "decisionesClave": [
       {
-        "pregunta": "¿Por qué size - 1 - i en el bucle interno?",
-        "respuesta": "Tras cada pasada, el mayor ya está colocado al final; no hace falta recompararlo."
+        "pregunta": "¿Por qué i = 0 después de cada intercambio, en vez de seguir avanzando?",
+        "respuesta": "Porque al intercambiar, el valor que baja puede quedar desordenado respecto al de su izquierda, que ya habíamos pasado. Volver a empezar es la forma más corta de no dejarse nada: cuesta más pasadas que un bubble sort con dos bucles, pero es menos código y en el examen eso importa."
+      },
+      {
+        "pregunta": "¿Por qué el return temprano si size < 2?",
+        "respuesta": "size es unsigned int. Con size = 0, size - 1 vale 4294967295 y el while recorre el array entero y mucho más allá. No es una comprobación de cortesía: sin ella el programa se cae."
       }
     ]
   },
 
   formulaClave: {
     descripcion: 'Bubble sort simple o inserción en sitio',
-    formula: 'while swaps: for i=0..size-2 if tab[i] > tab[i+1] swap',
+    formula: 'i = 0;  mientras i < size-1:  si tab[i] > tab[i+1]: intercambia, i = 0;  si no: i++',
     ejemplo: {
       entrada: '[3,1,2]',
       calculo: '[3,1,2] → [1,3,2] → [1,2,3]',
@@ -128,40 +137,8 @@ Al terminar, el array está ordenado.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=sort_int_tab.c
-file2=../../../../rendu/sort_int_tab/sort_int_tab.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "1 2 3 4 5 ", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -291,11 +268,6 @@ tab = [1,2,3]`,
     },
   ],
 
-  bajoCelCapot: `sort_int_tab ordena el array en sitio: no devuelve nada.
-El intercambio es estable respecto a duplicados en el sentido de que los valores iguales no cambian de orden relativo por comparación estricta >.
-Es un ejercicio ideal para practicar bucles anidados y condiciones de parada.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Es un problema clásico de ordenación in-place. Entender el patrón de swap y reinicio ayuda más que memorizar una sola línea.',
   relacionados: ['max', 'ft_range', 'ft_list_size'],
 }

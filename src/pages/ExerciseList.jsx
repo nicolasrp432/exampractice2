@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
-import { getExercisesByLevel } from '@/data/index'
+import { catalogoPorNivel } from '@/data/catalogo'
 import { useProgressStore } from '@/store/progressStore'
 import LevelBadge from '@/components/layout/LevelBadge'
 
@@ -28,7 +28,7 @@ const DIFICULTAD_STYLE = {
 export default function ExerciseList() {
   const { nivel } = useParams()
   const nivelNum = Number(nivel)
-  const exercises = getExercisesByLevel(nivelNum)
+  const exercises = catalogoPorNivel[nivelNum] ?? []
   const ejercicios = useProgressStore(s => s.ejercicios)
 
   const room = ROOM_INFO[nivelNum]
@@ -78,7 +78,7 @@ export default function ExerciseList() {
         {exercises.map((ex, i) => {
           const estado = ejercicios[ex.id]?.estado ?? 'no_iniciado'
           const statusCfg = STATUS_STYLE[estado]
-          const hasContent = ex.subject && ex.subject.length > 0
+          const hasContent = ex.tieneSubject
 
           return (
             <motion.div
@@ -91,7 +91,7 @@ export default function ExerciseList() {
                 to={`/ejercicio/${ex.id}`}
                 className="card p-4 flex items-start gap-3 hover:shadow-card-hover transition-shadow block"
               >
-                <span className="text-3xl shrink-0">{ex.palacio?.emoji || '❓'}</span>
+                <span className="text-3xl shrink-0">{ex.emoji || '❓'}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-mono font-semibold text-sm text-zinc-900 truncate">{ex.nombre}</p>
@@ -100,7 +100,7 @@ export default function ExerciseList() {
                     )}
                   </div>
                   <p className="text-xs text-zinc-500 mt-0.5 truncate">
-                    {ex.palacio?.personaje || '—'}
+                    {ex.personaje || '—'}
                   </p>
                   <div className="flex items-center gap-2 mt-2">
                     <span className={clsx('text-[10px] px-1.5 py-0.5 rounded border font-medium', DIFICULTAD_STYLE[ex.dificultad])}>

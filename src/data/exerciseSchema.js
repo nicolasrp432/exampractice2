@@ -1,9 +1,17 @@
+/**
+ * Obligatorio = alguna vista lo muestra. Nada más.
+ *
+ * `bajoCelCapot`, `razonEstrategia`, `animacion` y `testsRank02` estaban aquí
+ * como obligatorios sin que ninguna vista los leyera: 179 KB de texto que
+ * viajaban al navegador del alumno para no enseñarse nunca, y que además
+ * obligaban a escribirlos en cada ejercicio nuevo. Si vuelve a hacer falta
+ * alguno, se añade cuando exista la vista que lo muestra, no antes.
+ */
 const REQUIRED_FIELDS = [
   'id', 'nombre', 'nivel', 'dificultad', 'tipoEntrega',
   'archivosEsperados', 'funcionesPermitidas', 'subject', 'descripcion',
   'palacio', 'herramientas', 'formulaClave', 'versiones',
-  'tests', 'gdbSteps', 'trampas', 'bajoCelCapot',
-  'estrategia', 'razonEstrategia',
+  'tests', 'gdbSteps', 'trampas', 'estrategia',
 ]
 
 const PALACIO_REQUIRED = ['habitacion', 'personaje', 'emoji', 'historia', 'anclas']

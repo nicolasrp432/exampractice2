@@ -97,15 +97,6 @@ Si no, imprime "0\\n".`,
     ],
   },
 
-  animacion: {
-    "tipo": "string-pointer",
-    "config": {
-      "cadena": "abc",
-      "cadena2": "aXbXcX",
-      "modo": "comparar"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -148,112 +139,8 @@ Si no, imprime "0\\n".`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=hidenp.c
-file2=../../../../rendu/hidenp/hidenp.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1"
-    gcc -Werror -Wall -Wextra -o out2 "$file2"
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "fgex.;" "tyf34gdgf;'ektufjhgdgex.;.;rtjynur6" > out1.txt 2>/dev/null
-    ./out2 "fgex.;" "tyf34gdgf;'ektufjhgdgex.;.;rtjynur6" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "abc" "2altrb53c.sse" > out1.txt 2>/dev/null
-    ./out2 "abc" "2altrb53c.sse" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "abc" "btarc" > out1.txt 2>/dev/null
-    ./out2 "abc" "btarc" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 5. test 
-    gcc -w -o out1 "$file1"
-    gcc -w -o out2 "$file2"
-
-    ./out1 "mais non!" "mais non!" > out1.txt 2>/dev/null
-    ./out2 "mais non!" "mais non!" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["fgex.;","tyf34gdgf;'ektufjhgdgex.;.;rtjynur6"], salida: "1\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["abc","2altrb53c.sse"], salida: "1\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["abc","btarc"], salida: "0\n", fuente: 'tester.sh' },
-    { id: 'tester_5', entrada: ["mais non!","mais non!"], salida: "1\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -275,13 +162,11 @@ int\tmain(int argc, char **argv)
 \t\twhile (argv[1][i] && argv[2][j])
 \t\t{
 \t\t\tif (argv[1][i] == argv[2][j])
-\t\t\t\tj++;
-\t\t\ti++;
+\t\t\t\ti++;
+\t\t\tj++;
 \t\t}
-\t\tc = (argv[2][j] == '\\0') ? '1' : '0';
+\t\tc = (argv[1][i] == '\\0') ? '1' : '0';
 \t\twrite(1, &c, 1);
-\t\twrite(1, "\\n", 1);
-\t\treturn (0);
 \t}
 \twrite(1, "\\n", 1);
 \treturn (0);
@@ -296,24 +181,22 @@ int\tmain(int argc, char **argv)
 
 int\tmain(int argc, char **argv)
 {
-\tchar\t*s1;
-\tchar\t*s2;
+\tint\ti;
+\tint\tj;
 \tchar\tc;
 
 \tif (argc == 3)
 \t{
-\t\ts1 = argv[1];
-\t\ts2 = argv[2];
-\t\twhile (*s1 && *s2)
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
 \t\t{
-\t\t\tif (*s1 == *s2)
-\t\t\t\ts2++;
-\t\t\ts1++;
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
 \t\t}
-\t\tc = (*s2 == '\\0') ? '1' : '0';
+\t\tc = (argv[1][i] == '\\0') ? '1' : '0';
 \t\twrite(1, &c, 1);
-\t\twrite(1, "\\n", 1);
-\t\treturn (0);
 \t}
 \twrite(1, "\\n", 1);
 \treturn (0);
@@ -326,57 +209,73 @@ int\tmain(int argc, char **argv)
       descripcion: 'Solución tal y como aparece en el repo de referencia rank02. Útil para comparar estilo, validaciones y constraints reales del examen.',
       recomendada: false,
       origen: 'rank02',
-      codigo: `
-#include <unistd.h>
+      codigo: `#include <unistd.h>
 
-void	hidenp(char *probe, char *target)
+int\tmain(int argc, char **argv)
 {
-	while (*probe != '\\0')
-	{
-		while (*probe != *target && *target != '\\0')
-			++target;
-		if (*target == '\\0')
-		{
-			write(1, "0", 1);
-			return;
-		}
-		++target;
-		++probe;
-	}
-	write(1, "1", 1);
-}
+\tint\ti;
+\tint\tj;
+\tchar\tc;
 
-int		main(int argc, char **argv)
-{
-	if (argc == 3)
-		hidenp(argv[1], argv[2]);
-	write(1, "\\n", 1);
-	return (0);
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tc = (argv[1][i] == '\\0') ? '1' : '0';
+\t\twrite(1, &c, 1);
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
 }`,
     },
   ],
 
   tests: [
-    { id: 'test_bar', descripcion: '"foobar","bar" → 1 (bar es subsecuencia)', entrada: ['foobar', 'bar'], salida: '1\n', tipo: 'normal' },
-    { id: 'test_rab', descripcion: '"foobar","rab" → 0 (no subsecuencia)', entrada: ['foobar', 'rab'], salida: '0\n', tipo: 'normal' },
-    { id: 'test_heo', descripcion: '"hello","heo" → 1 (h,e,o en orden)', entrada: ['hello', 'heo'], salida: '1\n', tipo: 'normal' },
-    { id: 'test_xyz', descripcion: '"hello","xyz" → 0 (ninguno encontrado)', entrada: ['hello', 'xyz'], salida: '0\n', tipo: 'normal' },
-    { id: 'test_s2_largo', descripcion: '"ab","abc" → 0 (s2 más largo que s1)', entrada: ['ab', 'abc'], salida: '0\n', tipo: 'edge' },
-    { id: 'test_vacio_s2', descripcion: '"hello","" → 1 (vacío es subsecuencia de todo)', entrada: ['hello', ''], salida: '1\n', tipo: 'edge' },
+    { id: 'test_subject_1', descripcion: 'Ejemplo literal del enunciado', entrada: ['fgex.;', "tyf34gdgf;'ektufjhgdgex.;.;rtjynur6"], salida: '1\n', tipo: 'normal' },
+    { id: 'test_subject_2', descripcion: 'Ejemplo literal del enunciado', entrada: ['abc', '2altrb53c.sse'], salida: '1\n', tipo: 'normal' },
+    { id: 'test_subject_3', descripcion: 'Ejemplo literal del enunciado: orden incorrecto', entrada: ['abc', 'btarc'], salida: '0\n', tipo: 'normal' },
+    { id: 'test_bar', descripcion: '"bar" está escondida en "foobar"', entrada: ['bar', 'foobar'], salida: '1\n', tipo: 'normal' },
+    { id: 'test_rab', descripcion: '"rab" no: en "foobar" la r va después de la a', entrada: ['rab', 'foobar'], salida: '0\n', tipo: 'normal' },
+    { id: 'test_heo', descripcion: '"heo": h, e y o están en ese orden dentro de "hello"', entrada: ['heo', 'hello'], salida: '1\n', tipo: 'normal' },
+    { id: 'test_xyz', descripcion: '"xyz" no aparece en "hello"', entrada: ['xyz', 'hello'], salida: '0\n', tipo: 'normal' },
+    { id: 'test_s1_mas_largo', descripcion: 'Si s1 es más larga que s2 nunca cabe', entrada: ['abc', 'ab'], salida: '0\n', tipo: 'edge' },
+    { id: 'test_s1_vacia', descripcion: 'La cadena vacía está escondida en cualquiera (lo dice el enunciado)', entrada: ['', 'hello'], salida: '1\n', tipo: 'edge' },
   ],
 
   gdbSteps: [
     {
       paso: 1,
       titulo: 's1="foobar",s2="bar": buscar "bar" en "foobar"',
-      codigo: `i=0,j=0: 'f'!='b' → i=1
-i=1,j=0: 'o'!='b' → i=2
-i=2,j=0: 'o'!='b' → i=3
-i=3,j=0: 'b'=='b' → j=1, i=4
-i=4,j=1: 'a'=='a' → j=2, i=5
-i=5,j=2: 'r'=='r' → j=3, i=6
-s1[6]='\\0' → while FALSE
-s2[3]='\\0' → c='1'`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tj;
+\tchar\tc;
+
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tc = (argv[1][i] == '\\0') ? '1' : '0';
+\t\twrite(1, &c, 1);
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'j', valor: '3 (= s2.length)', cambio: true, nota: '← todos encontrados' },
         { nombre: 'c', valor: "'1'", cambio: true, nota: '✓' },
@@ -385,10 +284,30 @@ s2[3]='\\0' → c='1'`,
     {
       paso: 2,
       titulo: 's1="foobar",s2="rab": "r" no encontrado a tiempo',
-      codigo: `i=0..4: f,o,o,b,a → j=0 (no hay 'r' antes de pos 5)
-i=5,j=0: 'r'=='r' → j=1, i=6
-s1[6]='\\0' → while FALSE
-s2[1]='a' ≠ '\\0' → c='0'`,
+      codigo: `#include <unistd.h>
+
+int\tmain(int argc, char **argv)
+{
+\tint\ti;
+\tint\tj;
+\tchar\tc;
+
+\tif (argc == 3)
+\t{
+\t\ti = 0;
+\t\tj = 0;
+\t\twhile (argv[1][i] && argv[2][j])
+\t\t{
+\t\t\tif (argv[1][i] == argv[2][j])
+\t\t\t\ti++;
+\t\t\tj++;
+\t\t}
+\t\tc = (argv[1][i] == '\\0') ? '1' : '0';
+\t\twrite(1, &c, 1);
+\t}
+\twrite(1, "\\n", 1);
+\treturn (0);
+}`,
       variables: [
         { nombre: 'j', valor: '1 ≠ s2.length(3)', cambio: true, nota: '← no encontrado' },
         { nombre: 'c', valor: "'0'", cambio: true, nota: '' },
@@ -421,13 +340,6 @@ if (!argv[2][0]) { write("0\\n", ...); }`,
     },
   ],
 
-  bajoCelCapot: `hidenp = "hidden n in p" o similar — verificación de subsecuencia.
-La diferencia con wdmatch: solo el OUTPUT difiere. El algoritmo es idéntico.
-wdmatch: "bar" → imprime "bar\\n"; "rab" → imprime "\\n".
-hidenp: "bar" → imprime "1\\n"; "rab" → imprime "0\\n".
-Una subsecuencia mantiene el orden pero no requiere contigüidad.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'Memorizar wdmatch implica saber hidenp: mismo algoritmo, distinto output. Recordar la diferencia: wdmatch imprime s2, hidenp imprime 1/0.',
   relacionados: ['wdmatch', 'inter', 'ft_strcspn'],
 }

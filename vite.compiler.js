@@ -6,6 +6,9 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BUILDS_DIR = path.join(__dirname, '.c_builds');
 
+// El cliente razona con números de señal (11 = SIGSEGV), no con nombres.
+const SIGNALS = { SIGSEGV: 11, SIGABRT: 6, SIGFPE: 8, SIGBUS: 7, SIGILL: 4, SIGTERM: 15, SIGKILL: 9 };
+
 // Asegurar que exista el directorio de compilación
 if (!fs.existsSync(BUILDS_DIR)) {
   fs.mkdirSync(BUILDS_DIR, { recursive: true });
@@ -21,9 +24,21 @@ export function setupLocalCompiler(server) {
 
       req.on('end', async () => {
         try {
-          const { code, args = [] } = JSON.parse(body);
+          const {
+            code,
+            args = [],
+            stdin = '',
+            compilerOptionRaw = '',
+            strictMoulinette = true,
+            timeoutMs = 3000,
+          } = JSON.parse(body);
 
-          const result = await compileAndRunLocal(code, args);
+          const result = await compileAndRunLocal(code, args, {
+            stdin,
+            compilerOptionRaw,
+            strictMoulinette,
+            timeoutMs,
+          });
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(result));
         } catch (err) {
@@ -42,7 +57,8 @@ export function setupLocalCompiler(server) {
   });
 }
 
-function compileAndRunLocal(code, args) {
+function compileAndRunLocal(code, args, options = {}) {
+  const { stdin = '', compilerOptionRaw = '', strictMoulinette = true, timeoutMs = 3000 } = options;
   return new Promise((resolve) => {
     const fileId = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
     const sourcePath = path.join(BUILDS_DIR, `temp_${fileId}.c`);
@@ -51,9 +67,11 @@ function compileAndRunLocal(code, args) {
     // Escribir el código en un archivo temporal
     fs.writeFileSync(sourcePath, code, 'utf8');
 
-    // Comando de compilación tipo 42 (sin banderas muy restrictivas por si no tienen gcc compatible)
-    // Usamos gcc o clang si está disponible
-    const compileCmd = `gcc -Wall -Wextra -Werror "${sourcePath}" -o "${binaryPath}"`;
+    // Banderas de la moulinette de 42. `strictMoulinette: false` las relaja
+    // para poder trazar código instrumentado, que genera avisos propios.
+    const base = strictMoulinette ? '-Wall -Wextra -Werror' : '';
+    const extra = String(compilerOptionRaw || '').split(/[\s\n]+/).filter(Boolean).join(' ');
+    const compileCmd = `gcc ${base} ${extra} "${sourcePath}" -o "${binaryPath}"`;
 
     exec(compileCmd, { timeout: 10000 }, (error, stdout, stderr) => {
       // Limpiar archivo .c
@@ -87,7 +105,15 @@ function compileAndRunLocal(code, args) {
       let programStderr = '';
       let killedByTimeout = false;
 
-      const child = spawn(binaryPath, args, { timeout: 3000 });
+      const safeArgs = (Array.isArray(args) ? args : []).map((a) => String(a ?? ''));
+      const child = spawn(binaryPath, safeArgs, { timeout: Math.max(500, Number(timeoutMs) || 3000) });
+
+      // El cliente manda `stdin` y antes se tiraba a la basura: los ejercicios
+      // que leen de la entrada estándar se quedaban colgados hasta el timeout.
+      if (child.stdin) {
+        child.stdin.on('error', () => {});
+        child.stdin.end(String(stdin ?? ''));
+      }
 
       child.stdout.on('data', (data) => {
         programStdout += data.toString();
@@ -112,19 +138,26 @@ function compileAndRunLocal(code, args) {
         // Limpiar ejecutable
         try { fs.unlinkSync(binaryPath); } catch (e) {}
 
-        if (signal === 'SIGTERM' || signal === 'SIGKILL' || child.killed) {
+        const porTiempo = signal === 'SIGTERM' || signal === 'SIGKILL' || child.killed;
+        if (porTiempo) {
           resolve({
-            compileError: 'Ejecución cancelada: Tiempo de ejecución excedido (posible bucle infinito o espera de input)',
+            compileError: 'Ejecución cancelada: tiempo excedido (posible bucle infinito).',
             stdout: programStdout,
             stderr: programStderr,
-            exitCode: -1
+            exitCode: -1,
+            signal: null,
+            isTimeout: true
           });
         } else {
+          // `signal` viaja al cliente: un SIGSEGV (11) es información valiosa
+          // para el alumno, no un fallo que haya que esconder.
           resolve({
             compileError: null,
             stdout: programStdout,
             stderr: programStderr,
-            exitCode: code ?? 0
+            exitCode: code ?? 0,
+            signal: signal ? SIGNALS[signal] ?? null : null,
+            isTimeout: false
           });
         }
       });

@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { BUILTIN_FLASHCARDS } from '@/data/flashcardsData'
-import { db, auth, isConfigured } from '@/utils/firebase'
-import { doc, setDoc, getDoc } from 'firebase/firestore'
+import { nubeSiHaySesion as nube } from '@/utils/firebase'
 
 /**
  * Motor de Repetición Espaciada tipo Anki (SuperMemo-2 modificado)
@@ -125,10 +124,11 @@ export function getPreviewIntervals(cardProgress) {
 }
 
 const syncFlashcardsToCloud = async (progressMap, customCards) => {
-  const user = auth?.currentUser
-  if (!isConfigured || !db || !user || !user.uid) return
+  const n = await nube()
+  if (!n) return
+  const { doc, setDoc } = n.fs
   try {
-    const docRef = doc(db, `users/${user.uid}/flashcard_data`, 'anki_state')
+    const docRef = doc(n.db, `users/${n.uid}/flashcard_data`, 'anki_state')
     await setDoc(docRef, {
       progressMap,
       customCards,
@@ -236,10 +236,11 @@ export const useFlashcardStore = create(
 
       // Sincronizar con la nube al iniciar sesión
       syncWithCloud: async () => {
-        const user = auth?.currentUser
-        if (!isConfigured || !db || !user || !user.uid) return
+        const n = await nube()
+        if (!n) return
+        const { doc, getDoc } = n.fs
         try {
-          const docRef = doc(db, `users/${user.uid}/flashcard_data`, 'anki_state')
+          const docRef = doc(n.db, `users/${n.uid}/flashcard_data`, 'anki_state')
           const snap = await getDoc(docRef)
           if (snap.exists()) {
             const data = snap.data()

@@ -24,6 +24,13 @@ function classifyValue(rawValue) {
     if (/^0x[0-9a-f]+$/i.test(rawValue)) return 'puntero'
     if (rawValue === 'NULL') return 'puntero'
     if (/^.\s\(\d+\)$/.test(rawValue) || /^\\x[0-9a-f]{2}\s\(\d+\)$/i.test(rawValue)) return 'char'
+    // `[3,2,1]`: el contenido de un array de enteros, acotado por su longitud.
+    if (/^\[(?:\u2026|-?\d+(?:,-?\d+)*(?:,\u2026)?)?\]$/.test(rawValue)) return 'int[]'
+    // La carga de texto de los nodos de una lista enlazada. No va como JSON
+    // dentro de JSON —una comilla sin escapar rompia el valor entero—: los
+    // nodos llegan separados por 0x01, un byte que no aparece en texto, y ese
+    // separador delante del primero es lo que distingue la lista de una cadena.
+    if (rawValue.startsWith('\u0001')) return 'str[]'
     return 'char *'
   }
   return 'valor'
@@ -119,7 +126,12 @@ export function parseTraceStream(stderr, originalSource = '') {
   if (!stderr) return { steps: [], stdoutChunks: [] }
   const sourceLines = originalSource ? originalSource.split('\n') : []
   const steps = []
-  let prevVariables = null
+  // El estado anterior se guarda POR FUNCIÓN. Comparando contra el paso
+  // anterior a secas, al entrar en `ft_putnbr(i * n)` el parámetro `n` (hasta
+  // 81) se comparaba con la `n` de `main` (9) y salía resaltado como "acaba de
+  // cambiar", igual que al volver. Son dos variables distintas que comparten
+  // nombre: cada marco se compara consigo mismo.
+  const previoDe = new Map()
   let match
   PROBE_RE.lastIndex = 0
   while ((match = PROBE_RE.exec(stderr)) !== null) {
@@ -129,10 +141,11 @@ export function parseTraceStream(stderr, originalSource = '') {
     } catch {
       continue
     }
-    const step = buildStep(parsed, steps.length, null, originalSource, sourceLines, prevVariables)
+    const fn = parsed.fn ?? 'main'
+    const step = buildStep(parsed, steps.length, null, originalSource, sourceLines, previoDe.get(fn) ?? null)
     steps.push(step)
     if (!parsed.truncated) {
-      prevVariables = step.variables
+      previoDe.set(fn, step.variables)
     }
   }
   return { steps }

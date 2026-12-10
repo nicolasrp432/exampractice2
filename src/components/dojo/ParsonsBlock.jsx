@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronUp, ChevronDown, RotateCcw, CheckCircle2 } from 'lucide-react'
 import clsx from 'clsx'
@@ -17,18 +17,78 @@ function shuffle(arr) {
   return a
 }
 
+/* Reparte el código en tres: lo de antes, el trozo que se reordena y lo de
+   después. Con pocas líneas se baraja todo, como siempre.
+
+   POR QUÉ HAY VENTANA
+   -------------------
+   Estas fichas se mueven de una en una con flechas, así que colocar n líneas
+   cuesta del orden de n² clics. Con las 4 frases de pseudocódigo que había
+   antes daba igual; con el código de verdad no: la mediana de los 56 son 17
+   líneas y `ft_split` tiene 56. Reordenar 56 fichas a golpe de flecha son
+   cientos de clics, y nadie termina eso.
+
+   La ventana empieza en la primera línea con sangría —o sea, dentro de la
+   función, saltándose `#include` y la firma— y coge como mucho TOPE líneas.
+   El resto no desaparece: se resume en una fila gris, para que se vea dónde
+   encaja lo que se está ordenando. */
+const TOPE = 12
+
+/** Una llave sola no es una instrucción: no se baraja, estorba. */
+const esLlaveSuelta = (l) => /^[{}]$/.test(l.trim())
+
+export function repartir(todas) {
+  // Las llaves sueltas salen del puzle entero, antes de nada: colocarlas no
+  // enseña nada y en `ft_split` se comían 2 de las 12 fichas.
+  const lineas = todas.filter((l) => !esLlaveSuelta(l))
+  if (lineas.length <= TOPE + 2) return { antes: [], ventana: lineas, despues: [], total: lineas.length }
+  const primeraDentro = lineas.findIndex((l) => /^\s/.test(l))
+  const inicio = primeraDentro < 0 ? 0 : primeraDentro
+  const fin = Math.min(lineas.length, inicio + TOPE)
+  return {
+    antes: lineas.slice(0, inicio),
+    ventana: lineas.slice(inicio, fin),
+    despues: lineas.slice(fin),
+    total: lineas.length,
+  }
+}
+
+function Contexto({ lineas, donde }) {
+  if (!lineas.length) return null
+  const vecina = (donde === 'antes' ? lineas[lineas.length - 1] : lineas[0]).trim()
+  return (
+    <p className="rounded-lg border border-dashed border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[11px] text-zinc-500">
+      {lineas.length} {lineas.length === 1 ? 'línea' : 'líneas'} {donde}, ya en su sitio
+      {vecina && (
+        <>
+          {' · '}
+          <code className="font-mono text-zinc-400">{vecina}</code>
+        </>
+      )}
+    </p>
+  )
+}
+
 /**
  * Problema de Parsons: el usuario reordena las líneas barajadas hasta
  * reconstruir el orden correcto. Valida y resalta líneas fuera de sitio.
  */
 export default function ParsonsBlock({ lineas = [], onSolved }) {
-  const [items, setItems] = useState(() => shuffle(lineas))
+  const { antes, ventana, despues, total } = useMemo(() => repartir(lineas), [lineas])
+  const [items, setItems] = useState(() => shuffle(ventana))
   const [checked, setChecked] = useState(false)
 
-  const reshuffle = useCallback(() => {
-    setItems(shuffle(lineas))
+  // Al cambiar de ejercicio sin desmontar, `useState` se quedaba con las
+  // fichas del anterior: se reordenaba el código de otro programa.
+  useEffect(() => {
+    setItems(shuffle(ventana))
     setChecked(false)
-  }, [lineas])
+  }, [ventana])
+
+  const reshuffle = useCallback(() => {
+    setItems(shuffle(ventana))
+    setChecked(false)
+  }, [ventana])
 
   const move = (idx, dir) => {
     const target = idx + dir
@@ -56,6 +116,12 @@ export default function ParsonsBlock({ lineas = [], onSolved }) {
 
   return (
     <div className="space-y-3">
+      <p className="text-[11px] text-zinc-500">
+        Ordena <strong className="text-zinc-700">{ventana.length}</strong>
+        {ventana.length === total ? ' instrucciones' : ` de las ${total} instrucciones`} de la
+        solución. Las llaves sueltas no entran: colocarlas no enseña nada.
+      </p>
+      <Contexto lineas={antes} donde="antes" />
       <div className="space-y-1.5">
         {items.map((item, idx) => {
           const wrong = checked && item.correct !== idx
@@ -103,6 +169,7 @@ export default function ParsonsBlock({ lineas = [], onSolved }) {
           )
         })}
       </div>
+      <Contexto lineas={despues} donde="después" />
 
       <div className="flex items-center gap-2">
         <button onClick={handleCheck} className="btn-primary">

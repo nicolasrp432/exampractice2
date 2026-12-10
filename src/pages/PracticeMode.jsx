@@ -1,14 +1,16 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useId, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import Editor from '@monaco-editor/react'
+import Editor from '@/components/editor/EditorDeCodigo'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, Play, Trash2, Sparkles, ChevronDown, ChevronUp, Eye, Timer,
   CheckCircle2, XCircle, Circle, Trophy, RotateCcw, Save, X, ClipboardList, BookOpen,
-  Microscope, Terminal, Plus, AlertTriangle, Loader2, Box, Zap, Code2, Brain
+  Microscope, Terminal, Plus, AlertTriangle, Loader2, Box, Zap, Code2, Brain,
+  FlaskConical, ShieldAlert
 } from 'lucide-react'
 import clsx from 'clsx'
-import { getExercise, getNextExercise } from '@/data/index'
+import { siguienteDe } from '@/data/vecinos'
+import { useEjercicio } from '@/hooks/useEjercicio'
 import { compileAndRun } from '@/utils/compiler'
 import { buildFullCode, testHarnesses } from '@/utils/testHarnesses'
 import { getDiff, simulators } from '@/utils/simulators/index'
@@ -19,28 +21,21 @@ import { useLiveTrace } from '@/hooks/useLiveTrace'
 import LevelBadge from '@/components/layout/LevelBadge'
 import SubjectViewer from '@/components/exercise/SubjectViewer'
 import ImageGenerator from '@/components/exercise/ImageGenerator'
-import GdbStepper from '@/components/gdb/GdbStepper'
+import TraceScene from '@/components/trace/TraceScene'
+import DebugLab from '@/components/gdb/DebugLab'
 import RunPanel from '@/components/practice/RunPanel'
 import PracticeDiagnostics from '@/components/practice/PracticeDiagnostics'
 import CampayoMethodCard from '@/components/exercise/CampayoMethodCard'
 import AiTutorPanel from '@/components/practice/AiTutorPanel'
 import DojoLadder from '@/components/dojo/DojoLadder'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
-import Exercise3DDojo from '@/components/three/Exercise3DDojo'
-import MainTestingLab from '@/components/practice/MainTestingLab'
+import TranslationUnit from '@/components/practice/TranslationUnit'
+import { PanelTabs, PanelTabsMovil } from '@/components/practice/panelTabs'
+import { panelDePestana } from '@/components/common/TabStrip'
 import EditorToolbar from '@/components/editor/EditorToolbar'
 import InteractiveTerminal from '@/components/terminal/InteractiveTerminal'
 import { registerCustomMonacoThemes } from '@/components/editor/editorThemes'
-
-// ─── Default placeholder code ────────────────────────────────────────────────
-function getPlaceholder(exercise) {
-  if (!exercise) return '// Tu código aquí\n'
-  const fns = exercise.funcionesPermitidas?.join(', ') || 'write'
-  if (exercise.tipoEntrega === 'programa') {
-    return `#include <unistd.h>\n\n/*\n** ${exercise.nombre}\n** Funciones permitidas: ${fns}\n*/\n\nint main(int ac, char **av)\n{\n\t// Tu código aquí\n\t(void)ac;\n\t(void)av;\n\treturn (0);\n}\n`
-  }
-  return `#include <unistd.h>\n\n/*\n** ${exercise.nombre}\n** Funciones permitidas: ${fns}\n*/\n\n// Escribe tu función aquí\n// (El main de test se añade automáticamente al compilar)\n\n`
-}
+import { getPlaceholder } from '@/utils/placeholder'
 
 function countLines(text) {
   if (!text) return 0
@@ -110,15 +105,19 @@ function TestRow({ test, index }) {
   const isPending = test.status === 'pending'
   const isPassed  = test.status === 'passed'
   const isFailed  = test.status === 'failed'
+  // "simulated": la salida viene del simulador JS, que no ejecuta el código del
+  // usuario. Coincide con lo esperado por construcción, así que NO es un aprobado.
+  const isSimulated = test.status === 'simulated'
 
   return (
     <motion.div
       layout
       className={clsx(
         'rounded-xl border transition-colors duration-300',
-        isPassed ? 'border-green-200 bg-green-50'  :
-        isFailed ? 'border-red-200  bg-red-50'    :
-                   'border-zinc-200 bg-zinc-50'
+        isPassed    ? 'border-green-200 bg-green-50' :
+        isFailed    ? 'border-red-200  bg-red-50'    :
+        isSimulated ? 'border-amber-200 bg-amber-50' :
+                      'border-zinc-200 bg-zinc-50'
       )}
     >
       <button
@@ -139,14 +138,20 @@ function TestRow({ test, index }) {
             : { type: 'spring', stiffness: 400, damping: 20 }
           }
         >
-          {isPassed ? <CheckCircle2 size={18} className="text-green-500" /> :
-           isFailed ? <XCircle     size={18} className="text-red-500"   /> :
-                      <Circle      size={18} className="text-zinc-400"  />}
+          {isPassed    ? <CheckCircle2 size={18} className="text-green-500" /> :
+           isFailed    ? <XCircle      size={18} className="text-red-500"   /> :
+           isSimulated ? <FlaskConical size={18} className="text-amber-500" /> :
+                         <Circle       size={18} className="text-zinc-400"  />}
         </motion.span>
         <span className="flex-1 text-sm font-medium text-zinc-700">
           <span className="text-zinc-400 mr-2">#{index + 1}</span>
           {test.descripcion}
         </span>
+        {isSimulated && (
+          <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+            sin verificar
+          </span>
+        )}
         {!isPending && isFailed && (
           open ? <ChevronUp size={14} className="text-zinc-400" /> : <ChevronDown size={14} className="text-zinc-400" />
         )}
@@ -161,7 +166,7 @@ function TestRow({ test, index }) {
             className="overflow-hidden px-4 pb-3"
           >
             <div className="text-xs text-zinc-500 mb-1">
-              Input: <code className="font-mono bg-white px-1 rounded">{test.entrada?.length ? test.entrada.join(' ') : '(sin args)'}</code>
+              Input: <code className="font-mono bg-white px-1 rounded">{test.entrada?.length ? test.entrada.map((a) => JSON.stringify(String(a))).join(' ') : '(sin args)'}</code>
             </div>
             {test.diff && (
               <div className="text-[11px] font-mono text-orange-700 mb-2">
@@ -577,11 +582,11 @@ function CelebrationOverlay({ show, onClose, nextExercise, onNextExercise }) {
   )
 }
 
-function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
+function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, source = '' }) {
+  const [vista, setVista] = useState('depurar') // 'depurar' | 'recorrido'
   const { status, error, result } = traceState
   const steps = result?.steps ?? []
   const truncated = steps.some((s) => s.title?.startsWith('⚠'))
-  const cached = status === 'cached'
 
   return (
     <AnimatePresence>
@@ -603,7 +608,7 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
           >
             <div className="flex items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-50 px-5 py-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Ejecución paso a paso · traza real</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Depurador · traza real de tu código</p>
                 <h2 className="text-base font-semibold text-zinc-800 truncate">
                   {exercise?.nombre || 'Traza de ejecución'}
                   <span className="ml-2 text-xs font-mono font-normal text-zinc-500">
@@ -612,6 +617,20 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
                 </h2>
               </div>
               <div className="flex items-center gap-2">
+                <div className="flex items-center gap-0.5 rounded-lg border border-zinc-200 bg-white p-0.5">
+                  {[['depurar', 'Depurar'], ['recorrido', 'Ver']].map(([v, etiqueta]) => (
+                    <button
+                      key={v}
+                      onClick={() => setVista(v)}
+                      className={clsx(
+                        'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
+                        vista === v ? 'bg-zinc-900 text-white' : 'text-zinc-500 hover:text-zinc-800'
+                      )}
+                    >
+                      {etiqueta}
+                    </button>
+                  ))}
+                </div>
                 <button
                   onClick={onRerun}
                   disabled={status === 'running'}
@@ -662,12 +681,21 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun }) {
                       ⚠ La traza fue truncada a 8000 pasos. El programa siguió ejecutándose pero ya no estamos registrando.
                     </div>
                   )}
-                  <GdbStepper
-                    steps={steps}
-                    title={`Traza real — ${exercise?.nombre || 'programa'}`}
-                    exerciseConceptos={exercise?.conceptos || []}
-                    cached={cached}
-                  />
+                  {vista === 'depurar' ? (
+                    <DebugLab
+                      code={source}
+                      steps={steps}
+                      file={exercise?.archivosEsperados?.[0] || `${exercise?.id || 'programa'}.c`}
+                    />
+                  ) : (
+                    <TraceScene
+                      steps={steps}
+                      source={source}
+                      stdout={result?.stdout || ''}
+                      args={args}
+                      desglose={exercise?.desglose}
+                    />
+                  )}
                 </>
               )}
               {status === 'idle' && (
@@ -720,12 +748,56 @@ const C_QUICK_KEYS = [
   { label: '//', code: '// ' },
 ]
 
-// ─── PracticeMode ─────────────────────────────────────────────────────────────
+/* ─── PracticeMode ─────────────────────────────────────────────────────────────
+
+   Dos piezas, y la frontera importa.
+
+   El CUERPO (`CuerpoPractica`) recibe el ejercicio ya cargado y nunca lo ve
+   nulo. Arranca tres estados con `useState(() => ...)` leyendo `exercise`:
+   el código del editor, los tests y los argumentos. Un inicializador perezoso
+   corre UNA vez, al montar, así que si el ejercicio llegara después se
+   quedarían vacíos para siempre.
+
+   El ENVOLTORIO baja el ejercicio —antes esta página importaba el barril de
+   los 56— y no monta el cuerpo hasta tenerlo. Y lo monta con `key={id}`: al
+   pasar de un ejercicio al siguiente React desmonta y vuelve a montar, así
+   que esos inicializadores corren de nuevo con el ejercicio nuevo. Sin la
+   `key` el cuerpo sobrevivía al cambio de ruta con el código, los tests y
+   los argumentos del ejercicio ANTERIOR, y el autoguardado escribía ese
+   código encima del borrador del nuevo.
+   ──────────────────────────────────────────────────────────────────────────── */
 export default function PracticeMode() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const exercise = getExercise(id)
-  const nextExercise = getNextExercise(id)
+  const { ejercicio, cargando } = useEjercicio(id)
+
+  if (cargando) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-zinc-50">
+        <p className="text-zinc-400 text-sm animate-pulse">Cargando el ejercicio…</p>
+      </div>
+    )
+  }
+
+  if (!ejercicio) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-zinc-50">
+        <div className="text-center">
+          <p className="text-zinc-400 text-lg">Ejercicio no encontrado</p>
+          <button onClick={() => navigate('/')} className="mt-4 text-sm text-blue-600 hover:underline">
+            ← Volver al inicio
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return <CuerpoPractica key={id} exercise={ejercicio} nextExercise={siguienteDe(id)} />
+}
+
+function CuerpoPractica({ exercise, nextExercise }) {
+  const { id } = useParams()
+  const navigate = useNavigate()
   const { marcarEstado, registrarIntento, ejercicios } = useProgressStore()
   const progreso = ejercicios[id]
   const strictMoulinette = useSettingsStore(s => s.strictMoulinette)
@@ -890,6 +962,8 @@ export default function PracticeMode() {
   const [isRunning, setIsRunning]     = useState(false)
   const [intentos, setIntentos]       = useState(0)
   const [celebrate, setCelebrate]     = useState(false)
+  const [unverifiedRun, setUnverifiedRun] = useState(false)
+  const [traceSource, setTraceSource] = useState('')
   const [compileError, setCompileError] = useState(null)
   const [compileDiagnostics, setCompileDiagnostics] = useState([])
   const [compileSource, setCompileSource] = useState('')
@@ -916,6 +990,7 @@ export default function PracticeMode() {
   // Live trace hook (Python-Tutor-style stepper)
   const liveTrace = useLiveTrace()
 
+  const uidPanel = useId().replace(/:/g, '')
   const [activeTab, setActiveTab] = useState('enunciado') // 'enunciado' | 'moulinette' | 'mnemotecnia' | 'run' | 'tutor'
   const [compileMode, setCompileMode] = useState(null)
 
@@ -959,6 +1034,7 @@ export default function PracticeMode() {
     }
 
     // Reset all tests to pending
+    setUnverifiedRun(false)
     setTests(exercise.tests.map(t => ({ ...t, status: 'pending', output: null, diff: null })))
     allPassedRef.current = false
 
@@ -969,6 +1045,7 @@ export default function PracticeMode() {
 
     let hadError = false
     let passedAll = true
+    let anyUnverified = false
 
     const forceMock = forceMockMode === 'mock' || preferredCompileMode === 'mock'
 
@@ -1029,15 +1106,21 @@ export default function PracticeMode() {
         break
       }
 
-      const passed = result.stdout === test.salida
+      // `verified === false` significa que la salida NO proviene de ejecutar el
+      // código del usuario (simulador offline). Coincidir con lo esperado no
+      // demuestra nada, así que ese test no puede contar como aprobado.
+      const verified = result.verified !== false
+      const matches = result.stdout === test.salida
+      const passed = verified && matches
       if (!passed) passedAll = false
-      const diff = passed ? null : getDiff(result.stdout, test.salida)
+      if (!verified) anyUnverified = true
+      const diff = matches ? null : getDiff(result.stdout, test.salida)
 
       setTests(prev => {
         const next = [...prev]
         next[i] = {
           ...next[i],
-          status: passed ? 'passed' : 'failed',
+          status: !verified ? 'simulated' : passed ? 'passed' : 'failed',
           output: result.stdout,
           diff,
           // Campos extra para heurísticas de PracticeDiagnostics. Son aditivos
@@ -1052,6 +1135,15 @@ export default function PracticeMode() {
     }
 
     setIsRunning(false)
+    setUnverifiedRun(anyUnverified)
+    // Un ejercicio solo se da por dominado si TODOS los tests se ejecutaron de
+    // verdad. Con el simulador offline no se registra intento ni se celebra:
+    // sería premiar al usuario por código que nadie ha compilado.
+    if (anyUnverified) {
+      marcarEstado(id, 'practicando')
+      if (!hadError) setCompileDiagnostics([])
+      return
+    }
     registrarIntento(id, passedAll)
     if (!hadError) setCompileDiagnostics([])
     if (passedAll && !hadError) {
@@ -1121,6 +1213,7 @@ export default function PracticeMode() {
     }
     setShowGdbTrace(true)
     const fullCode = buildFullCode(exercise.id, exercise.tipoEntrega, code)
+    setTraceSource(fullCode)
     await liveTrace.run(fullCode, args, stdin, exercise.id)
   }
 
@@ -1329,9 +1422,26 @@ export default function PracticeMode() {
             {/* Pensamiento Algorítmico y Razonamiento Personalizado */}
             <AlgorithmThinkingGuide exercise={exercise} />
 
-            {/* Visualizador 3D Dedicado al Tipo Exacto de Ejercicio */}
+            {/* Antes aquí había un visualizador 3D que elegía la escena por
+                palabras clave del `id`: 56 ejercicios repartidos en 8
+                arquetipos, así que casi nadie veía su propio ejercicio. El
+                recorrido sale ahora de la traza real del código del alumno. */}
             <div className="pt-2 border-t border-zinc-100">
-              <Exercise3DDojo exercise={exercise} />
+              <button
+                type="button"
+                onClick={handleTrace}
+                disabled={liveTrace.status === 'running'}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-accent-line bg-accent-soft px-4 py-5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-soft/70 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Play size={15} />
+                {liveTrace.status === 'running'
+                  ? 'Trazando tu código…'
+                  : 'Ver el recorrido de TU código'}
+              </button>
+              <p className="mt-2 text-center text-[11px] leading-snug text-zinc-500">
+                Compila tu código instrumentado y dibuja, paso a paso, lo que
+                recorre de verdad con los argumentos actuales.
+              </p>
             </div>
 
             <div className="h-px bg-zinc-100 my-2" />
@@ -1357,30 +1467,9 @@ export default function PracticeMode() {
             tests={tests}
           />
         )
-      case 'main':
-        return (
-          <MainTestingLab
-            exercise={exercise}
-            userCode={code}
-            onUseCode={handleUseSolution}
-          />
-        )
       default:
         return null
     }
-  }
-
-  if (!exercise) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-zinc-50">
-        <div className="text-center">
-          <p className="text-zinc-400 text-lg">Ejercicio no encontrado</p>
-          <button onClick={() => navigate('/')} className="mt-4 text-sm text-blue-600 hover:underline">
-            ← Volver al inicio
-          </button>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -1402,6 +1491,7 @@ export default function PracticeMode() {
         traceState={liveTrace}
         args={args}
         onRerun={handleTrace}
+        source={traceSource}
       />
 
       {showSaveModal && (
@@ -1526,6 +1616,9 @@ export default function PracticeMode() {
             />
           </div>
 
+          {/* Lo que de verdad compila gcc: visible, no escondido en una pestaña. */}
+          <TranslationUnit exercise={exercise} code={code} args={args} />
+
           {/* Terminal Interactiva y Depurador Propio */}
           <InteractiveTerminal
             code={code}
@@ -1537,6 +1630,21 @@ export default function PracticeMode() {
 
           {/* Compile error banner */}
           <AnimatePresence>
+            {unverifiedRun && !compileError && (
+              <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3">
+                <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                <div className="text-xs leading-relaxed text-amber-900">
+                  <p className="font-semibold">Estos resultados no verifican tu código.</p>
+                  <p className="mt-0.5 text-amber-800">
+                    Ningún compilador respondió, así que la salida la ha generado el
+                    simulador offline a partir del enunciado — no de lo que has escrito.
+                    Sirve para ver el comportamiento esperado, pero el ejercicio no se
+                    dará por dominado hasta que compile de verdad.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {compileError && (
               <CompileErrorBanner
                 error={compileError}
@@ -1672,102 +1780,26 @@ export default function PracticeMode() {
             style={{ width: `${sidebarWidth}px` }}
             className="shrink-0 flex flex-col bg-white border-l border-zinc-200 overflow-hidden"
           >
-            {/* Tab Navigation Headers */}
-            <div className="flex border-b border-zinc-200 bg-zinc-50 shrink-0 select-none overflow-x-auto">
-              <button
-                onClick={() => setActiveTab('enunciado')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'enunciado'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <ClipboardList size={14} />
-                Enunciado
-              </button>
-              <button
-                onClick={() => setActiveTab('dojo3d')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'dojo3d'
-                    ? 'border-indigo-600 text-indigo-700 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-indigo-600 hover:bg-zinc-100/50'
-                )}
-              >
-                <Brain size={14} className="text-indigo-600" />
-                Lógica & 3D
-              </button>
-              <button
-                onClick={() => setActiveTab('moulinette')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'moulinette'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Trophy size={14} />
-                Moulinette
-                <span className={clsx(
-                  'rounded-full px-1.5 py-0.5 text-[10px] font-mono shrink-0 ml-0.5',
-                  allPassed ? 'bg-green-100 text-green-700 font-bold' : 'bg-zinc-200 text-zinc-600'
-                )}>
-                  {passedCount}/{tests.length}
-                </span>
-              </button>
-              <button
-                onClick={() => setActiveTab('main')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'main'
-                    ? 'border-amber-600 text-amber-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Code2 size={14} className="text-amber-600" />
-                Main Lab
-              </button>
-              <button
-                onClick={() => setActiveTab('run')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'run'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Terminal size={14} />
-                Params
-              </button>
-              <button
-                onClick={() => setActiveTab('mnemotecnia')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'mnemotecnia'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <BookOpen size={14} />
-                Campayo
-              </button>
-              <button
-                onClick={() => setActiveTab('tutor')}
-                className={clsx(
-                  'px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-all duration-200 focus:outline-none whitespace-nowrap',
-                  activeTab === 'tutor'
-                    ? 'border-zinc-900 text-zinc-900 bg-white font-bold'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100/50'
-                )}
-              >
-                <Sparkles size={14} className="text-purple-500" />
-                Tutor AI
-              </button>
-            </div>
+            <PanelTabs
+              uid={uidPanel}
+              activa={activeTab}
+              onChange={setActiveTab}
+              insignia={(id) =>
+                id === 'moulinette' ? (
+                  <span
+                    className={clsx(
+                      'ml-0.5 shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px]',
+                      allPassed ? 'bg-green-100 font-bold text-green-700' : 'bg-zinc-200 text-zinc-600'
+                    )}
+                  >
+                    {passedCount}/{tests.length}
+                  </span>
+                ) : null
+              }
+            />
 
             {/* Active Tab Panel Content */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div {...panelDePestana(uidPanel, activeTab)} className="flex-1 overflow-y-auto p-4">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
@@ -1865,88 +1897,15 @@ export default function PracticeMode() {
             </button>
           </div>
 
-          {/* 3. Contextual Tabs Selector (Opens Drawer) */}
-          <div className="flex items-center justify-around py-1.5 px-1 bg-white">
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'enunciado' ? null : 'enunciado')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'enunciado' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <ClipboardList size={15} />
-              <span>Enunciado</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'dojo3d' ? null : 'dojo3d')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'dojo3d' ? "text-indigo-700 bg-indigo-50 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Brain size={15} className={activeMobileTab === 'dojo3d' ? 'text-indigo-600' : 'text-zinc-500'} />
-              <span>Lógica & 3D</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'moulinette' ? null : 'moulinette')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px] relative",
-                activeMobileTab === 'moulinette' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Trophy size={15} />
-              <span>Tests</span>
-              {passedCount > 0 && (
-                <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-green-500" />
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'main' ? null : 'main')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'main' ? "text-amber-800 bg-amber-50 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Code2 size={15} className={activeMobileTab === 'main' ? 'text-amber-600' : 'text-zinc-500'} />
-              <span>Main Lab</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'run' ? null : 'run')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'run' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Terminal size={15} />
-              <span>Params</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'mnemotecnia' ? null : 'mnemotecnia')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'mnemotecnia' ? "text-zinc-900 bg-zinc-100 font-bold" : "text-zinc-500"
-              )}
-            >
-              <BookOpen size={15} />
-              <span>Campayo</span>
-            </button>
-
-            <button
-              onClick={() => setActiveMobileTab(t => t === 'tutor' ? null : 'tutor')}
-              className={clsx(
-                "flex flex-col items-center gap-0.5 py-1 px-2 text-[10px] font-semibold transition-all rounded-xl min-w-[50px]",
-                activeMobileTab === 'tutor' ? "text-purple-700 bg-purple-50 font-bold" : "text-zinc-500"
-              )}
-            >
-              <Sparkles size={15} className={activeMobileTab === 'tutor' ? 'text-purple-600' : 'text-zinc-500'} />
-              <span>Tutor AI</span>
-            </button>
-          </div>
+          <PanelTabsMovil
+            activa={activeMobileTab}
+            onChange={setActiveMobileTab}
+            insignia={(id) =>
+              id === 'moulinette' && passedCount > 0 ? (
+                <span className="absolute right-1 top-0 h-2 w-2 rounded-full bg-green-500" />
+              ) : null
+            }
+          />
         </div>
       )}
 
@@ -1968,9 +1927,8 @@ export default function PracticeMode() {
                   <div className="w-12 h-1 bg-zinc-300 rounded-full absolute left-1/2 -translate-x-1/2 top-2" />
                   <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-700 uppercase mt-1">
                     {activeMobileTab === 'enunciado' && 'Enunciado del Ejercicio'}
-                    {activeMobileTab === 'dojo3d' && 'Dojo & Laboratorio 3D'}
+                    {activeMobileTab === 'dojo3d' && 'Lógica y recorrido'}
                     {activeMobileTab === 'moulinette' && `Moulinette (${passedCount}/${tests.length} superados)`}
-                    {activeMobileTab === 'main' && 'Laboratorio de Main & Testing'}
                     {activeMobileTab === 'run' && 'Parámetros y Ejecución Custom'}
                     {activeMobileTab === 'mnemotecnia' && 'Método Campayo'}
                     {activeMobileTab === 'tutor' && 'Tutor AI Inteligente'}

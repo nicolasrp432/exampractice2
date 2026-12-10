@@ -11,12 +11,13 @@ export const simulators = {
     return String(args[0].length) + '\n'
   },
 
+  // Debe coincidir EXACTAMENTE con el main del harness (printf("%d %d\\n", a, b)).
+  // Si el simulador y el harness divergen, el ejercicio es imposible de aprobar.
   ft_swap: (args) => {
-    if (args.length !== 2) return '[uso: ft_swap(&a, &b) con dos enteros]\n'
-    const a = Number(args[0])
-    const b = Number(args[1])
-    if (isNaN(a) || isNaN(b)) return '[error: se esperan dos enteros]\n'
-    return `Antes:  a = ${a}, b = ${b}\nDespués: a = ${b}, b = ${a}\n`
+    if (args.length < 2) return '0 0\n'
+    const a = parseInt(args[0], 10) || 0
+    const b = parseInt(args[1], 10) || 0
+    return `${b} ${a}\n`
   },
 
   ft_putstr: (args) => {
@@ -32,9 +33,9 @@ export const simulators = {
   fizzbuzz: (_args) => {
     let out = ''
     for (let i = 1; i <= 100; i++) {
-      if      (i % 15 === 0) out += 'FizzBuzz\n'
-      else if (i % 3  === 0) out += 'Fizz\n'
-      else if (i % 5  === 0) out += 'Buzz\n'
+      if      (i % 15 === 0) out += 'fizzbuzz\n'
+      else if (i % 3  === 0) out += 'fizz\n'
+      else if (i % 5  === 0) out += 'buzz\n'
       else                   out += `${i}\n`
     }
     return out
@@ -97,14 +98,14 @@ export const simulators = {
     return out + '\n'
   },
 
+  // El enunciado: si no hay 3 argumentos, o el 2º/3º no son de UN carácter,
+  // solo se imprime un salto de línea. Nada de mensajes de error.
   search_and_replace: (args) => {
-    if (args.length !== 3) return 'search_and_replace: bad arguments\n'
+    if (args.length !== 3) return '\n'
     const [str, searchArg, replaceArg] = args
-    if (!searchArg || !replaceArg) return 'search_and_replace: bad arguments\n'
-    const search  = searchArg[0]
-    const replace = replaceArg[0]
+    if (searchArg.length !== 1 || replaceArg.length !== 1) return '\n'
     let out = ''
-    for (const c of str) out += c === search ? replace : c
+    for (const c of str) out += c === searchArg ? replaceArg : c
     return out + '\n'
   },
 
@@ -135,7 +136,8 @@ export const simulators = {
   },
 
   do_op: (args) => {
-    if (args.length !== 3) return 'Error\n'
+    // El enunciado: si los parametros no son 3, solo un salto de linea.
+    if (args.length !== 3) return '\n'
     const a = parseInt(args[0])
     const b = parseInt(args[2])
     const op = args[1]
@@ -167,12 +169,14 @@ export const simulators = {
 
   wdmatch: (args) => {
     if (args.length !== 2) return '\n'
+    // Se recorre s2 y se avanza en s1 al coincidir; se acierta cuando s1 se
+    // agota. Estaba al reves, y ademas mostraba s2 en vez de s1.
     const [s1, s2] = args
-    let j = 0
-    for (let i = 0; i < s1.length && j < s2.length; i++) {
-      if (s1[i] === s2[j]) j++
+    let i = 0
+    for (let j = 0; i < s1.length && j < s2.length; j++) {
+      if (s1[i] === s2[j]) i++
     }
-    return (j === s2.length ? `${s2}\n` : '\n')
+    return (i === s1.length ? `${s1}\n` : '\n')
   },
 
   last_word: (args) => {
@@ -302,8 +306,10 @@ export const simulators = {
 
   tab_mult: (args) => {
     if (args.length !== 1) return '\n'
+    // El enunciado no limita a un digito: "a strictly positive number that
+    // fits in an int". Rechazar el 12 era un invento.
     const n = parseInt(args[0])
-    if (isNaN(n) || n < 1 || n > 9) return '\n'
+    if (isNaN(n)) return '\n'
     let out = ''
     for (let i = 1; i <= 9; i++) out += `${i} x ${n} = ${i * n}\n`
     return out
@@ -342,9 +348,9 @@ export const simulators = {
   hidenp: (args) => {
     if (args.length !== 2) return '\n'
     const [s1, s2] = args
-    let j = 0
-    for (let i = 0; i < s1.length && j < s2.length; i++) if (s1[i] === s2[j]) j++
-    return (j === s2.length ? '1\n' : '0\n')
+    let i = 0
+    for (let j = 0; i < s1.length && j < s2.length; j++) if (s1[i] === s2[j]) i++
+    return (i === s1.length ? '1\n' : '0\n')
   },
 
   lcm: (args) => {
@@ -423,15 +429,15 @@ export const simulators = {
 
   expand_str: (args) => {
     if (args.length !== 1) return '\n'
+    // "with no spaces or tabs either at the beginning or the end": el
+    // separador solo se escribe si YA hay una palabra escrita.
     let out = ''
-    let k = 0
+    let pendiente = false
     for (const c of args[0]) {
-      if (c !== ' ') {
-        if (k) { out += '   '; k = 0 }
-        out += c
-      } else {
-        k = 1
-      }
+      if (c === ' ' || c === '\t') { pendiente = true; continue }
+      if (pendiente && out) out += '   '
+      pendiente = false
+      out += c
     }
     return out + '\n'
   },

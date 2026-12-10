@@ -110,20 +110,6 @@ La función de comparación (cmp) dice si el primer elemento debe ir antes que e
     ],
   },
 
-  animacion: {
-    "tipo": "sort",
-    "config": {
-      "array": [
-        4,
-        2,
-        7,
-        1,
-        5
-      ],
-      "algoritmo": "bubble"
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -161,40 +147,8 @@ La función de comparación (cmp) dice si el primer elemento debe ir antes que e
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=sort_list.c
-file2=../../../../rendu/sort_list/sort_list.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 > out1.txt 2>/dev/null
-    ./out2 > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: [], salida: "0\n10\n20\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'bubble_swap_data',
@@ -381,14 +335,6 @@ while (ptr->next) {
     },
   ],
 
-  bajoCelCapot: `Bubble sort: O(n²) en el peor caso, O(n) en el mejor (ya ordenado con flag).
-En listas enlazadas, no podemos indexar como en arrays, pero bubble sort es natural:
-solo necesitamos acceder a nodos adyacentes (ptr y ptr->next).
-Intercambiar data en vez de nodos es la clave: preserva la estructura de la lista,
-evita el re-enlazado complejo de nodos y es la forma esperada en 42.
-La función cmp es un puntero a función: cmp(a,b)<0 significa a<b.`,
-
   estrategia: 'MEMORIZAR',
-  razonEstrategia: 'El patrón bubble sort con flag swapped + swap de data es la estructura completa. Memorizar: while(swapped){swapped=0; while(ptr->next){if(cmp>0){swap;swapped=1;} ptr=ptr->next;}}',
   relacionados: ['ft_list_size', 'ft_split', 'pgcd'],
 }

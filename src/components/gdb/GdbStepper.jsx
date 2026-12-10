@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import useStepPlayer from '@/hooks/useStepPlayer'
 import { ChevronLeft, ChevronRight, RotateCcw, Zap, Terminal, Bug, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -95,11 +96,19 @@ function Timeline({ trace, currentStepIndex, onPick }) {
   )
 }
 
+/* Lo que esta pestaña reproduce NO es una sesión de gdb: son ejemplos
+   resueltos a mano, uno por ejercicio, con los valores que toman las
+   variables en un caso concreto (`pgcd(4,6)` → (6,4) → (4,2) → (2,0) → 2).
+   Como contenido son correctos y propios de cada ejercicio, así que se
+   quedan; lo que se va es el nombre. Llamarlos «traza de ejecución» y
+   «pasos simulados» dentro de una pestaña «GDB» hacía creer que el
+   depurador ya había corrido algo. El que corre de verdad, sobre el código
+   del alumno, está en «Ver ejecución paso a paso». */
 export default function GdbStepper({
   exercise = null,
   steps = [],
   caminos = null,
-  title = 'Traza de ejecución',
+  title = 'Ejemplos resueltos',
   exerciseConceptos = [],
   cached = false,
 }) {
@@ -111,55 +120,22 @@ export default function GdbStepper({
     : steps
 
   const trace = useMemo(() => normalizeGdbTrace(activeSteps), [activeSteps])
-  const [currentStepIndex, setCurrentStepIndex] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(1)
   const stackContainerRef = useRef(null)
 
-  useEffect(() => { setCurrentStepIndex(0); setPlaying(false) }, [caminoIdx])
+  // Un solo reproductor para toda la app. Lo que había aquí era una cuarta
+  // copia, y además sus atajos se disparaban mientras se escribía en un campo:
+  // escribir una flecha en el buscador movía el paso de la traza.
+  const player = useStepPlayer(trace.length)
+  const {
+    index: currentStepIndex, setIndex: setCurrentStepIndex,
+    next: handleNext, prev: handlePrev, reset: handleReset,
+    playing, setPlaying, speed, setSpeed,
+  } = player
 
-  useEffect(() => {
-    setCurrentStepIndex((index) => Math.min(index, Math.max(trace.length - 1, 0)))
-  }, [trace.length])
+  // Cambiar de camino empieza de cero.
+  useEffect(() => { handleReset() }, [caminoIdx, handleReset])
 
   const currentStep = trace[currentStepIndex] ?? null
-
-  const handleNext = useCallback(() => {
-    setCurrentStepIndex((index) => Math.min(trace.length - 1, index + 1))
-  }, [trace.length])
-
-  const handlePrev = useCallback(() => {
-    setCurrentStepIndex((index) => Math.max(0, index - 1))
-  }, [])
-
-  const handleReset = useCallback(() => {
-    setCurrentStepIndex(0)
-    setPlaying(false)
-  }, [])
-
-  // Auto-play
-  useEffect(() => {
-    if (!playing) return
-    if (currentStepIndex >= trace.length - 1) { setPlaying(false); return }
-    const ms = 800 / speed
-    const t = setTimeout(() => setCurrentStepIndex(i => i + 1), ms)
-    return () => clearTimeout(t)
-  }, [playing, currentStepIndex, trace.length, speed])
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === 'ArrowRight') handleNext()
-      if (event.key === 'ArrowLeft') handlePrev()
-      if (event.key === 'Home') handleReset()
-      if (event.key === ' ' && event.target === document.body) {
-        event.preventDefault()
-        setPlaying(p => !p)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [handleNext, handlePrev, handleReset])
 
   if (!trace.length) {
     return (
@@ -187,7 +163,7 @@ export default function GdbStepper({
             )}
           >
             <Zap size={14} className="text-purple-600" />
-            <span>Traza Visual Paso a Paso</span>
+            <span>Ejemplos resueltos</span>
           </button>
           <button
             onClick={() => setActiveTab('manual')}
@@ -199,12 +175,14 @@ export default function GdbStepper({
             )}
           >
             <Bug size={14} className="text-amber-600" />
-            <span>Aprende a Debugear: Printf & GDB</span>
+            <span>Cómo depurar</span>
           </button>
         </div>
 
         <span className="text-[11px] font-mono text-zinc-500 px-2">
-          {activeTab === 'trace' ? `${trace.length} pasos simulados` : 'Guía de laboratorio en C'}
+          {activeTab === 'trace'
+            ? `${trace.length} ${trace.length === 1 ? 'ejemplo' : 'ejemplos'} · escritos a mano`
+            : 'printf y referencia de gdb'}
         </span>
       </div>
 

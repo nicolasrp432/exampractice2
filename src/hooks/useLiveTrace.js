@@ -51,9 +51,15 @@ export function useLiveTrace() {
 
     let runResult
     try {
+      // La traza NO es la moulinette. El instrumentador inserta sondas que leen
+      // variables justo después de declararlas, y con -Werror=uninitialized eso
+      // hacía fallar la compilación SIEMPRE: "Paso a paso" no funcionaba nunca,
+      // ni con código perfecto. Aquí se compila para depurar, no para corregir.
       runResult = await compileAndRun(instrumentedCode, args, exerciseId, {
         stdin,
-        compilerOptionRaw: '-Wno-unused-function -Wno-unused-variable',
+        strictMoulinette: false,
+        compilerOptionRaw:
+          '-w -Wno-unused-function -Wno-unused-variable -Wno-uninitialized -Wno-unused-parameter',
       })
     } catch (err) {
       if (runId !== inflight.current) return null

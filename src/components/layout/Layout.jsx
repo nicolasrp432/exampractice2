@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import Sidebar from './Sidebar'
 import Header from './Header'
-import GlobalAiTutorDrawer from '@/components/chat/GlobalAiTutorDrawer'
+import TutorFab from '@/components/chat/TutorFab'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 export default function Layout() {
@@ -39,7 +39,10 @@ export default function Layout() {
           )}
         </AnimatePresence>
 
-        <main className="flex-1 overflow-y-auto">
+        {/* `pb-24`: el boton del tutor es `fixed` y flota sobre el contenido.
+            Sin hueco al final, lo ultimo de cada pagina se queda debajo de el
+            para siempre, porque no hay scroll que lo saque. */}
+        <main className="flex-1 overflow-y-auto pb-24 sm:pb-20">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}
@@ -52,7 +55,7 @@ export default function Layout() {
         </main>
       </div>
 
-      <GlobalAiTutorDrawer />
+      <TutorFab />
     </div>
   )
 }

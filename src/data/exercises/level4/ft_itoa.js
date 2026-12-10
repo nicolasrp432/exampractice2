@@ -74,15 +74,6 @@ Devuelve el string resultante.`,
     ],
   },
 
-  animacion: {
-    "tipo": "base-convert",
-    "config": {
-      "valor": 42,
-      "desdeBase": 10,
-      "hastaBase": 10
-    }
-  },
-
   desglose: {
     "lineas": [
       {
@@ -129,95 +120,8 @@ Devuelve el string resultante.`,
   },
 
   // Tester oficial copiado literalmente desde rank02 (tester.sh).
-  testerReal: `#!/bin/bash
-source ../../../main/colors.sh
-file1=ft_itoa.c
-file2=../../../../rendu/ft_itoa/ft_itoa.c
-
-
-# 1. test
-    gcc -Werror -Wall -Wextra -o out1 "$file1" main.c
-    gcc -Werror -Wall -Wextra -o out2 "$file2" main.c
-
-    ./out1 "16" > out1.txt 2>/dev/null
-    ./out2 "16" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 2. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "13268" > out1.txt 2>/dev/null
-    ./out2 "13268" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 3. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "-13268" > out1.txt 2>/dev/null
-    ./out2 "-13268" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-# 4. test
-    gcc -w -o out1 "$file1" main.c
-    gcc -w -o out2 "$file2" main.c
-
-    ./out1 "0" > out1.txt 2>/dev/null
-    ./out2 "0" > out2.txt 2>/dev/null
-
-    if ! diff -q out1.txt out2.txt >/dev/null ; then
-        out1=$(cat out1.txt)
-        out2=$(cat out2.txt)
-        echo "$(tput setaf 1)$(tput bold)FAIL$(tput sgr 0)"
-        echo "\${GREEN}Expected Output:\${RESET} \\"$out1\\""
-        echo "\${RED}Your Output:\${RESET}     \\"$out2\\""
-        rm out1 out2 out1.txt out2.txt 2>/dev/null
-        exit 1
-    fi
-
-
-    rm out1 out2 out1.txt out2.txt 2>/dev/null
-    echo "$(tput setaf 2)$(tput bold)PASSED 🎉$(tput sgr 0)"
-    exit 1
-`,
-
   // Tests derivados del tester.sh real. Las salidas se obtuvieron
   // compilando la solución de rank02 con gcc -w y ejecutándola.
-  testsRank02: [
-    { id: 'tester_1', entrada: ["16"], salida: "16\n", fuente: 'tester.sh' },
-    { id: 'tester_2', entrada: ["13268"], salida: "13268\n", fuente: 'tester.sh' },
-    { id: 'tester_3', entrada: ["-13268"], salida: "-13268\n", fuente: 'tester.sh' },
-    { id: 'tester_4', entrada: ["0"], salida: "0\n", fuente: 'tester.sh' },
-  ],
-
   versiones: [
     {
       id: 'clasica',
@@ -416,11 +320,6 @@ if (n < 0)
     },
   ],
 
-  bajoCelCapot: `ft_itoa convierte un entero en texto decimal.
-La estrategia robusta es contar dígitos primero y escribir de derecha a izquierda.
-El caso INT_MIN merece atención porque el opuesto no cabe en int.`,
-
   estrategia: 'ENTENDER',
-  razonEstrategia: 'Es un clásico de manipulación de números y memoria dinámica. Conviene entender la longitud y el signo antes de escribir.',
   relacionados: ['ft_atoi', 'max', 'print_hex'],
 }
