@@ -7,6 +7,7 @@
 
    Los argumentos salen de la traza y `argc` del paso: nada va copiado. */
 
+import { arc, badge } from '../../components/iso/scenes.js'
 import { numDe, varDe } from './_lib/paso.js'
 
 /** La línea de órdenes: argv[0] aparte y los argumentos de verdad contados. */
@@ -14,30 +15,30 @@ const lineaDeOrdenes = (paso, recorrido, opts = {}) => {
   const { argvEnHueco = false } = opts
   const args = (recorrido?.args || []).map(String)
   const argc = numDe(paso, 'argc')
+  const total = argc ?? args.length + 1
   const items = [
-    { key: 'a0', x: 0, y: 0, h: 1, label: './a.out', sub: 'argv[0]: el programa', tone: 'ghost' },
+    { key: 'a0', x: 0, y: 0, h: 1, label: './a.out', sub: 'argv[0] (no cuenta)', tone: 'err' },
     ...args.map((a, k) => ({
       key: `a${k + 1}`, x: (k + 1) * 2, y: 0, h: 1,
       label: a,
       sub: argvEnHueco ? '' : `argv[${k + 1}]`,
-      tone: argvEnHueco ? 'ghost' : 'base',
+      tone: argvEnHueco ? 'ghost' : 'ok',
       pips: argvEnHueco ? 0 : 1,
     })),
-    /* En proyección isométrica «debajo» no es subir `y`: una fila en y = 2
-       cruza por encima de la fila en y = 0 y le tapa las losas. Lo de debajo
-       sube x E y a la vez, que es lo que mantiene la misma diagonal. */
     {
       key: 'argc', x: 4, y: 4, h: 1,
-      label: `argc = ${argc ?? args.length + 1}`,
-      sub: 'cuenta también ./a.out',
-      tone: 'ghost',
+      label: `argc = ${total}`,
+      sub: 'incluye ./a.out',
+      tone: 'warn',
     },
     {
       key: 'res', x: 9, y: 4, h: 1,
-      label: String((argc ?? args.length + 1) - 1),
-      sub: 'argc − 1: lo que se pide',
-      tone: 'accent', hatch: true,
+      label: String(total - 1),
+      sub: 'argc − 1 ✓',
+      tone: 'ok', hatch: true,
     },
+    arc('ps_sub', { x: 4, y: 4, z: 1 }, { x: 9, y: 4, z: 1 }, 'argc - 1', { tone: 'ok', lift: 48 }),
+    badge('hps', 0, 0, 'fórmula:', `${total} - 1 = ${total - 1} argumentos`, { tone: 'ok' }),
   ]
   return items
 }

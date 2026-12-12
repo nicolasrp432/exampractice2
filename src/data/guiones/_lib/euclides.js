@@ -1,3 +1,4 @@
+import { arc, badge } from '../../../components/iso/scenes.js'
 import { numDe } from './paso.js'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -39,37 +40,42 @@ export function escenaEuclides({ rescate, resto, giro, retorno }) {
     const items = []
 
     if (linea === resto) {
-      /* `b` ya es el resto y `a` sigue siendo la vieja: el par todavía no ha
-         girado. Decir aquí «la próxima b es a % b» sería usar una b que ya no
-         es la que se dividió. */
-      items.push(celda('a', 0, a, 'a (aún la de antes)'))
-      items.push(celda('tmp', 2, tmp, 'tmp = la b que se dividió', 'ghost', 1))
-      items.push(celda('b', 4, b, `b = ${a} % ${tmp} = ${b}`, 'accent'))
-      if (b === 0) items.push(celda('fin', 6, tmp, 'resto 0: el mcd es tmp', 'accent'))
-      else items.push(celda('sig', 6, `(${tmp}, ${b})`, 'el par de la próxima vuelta', 'base', 1))
+      items.push(celda('a', 0, a, 'a (aún la de antes)', 'base'))
+      items.push(celda('tmp', 2, tmp, 'tmp = b anterior', 'warn', 1))
+      items.push(celda('b', 4, b, `b = ${a} % ${tmp}`, 'accent'))
+      items.push(arc('e_rem', { x: 0, y: 0, z: 2.2 }, { x: 4, y: 0, z: 2.2 }, `${a} % ${tmp} = ${b}`, { tone: 'accent', lift: 56 }))
+      if (b === 0) items.push(celda('fin', 6, tmp, 'resto 0 → mcd', 'ok'))
+      else items.push(celda('sig', 6, `(${tmp}, ${b})`, 'próximo par', 'info', 1))
+      items.push(badge('he', 0, 0, 'Euclides:', b === 0 ? `resto 0 → mcd = ${tmp} ✓` : `nuevo resto b = ${b}`, { tone: b === 0 ? 'ok' : 'accent' }))
       return items
     }
 
     if (linea === rescate) {
-      items.push(celda('a', 0, a, 'a'))
-      items.push(celda('b', 2, b, 'b'))
-      items.push(celda('tmp', 4, tmp, 'tmp = b: ya se puede pisar b', 'accent'))
-      items.push(celda('sig', 6, a % b, `${a} % ${b}: el resto que viene`, 'base', 1))
+      items.push(celda('a', 0, a, 'a', 'base'))
+      items.push(celda('b', 2, b, 'b', 'info'))
+      items.push(celda('tmp', 4, tmp, 'tmp = b', 'warn'))
+      items.push(arc('e_sav', { x: 2, y: 0, z: 2.2 }, { x: 4, y: 0, z: 2.2 }, 'rescata b', { tone: 'warn', lift: 54 }))
+      items.push(badge('he', 0, 0, 'paso 1:', `tmp guarda ${b} antes de pisar b`, { tone: 'warn' }))
       return items
     }
 
     if (linea === retorno || b === 0) {
-      items.push(celda('a', 0, a, 'a', 'accent'))
-      items.push(celda('b', 2, b, 'b = 0: el while se corta', 'ghost', 1))
-      items.push(celda('fin', 4, a, 'return (a): el mcd', 'accent'))
+      items.push(celda('a', 0, a, 'a = mcd', 'ok'))
+      items.push(celda('b', 2, b, 'b = 0 (fin)', 'ghost', 1))
+      items.push(celda('fin', 4, a, 'return a', 'ok'))
+      items.push(arc('e_ok', { x: 0, y: 0, z: 2.2 }, { x: 4, y: 0, z: 2.2 }, `mcd = ${a} ✓`, { tone: 'ok', lift: 54 }))
+      items.push(badge('he', 0, 0, 'resultado:', `pgcd = ${a} ✓`, { tone: 'ok' }))
       return items
     }
 
-    // `a = tmp` hecho (giro), o la condición del while: el par está listo.
-    items.push(celda('a', 0, a, 'a'))
-    items.push(celda('b', 2, b, 'b'))
-    if (tmp !== null && linea === giro) items.push(celda('tmp', 4, tmp, 'tmp (ya copiado en a)', 'ghost', 1))
-    items.push(celda('sig', 6, a % b, `${a} % ${b}: el resto que viene`, 'accent', 1))
+    items.push(celda('a', 0, a, 'a', linea === giro ? 'ok' : 'base'))
+    items.push(celda('b', 2, b, 'b', 'info'))
+    if (tmp !== null && linea === giro) {
+      items.push(celda('tmp', 4, tmp, 'tmp → a', 'ghost', 1))
+      items.push(arc('e_rot', { x: 4, y: 0, z: 1.5 }, { x: 0, y: 0, z: 2.2 }, `a = ${tmp}`, { tone: 'ok', lift: 56 }))
+    }
+    items.push(celda('sig', 6, a % b, `${a} % ${b}`, 'accent', 1))
+    items.push(badge('he', 0, 0, 'par activo:', `(a=${a}, b=${b}) → resto ${a % b}`, { tone: 'info' }))
     return items
   }
 }

@@ -1,3 +1,5 @@
+import { badge } from '../../components/iso/scenes.js'
+import { escenaDosCadenas } from './_lib/escenasVisuales.js'
 import { cursorTras } from './_lib/paso.js'
 
 /* Las 256 casillas de `visto` no son un dibujo: 249 están siempre a cero y no
@@ -31,31 +33,41 @@ const recorrido = (paso) => {
   const cur = cursor(paso)
   const vistos = new Set()
   const letras = [...S1.split(''), ...S2.split('')]
-  return letras.map((ch, k) => {
+  const items = letras.map((ch, k) => {
     const repe = vistos.has(ch)
     vistos.add(ch)
     const ahora = k === cur
     const resuelto = k < cur || (ahora && DECIDIDO.includes(paso.line))
     return {
       key: `u${k}`,
-      x: k < S1.length ? k : k + 1, // el hueco separa los dos bucles
+      x: k < S1.length ? k : k + 1,
       y: 0,
-      /* Todas a la misma altura. Marcar «sale» con una losa más alta tapaba
-         la letra de la casilla repetida que viene detrás, y esa letra es la
-         que hay que leer. El estado lo lleva el tono y el pie. */
       h: 1,
       label: ch,
-      sub: !resuelto ? '' : repe ? 'ya salió' : 'sale',
-      /* El gris es solo para lo que el recorrido todavía no ha mirado. Un
-         carácter repetido YA está decidido, así que su losa va llena: en gris
-         su letra se perdía detrás de la casilla siguiente, y esa letra es la
-         que explica por qué no sale. Lo que distingue «sale» es el punto. */
-      tone: ahora ? 'accent' : resuelto ? 'base' : 'ghost',
+      sub: !resuelto ? '' : repe ? 'ya salió' : 'sale ✓',
+      tone: ahora ? 'accent' : resuelto ? (repe ? 'err' : 'ok') : 'ghost',
       pips: resuelto && !repe ? 1 : 0,
       hatch: ahora,
     }
   })
+  const curCh = cur >= 0 && cur < letras.length ? letras[cur] : null
+  items.push(
+    badge('hun', 0, 0, 'seen[256]:', cur >= S1.length ? `bucle 2 (s2) · '${curCh || ''}'` : `bucle 1 (s1) · '${curCh || ''}' → 1`, {
+      tone: cur >= S1.length ? 'info' : 'ok',
+    })
+  )
+  return items
 }
+
+const intro = () => escenaDosCadenas(S1, S2, {
+  tone1: () => 'ok',
+  tone2: (ch) => (S1.includes(ch) ? 'err' : 'info'),
+  hud: { label: 'unión sin repes:', value: '"hello" ∪ "world" = "helowrd"', tone: 'ok' },
+})
+
+const registro = () => escenaDosCadenas(S1, S2, {
+  hud: { label: 'seen[256]:', value: 'todo a 0 antes de empezar', tone: 'info' },
+})
 
 export const verificar = (recorridoJson) => {
   if (JSON.stringify(recorridoJson.args) !== JSON.stringify([S1, S2])) return false
@@ -75,6 +87,7 @@ export default {
       cuerpo: 'La diferencia con inter es que aquí no hay que buscar nada en la otra cadena: se recorren las dos seguidas y se filtran los repetidos. Un bucle por cadena.',
       lineas: [3, 12],
       en: { linea: 4 },
+      escena: intro,
       pie: 'Las dos cadenas que se van a unir.',
     },
     {
@@ -84,6 +97,7 @@ export default {
       aviso: 'Un array local sin inicializar contiene basura. Sin este bucle, cualquier carácter podría parecer ya impreso y la salida saldría incompleta.',
       lineas: [6, 9, 10, 11],
       en: { linea: 11, vez: 1 },
+      escena: registro,
       pie: 'El registro llenándose de ceros.',
     },
     {

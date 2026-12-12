@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import { useFlashcardStore, getPreviewIntervals } from '@/store/flashcardStore'
 import { catalogo as allExercises } from '@/data/catalogo'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
+import { personaDe } from '@/data/exercisePersonas'
 import confetti from 'canvas-confetti'
 
 const CATEGORIES = [
@@ -493,8 +495,9 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
               {/* Contenedor de la Tarjeta Anki */}
               <div className="bg-white rounded-2xl border border-zinc-200 shadow-md overflow-hidden transition-all">
                 {/* Cabecera de la tarjeta */}
-                <div className="flex items-center justify-between px-6 py-3.5 border-b border-zinc-100 bg-zinc-50/50">
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-b border-zinc-100 bg-zinc-50/50">
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <MnemonicAvatar exerciseId={currentCard.exerciseId} alt={currentCard.exerciseId} size="xs" />
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-900 text-white font-mono">
                       {currentCard.exerciseId}
                     </span>
@@ -517,7 +520,7 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                     )}
                   </div>
 
-                  <div className="text-[11px] text-zinc-400 font-mono">
+                  <div className="text-[11px] text-zinc-400 font-mono shrink-0">
                     {progressMap[currentCard.id]?.state === 'dominada' ? (
                       <span className="text-emerald-600 font-semibold">● Dominada</span>
                     ) : progressMap[currentCard.id]?.state === 'repaso' ? (
@@ -529,7 +532,13 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                 </div>
 
                 {/* ─── ANVERSO: PREGUNTA Y RETO ─── */}
-                <div className="p-6 sm:p-8 space-y-5">
+                <div className="p-4 sm:p-8 space-y-4 sm:space-y-5">
+                  {personaDe(currentCard.exerciseId)?.regla && (
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-mono text-zinc-600">
+                      <Zap size={11} className="text-amber-500 shrink-0" />
+                      <span>{personaDe(currentCard.exerciseId).regla}</span>
+                    </div>
+                  )}
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
                       {currentCard.titulo || 'Pregunta de Examen'}
@@ -650,15 +659,15 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                 </div>
 
                 {/* ─── BARRA DE ACCIONES ANKI (CALIFICACIONES) ─── */}
-                <div className="px-6 py-4 bg-zinc-50 border-t border-zinc-200">
+                <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-zinc-50 border-t border-zinc-200">
                   {!isFlipped ? (
                     <button
                       onClick={() => setIsFlipped(true)}
-                      className="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-950 text-white font-semibold text-sm transition-colors shadow-sm flex items-center justify-center gap-2"
+                      className="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] text-white font-semibold text-sm transition-all shadow-sm flex items-center justify-center gap-2"
                     >
                       <Eye size={16} />
                       Mostrar Respuesta
-                      <span className="text-xs text-zinc-400 font-normal font-mono ml-2">[Espacio]</span>
+                      <span className="hidden sm:inline text-xs text-zinc-400 font-normal font-mono ml-2">[Espacio]</span>
                     </button>
                   ) : (
                     <div className="space-y-2">
@@ -669,7 +678,7 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                         {/* 1. Otra vez */}
                         <button
                           onClick={() => handleRate('otra_vez')}
-                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-800 transition-colors"
+                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 active:scale-[0.97] text-rose-800 transition-all"
                         >
                           <span className="text-xs font-bold flex items-center gap-1">
                             <RotateCcw size={12} /> Otra vez
@@ -682,7 +691,7 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                         {/* 2. Difícil */}
                         <button
                           onClick={() => handleRate('dificil')}
-                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-800 transition-colors"
+                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 active:scale-[0.97] text-amber-800 transition-all"
                         >
                           <span className="text-xs font-bold">Difícil</span>
                           <span className="text-[10px] text-amber-600 font-mono mt-0.5">
@@ -693,7 +702,7 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                         {/* 3. Bien */}
                         <button
                           onClick={() => handleRate('bien')}
-                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-800 transition-colors"
+                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-[0.97] text-blue-800 transition-all"
                         >
                           <span className="text-xs font-bold">Bien</span>
                           <span className="text-[10px] text-blue-600 font-mono mt-0.5">
@@ -704,7 +713,7 @@ export default function AnkiFlashcardStudio({ initialExerciseId = null }) {
                         {/* 4. Fácil */}
                         <button
                           onClick={() => handleRate('facil')}
-                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-emerald-800 transition-colors"
+                          className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.97] text-emerald-800 transition-all"
                         >
                           <span className="text-xs font-bold">Fácil</span>
                           <span className="text-[10px] text-emerald-600 font-mono mt-0.5">

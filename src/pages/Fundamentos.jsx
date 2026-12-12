@@ -44,6 +44,8 @@ function Visor({ children }) {
 }
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
+import { personaDe } from '@/data/exercisePersonas'
 import { PATTERN_ARCHETYPES } from '@/data/exerciseThinkingRegistry'
 
 /**
@@ -72,13 +74,22 @@ function PilarConEjercicio({ id }) {
   // de datos para enseñar tres recorridos.
   const { ejercicio } = useEjercicio(id)
   if (!ejercicio) return null
+  const persona = personaDe(id)
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <h3 className="text-sm font-bold text-zinc-800">Míralo en un ejercicio del examen</h3>
-        <Link to={`/ejercicio/${id}`} className="text-xs font-semibold text-blue-600 hover:underline">
-          {id} →
-        </Link>
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <MnemonicAvatar exerciseId={id} emoji={ejercicio.emoji} alt={id} size="sm" />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h3 className="text-sm font-bold text-zinc-800">Míralo en un ejercicio del examen</h3>
+            <Link to={`/ejercicio/${id}`} className="text-xs font-semibold text-blue-600 hover:underline">
+              {id} →
+            </Link>
+          </div>
+          {persona?.regla && (
+            <p className="text-[11px] font-mono text-zinc-500">{persona.regla}</p>
+          )}
+        </div>
       </div>
       <RecorridoOficial exercise={ejercicio} />
     </div>
@@ -338,7 +349,7 @@ export default function Fundamentos() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-6">
       {/* Header Didáctico */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-zinc-200 pb-6">
         <div className="flex items-center gap-3.5">
@@ -404,12 +415,12 @@ export default function Fundamentos() {
       {/* ─── TAB 1: ACADEMIA (LOS 8 PILARES) ─────────────────────────────────── */}
       {activeTab === 'academia' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Navegador lateral de módulos */}
+          {/* Navegador lateral de módulos (carril horizontal táctil en móvil, lista en escritorio) */}
           <div className="lg:col-span-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1 mb-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1 mb-1 lg:mb-2">
               Ruta del Aprendiz al Maestro
             </p>
-            <div className="space-y-1.5">
+            <div className="flex lg:flex-col gap-2 lg:gap-1.5 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 -mx-1 px-1 snap-x">
               {FUNDAMENTALS_MODULES.map((mod) => {
                 const Icon = mod.icon
                 const isSelected = selectedModuleId === mod.id
@@ -420,7 +431,7 @@ export default function Fundamentos() {
                     key={mod.id}
                     onClick={() => setSelectedModuleId(mod.id)}
                     className={clsx(
-                      'w-full flex items-center gap-3 p-3 rounded-xl text-left border transition-all duration-150',
+                      'shrink-0 lg:shrink w-[210px] sm:w-[230px] lg:w-full snap-start flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl text-left border transition-all duration-150 active:scale-[0.98]',
                       isSelected
                         ? 'bg-white border-zinc-900 shadow-xs ring-1 ring-zinc-900/5'
                         : 'bg-white/70 border-zinc-200/80 hover:bg-white hover:border-zinc-300'

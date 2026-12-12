@@ -7,7 +7,7 @@
    La cadena se saca de los argumentos de la traza; `i` y `end`, del paso. No se
    copia nada: si el caso cambia, el dibujo cambia con él. */
 
-import { charRow, pointer } from '../../components/iso/scenes.js'
+import { arc, badge, charRow, pointer } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 const esSep = (c) => c === ' ' || c === '\t'
@@ -42,16 +42,20 @@ const entradaYSalida = (_paso, recorrido) => {
   if (!t) return []
   const pals = palabras(t).map((p) => t.slice(p.ini, p.fin))
   if (!pals.length) return []
-  const tono = (n) => (n % 2 === 0 ? 'base' : 'accent')
+  const tono = (n) => (n % 2 === 0 ? 'info' : 'ok')
   const losa = (clave, x, y, texto, n, sub) => ({
     key: clave, x, y, h: 1, label: texto, sub,
-    tone: tono(n), hatch: tono(n) === 'accent',
+    tone: tono(n), hatch: tono(n) === 'ok',
   })
   const items = pals.map((w, n) => losa(`e${n}`, n * 3, 0, w, n, `entra: palabra ${n + 1}`))
   pals.forEach((_w, k) => {
     const n = pals.length - 1 - k
     items.push(losa(`s${k}`, k * 3, 3, pals[n], n, `sale: la ${n + 1}.ª, entera`))
   })
+  if (pals.length >= 2) {
+    items.push(arc('flip', { x: (pals.length - 1) * 3, y: 0 }, { x: 0, y: 3 }, 'última → primera', { tone: 'ok' }))
+  }
+  items.push(badge('out', 0, 0, 'salida', pals.slice().reverse().join(' '), { tone: 'ok' }))
   /* Sin rótulos colgados: la callout de la fila de arriba se dibujaba encima de
      su propia losa y tapaba la palabra. Lo que identifica cada fila cabe en el
      subtítulo de cada losa, que no pisa nada. */
@@ -71,7 +75,7 @@ const cursores = (paso, recorrido) => {
   const enTramo = (k) => i !== null && end !== null && k >= i && k < end
   const items = charRow(t, {
     terminator: true,
-    toneOf: (_c, k) => (enTramo(k) ? 'accent' : 'base'),
+    toneOf: (_c, k) => (enTramo(k) ? 'ok' : 'base'),
     /* Nada de subtítulo en la losa que lleva el rótulo de `i`: los dos se
        dibujan debajo de la misma casilla y se pisan. */
     subOf: (c, k) => (esSep(c) && k === i ? 'separador' : ''),
@@ -81,15 +85,23 @@ const cursores = (paso, recorrido) => {
   if (i !== null && end === i) items.push(pointer('ie', i, 0, `i = end = ${i}`, { dy: 66 }))
   else {
     if (i !== null) items.push(pointer('i', i, 0, `i = ${i}`, { dy: 66 }))
-    if (end !== null) items.push(pointer('end', end, 0, `end = ${end}`, { dy: 66, tone: 'base' }))
+    if (end !== null) items.push(pointer('end', end, 0, `end = ${end}`, { dy: 66, tone: 'info' }))
+  }
+  if (i !== null && end !== null && end > i) {
+    items.push(arc('tramo', { x: i, y: 0 }, { x: end - 1, y: 0 }, `write(${end - i})`, { tone: 'ok', lift: 72 }))
   }
   if (printed !== null) {
     items.push({
       key: 'pr', x: t.length + 2, y: 0, h: 1,
       label: `printed = ${printed}`,
       sub: printed ? 'ya salió una: toca espacio' : 'aún no ha salido ninguna',
-      tone: printed ? 'accent' : 'ghost',
+      tone: printed ? 'warn' : 'ghost',
     })
+    items.push(
+      badge('prb', 0, 0, 'printed', printed ? '1 · espacio antes' : '0 · primera palabra', {
+        tone: printed ? 'warn' : 'info',
+      })
+    )
   }
   return items
 }

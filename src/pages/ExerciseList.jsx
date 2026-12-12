@@ -4,6 +4,8 @@ import clsx from 'clsx'
 import { catalogoPorNivel } from '@/data/catalogo'
 import { useProgressStore } from '@/store/progressStore'
 import LevelBadge from '@/components/layout/LevelBadge'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
+import { personaDe } from '@/data/exercisePersonas'
 
 const ROOM_INFO = {
   1: { nombre: 'Cocina',     emoji: '🍳', desc: 'Fundamentos — strings, ASCII, argc' },
@@ -45,20 +47,20 @@ export default function ExerciseList() {
   const dominados = exercises.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-6 space-y-6">
+    <div className="max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-5 sm:space-y-6">
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <span className="text-5xl">{room.emoji}</span>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-zinc-900">{room.nombre}</h1>
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+        <span className="text-4xl sm:text-5xl">{room.emoji}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold text-zinc-900">{room.nombre}</h1>
             <LevelBadge nivel={nivelNum} />
           </div>
-          <p className="text-sm text-zinc-500 mt-0.5">{room.desc}</p>
+          <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">{room.desc}</p>
         </div>
         <div className="ml-auto text-right">
-          <p className="text-2xl font-bold text-zinc-900">{dominados}/{exercises.length}</p>
+          <p className="text-xl sm:text-2xl font-bold text-zinc-900">{dominados}/{exercises.length}</p>
           <p className="text-xs text-zinc-400">dominados</p>
         </div>
       </div>
@@ -79,19 +81,20 @@ export default function ExerciseList() {
           const estado = ejercicios[ex.id]?.estado ?? 'no_iniciado'
           const statusCfg = STATUS_STYLE[estado]
           const hasContent = ex.tieneSubject
+          const persona = personaDe(ex.id)
 
           return (
             <motion.div
               key={ex.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
+              transition={{ delay: i * 0.03, type: 'spring', stiffness: 320, damping: 24 }}
             >
               <Link
                 to={`/ejercicio/${ex.id}`}
-                className="card p-4 flex items-start gap-3 hover:shadow-card-hover transition-shadow block"
+                className="card p-3.5 sm:p-4 flex items-start gap-3 hover:shadow-card-hover hover:-translate-y-0.5 active:scale-[0.98] transition-all block h-full"
               >
-                <span className="text-3xl shrink-0">{ex.emoji || '❓'}</span>
+                <MnemonicAvatar exerciseId={ex.id} emoji={ex.emoji || '❓'} alt={ex.nombre} size="md" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-mono font-semibold text-sm text-zinc-900 truncate">{ex.nombre}</p>
@@ -102,6 +105,11 @@ export default function ExerciseList() {
                   <p className="text-xs text-zinc-500 mt-0.5 truncate">
                     {ex.personaje || '—'}
                   </p>
+                  {persona.regla && (
+                    <p className="mt-1.5 text-[11px] font-mono text-zinc-700 bg-zinc-50 border border-zinc-200/80 rounded-md px-2 py-0.5 truncate" title={persona.regla}>
+                      {persona.regla}
+                    </p>
+                  )}
                   <div className="flex items-center gap-2 mt-2">
                     <span className={clsx('text-[10px] px-1.5 py-0.5 rounded border font-medium', DIFICULTAD_STYLE[ex.dificultad])}>
                       {ex.dificultad}

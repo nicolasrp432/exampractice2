@@ -1,3 +1,4 @@
+import { badge } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 /* La salida del programa no pasa por la traza: el instrumentador guarda las
@@ -28,14 +29,24 @@ const enCurso = (paso) => numDe(paso, 'i', 'n')
  */
 const tira = (paso) => {
   const n = enCurso(paso)
-  const items = SALIDA.map((texto, k) => ({
-    key: `s${k}`,
-    x: k, y: 0, h: 1,
-    label: texto,
-    tone: n && k + 1 === n ? 'accent' : n && k + 1 < n ? 'base' : 'ghost',
-    hatch: Boolean(n && k + 1 === n),
-  }))
+  const items = SALIDA.map((texto, k) => {
+    const val = k + 1
+    const activo = Boolean(n && val === n)
+    const pasado = Boolean(n && val < n)
+    const esEspecial = texto === 'fizzbuzz' ? 'ok' : texto === 'fizz' ? 'warn' : texto === 'buzz' ? 'info' : 'base'
+    return {
+      key: `s${k}`,
+      x: k, y: 0, h: 1,
+      label: texto,
+      tone: activo ? 'accent' : pasado ? esEspecial : 'ghost',
+      hatch: activo,
+    }
+  })
   items.push({ key: 'mas', x: SALIDA.length, y: 0, h: 1, label: '…100', tone: 'ghost' })
+  if (n) {
+    const txt = n % 15 === 0 ? 'i % 15 == 0 → fizzbuzz' : n % 3 === 0 ? 'i % 3 == 0 → fizz' : n % 5 === 0 ? 'i % 5 == 0 → buzz' : `escribe "${n}"`
+    items.push(badge('hfb', 0, 0, `i = ${n}:`, txt, { tone: n % 15 === 0 ? 'ok' : n % 3 === 0 ? 'warn' : n % 5 === 0 ? 'info' : 'accent' }))
+  }
   return items
 }
 

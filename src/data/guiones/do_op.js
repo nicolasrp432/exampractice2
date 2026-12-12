@@ -1,3 +1,4 @@
+import { arc, badge } from '../../components/iso/scenes.js'
 import { varDe, numDe } from './_lib/paso.js'
 
 /* Cuatro escenas, una por fase: los tres argumentos como texto, la conversión
@@ -30,13 +31,16 @@ const entrada = (paso) => {
     op === null ? 'por leer' : `op = '${op}'`,
     b === null ? 'por convertir' : `b = ${b}`,
   ]
-  return ARGS.map((txt, k) => ({
-    key: `g${k}`, x: k * 2, y: 0, h: 2,
-    label: `"${txt}"`,
-    sub: `argv[${k + 1}] · ${estado[k]}`,
-    tone: estado[k].includes('por') ? 'ghost' : 'accent',
-    hatch: !estado[k].includes('por'),
-  }))
+  return [
+    ...ARGS.map((txt, k) => ({
+      key: `g${k}`, x: k * 2, y: 0, h: 2,
+      label: `"${txt}"`,
+      sub: `argv[${k + 1}] · ${estado[k]}`,
+      tone: estado[k].includes('por') ? 'ghost' : k === 1 ? 'warn' : 'ok',
+      hatch: !estado[k].includes('por'),
+    })),
+    badge('hd0', 0, 0, 'argc = 4:', '"6"  "*"  "7"', { tone: 'info' }),
+  ]
 }
 
 /** Fase 2: dentro de ft_atoi, la única línea que hace el trabajo. */
@@ -46,9 +50,11 @@ const conversion = (paso) => {
   const digito = result % 10
   return [
     { key: 'antes', x: 0, y: 0, h: 1, label: String(antes), sub: 'result antes', tone: 'ghost' },
-    { key: 'por10', x: 2, y: 0, h: 1, label: `× 10`, sub: 'hueco para el dígito', tone: 'base' },
-    { key: 'dig', x: 4, y: 0, h: 2, label: `'${digito}'`, sub: `'${digito}' − '0' = ${digito}`, tone: 'base' },
-    { key: 'res', x: 6, y: 0, h: 2, label: String(result), sub: 'result', tone: 'accent', hatch: true },
+    { key: 'por10', x: 2, y: 0, h: 1, label: `× 10`, sub: 'desplaza', tone: 'info' },
+    { key: 'dig', x: 4, y: 0, h: 2, label: `'${digito}'`, sub: `'${digito}' − '0' = ${digito}`, tone: 'warn' },
+    { key: 'res', x: 6, y: 0, h: 2, label: String(result), sub: 'result', tone: 'ok', hatch: true },
+    arc('d_at', { x: 4, y: 0, z: 2.2 }, { x: 6, y: 0, z: 2.2 }, 'atoi → int', { tone: 'ok', lift: 52 }),
+    badge('hd1', 0, 0, 'conversión:', `${antes} × 10 + ${digito} = ${result}`, { tone: 'ok' }),
   ]
 }
 
@@ -57,23 +63,26 @@ const rama = (paso) => {
   const a = numDe(paso, 'a')
   const b = numDe(paso, 'b')
   const op = car(paso, 'op')
-  /* Separados de dos en dos: en isométrico una losa alta tapa a su vecina
-     inmediata, y con las cinco pegadas el operador que se cumple ocultaba al
-     `-` y al `/`. Comprobado en pantalla, no de memoria. */
   const items = OPS.map((o, k) => ({
     key: `o${k}`, x: k * 2, y: 0, h: o === op ? 2 : 1,
     label: o,
-    sub: o === op ? 'esta se cumple' : 'no',
+    sub: o === op ? 'elegida ✓' : 'no',
     tone: o === op ? 'accent' : 'ghost',
     hatch: o === op,
   }))
   if (a !== null && b !== null && op) {
+    const opIdx = OPS.indexOf(op)
     items.push({
       key: 'cuenta', x: OPS.length * 2 + 1, y: 0, h: 2,
       label: `${a} ${op} ${b}`,
       sub: `= ${RESULT}`,
-      tone: 'base',
+      tone: 'ok',
+      hatch: true,
     })
+    if (opIdx >= 0) {
+      items.push(arc('d_op', { x: opIdx * 2, y: 0, z: 2.2 }, { x: OPS.length * 2 + 1, y: 0, z: 2.2 }, `${a} ${op} ${b} = ${RESULT}`, { tone: 'ok', lift: 56 }))
+    }
+    items.push(badge('hd2', 0, 0, 'rama activa:', `op == '${op}' → ${RESULT} ✓`, { tone: 'ok' }))
   }
   return items
 }
@@ -81,37 +90,38 @@ const rama = (paso) => {
 /* El compás del error habla de la rama que NO se ejecuta: no se puede trazar
    una división por cero, así que la escena la dibuja como hipótesis. */
 const error = () => [
-  { key: 'op', x: 0, y: 0, h: 2, label: '/', sub: "si op fuera '/'", tone: 'ghost' },
-  { key: 'b', x: 2, y: 0, h: 1, label: '0', sub: 'y b fuera 0', tone: 'ghost' },
-  { key: 'cond', x: 4, y: 0, h: 2, label: 'b != 0', sub: 'falsa: la rama no entra', tone: 'base' },
-  { key: 'salida', x: 6, y: 0, h: 2, label: 'Error', sub: 'y se escribe esto', tone: 'accent', hatch: true },
+  { key: 'op', x: 0, y: 0, h: 2, label: '/', sub: "si op == '/'", tone: 'warn' },
+  { key: 'b', x: 2, y: 0, h: 1, label: '0', sub: 'y b == 0', tone: 'err' },
+  { key: 'cond', x: 4, y: 0, h: 2, label: 'b != 0', sub: 'falsa ✗', tone: 'err' },
+  { key: 'salida', x: 6, y: 0, h: 2, label: 'Error', sub: 'protege crash', tone: 'err', hatch: true },
+  arc('d_err', { x: 2, y: 0, z: 2.2 }, { x: 6, y: 0, z: 2.2 }, '÷0 bloqueada', { tone: 'err', lift: 56 }),
+  badge('hde', 0, 0, 'guarda:', 'evita SIGFPE (división por 0)', { tone: 'err' }),
 ]
 
 /** Fase 4: la recursión que saca los dígitos en orden. */
 const salida = (paso) => {
   const n = numDe(paso, 'n') ?? 0
   const digitos = String(RESULT).split('')
-  // La cadena de llamadas: 42 → 4. El marco actual es el que tiene esta n.
-  // De fuera adentro, que es el orden en que se llaman: 42 → 4.
   const cadena = []
   for (let v = RESULT; v >= 1; v = Math.floor(v / 10)) cadena.push(v)
   const items = cadena.map((v, k) => ({
     key: `f${k}`, x: k * 2, y: 0, h: 2,
     label: String(v),
-    sub: `ft_putnbr(${v})`,
-    tone: v === n ? 'accent' : 'ghost',
+    sub: `putnbr(${v})`,
+    tone: v === n ? 'accent' : 'info',
     hatch: v === n,
   }))
   digitos.forEach((d, k) => {
-    // Un dígito ya está escrito si su marco es más profundo que el actual.
     const escrito = Number(String(RESULT).slice(0, k + 1)) < n
     items.push({
       key: `d${k}`, x: cadena.length * 2 + k, y: 0, h: 1,
       label: d,
-      sub: escrito ? 'escrito' : 'pendiente',
-      tone: escrito ? 'base' : 'ghost',
+      sub: escrito ? 'escrito ✓' : 'pendiente',
+      tone: escrito ? 'ok' : 'ghost',
     })
   })
+  items.push(arc('d_rec', { x: 0, y: 0, z: 2.2 }, { x: 2, y: 0, z: 2.2 }, '÷ 10', { tone: 'info', lift: 52 }))
+  items.push(badge('hd3', 0, 0, 'salida:', `"${RESULT}" dígito a dígito`, { tone: 'ok' }))
   return items
 }
 

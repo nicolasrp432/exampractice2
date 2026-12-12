@@ -49,19 +49,7 @@ function buildBreadcrumbs(pathname) {
   return [{ label: 'Inicio', to: '/' }]
 }
 
-const ALL_EXERCISE_IDS = [
-  'ft_strlen', 'ft_swap', 'ft_putstr', 'ft_strcpy', 'fizzbuzz',
-  'first_word', 'rev_print', 'rotone', 'rot_13', 'repeat_alpha',
-  'search_and_replace', 'ulstr',
-  'alpha_mirror', 'camel_to_snake', 'do_op', 'ft_atoi', 'ft_strcmp',
-  'ft_strcspn', 'ft_strdup', 'ft_strpbrk', 'ft_strrev', 'inter',
-  'is_power_of_2', 'last_word', 'print_bits', 'reverse_bits',
-  'swap_bits', 'union', 'wdmatch',
-  'paramsum', 'tab_mult', 'epur_str', 'expand_str', 'add_prime_sum',
-  'ft_range', 'ft_rrange', 'ft_list_size', 'hidenp', 'lcm',
-  'pgcd', 'print_hex', 'ft_atoi_base', 'str_capitalizer', 'rstr_capitalizer',
-  'fprime', 'ft_split', 'sort_list',
-]
+const ALL_EXERCISE_IDS = catalogo.map((e) => e.id)
 
 export default function Header({ onToggleMobileMenu = () => {} }) {
   const { pathname } = useLocation()

@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CalendarDays, Clock3, Flame, PencilLine, Trophy, AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Circle } from 'lucide-react'
@@ -6,6 +6,8 @@ import clsx from 'clsx'
 import { catalogo as allExercises } from '@/data/catalogo'
 import { useProgressStore } from '@/store/progressStore'
 import { buildProgressModel } from '@/utils/progress'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
+import { personaDe } from '@/data/exercisePersonas'
 
 const STATUS_STYLES = {
   dominado: {
@@ -172,24 +174,29 @@ function LevelBar({ level, total, mastered, pct }) {
 
 function ExerciseTile({ exercise, progress }) {
   const style = STATUS_STYLES[progress?.estado] ?? STATUS_STYLES.no_iniciado
+  const persona = personaDe(exercise.id)
 
   return (
     <Link
       to={`/ejercicio/${exercise.id}`}
       className={clsx(
-        'group rounded-3xl border p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover',
+        'group rounded-3xl border p-3.5 sm:p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[0.98]',
         style.card
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-2xl">{exercise.emoji}</span>
-        <span className={clsx('rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide', style.chip)}>
+      <div className="flex items-start justify-between gap-2">
+        <MnemonicAvatar exerciseId={exercise.id} emoji={exercise.emoji} alt={exercise.nombre} size="sm" />
+        <span className={clsx('rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', style.chip)}>
           {progress?.estado ?? 'no_iniciado'}
         </span>
       </div>
-      <p className="mt-3 font-semibold text-zinc-900">{shortName(exercise.nombre)}</p>
-      <p className="mt-1 text-xs text-zinc-500">Nivel {exercise.nivel}</p>
-      <div className="mt-4 flex items-center justify-between text-xs text-zinc-400">
+      <p className="mt-3 font-semibold text-zinc-900 truncate">{shortName(exercise.nombre)}</p>
+      {persona.regla ? (
+        <p className="mt-0.5 text-[11px] font-mono text-zinc-500 truncate" title={persona.regla}>{persona.regla}</p>
+      ) : (
+        <p className="mt-1 text-xs text-zinc-500">Nivel {exercise.nivel}</p>
+      )}
+      <div className="mt-3 flex items-center justify-between text-xs text-zinc-400">
         <span>{progress?.intentos ?? 0} intentos</span>
         <ArrowRight size={14} className="opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
@@ -201,9 +208,12 @@ function WeakSpotRow({ exercise, progress }) {
   return (
     <div className="rounded-3xl border border-red-200 bg-red-50/70 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-zinc-900">{exercise.nombre}</p>
-          <p className="mt-1 text-xs text-zinc-500">{exercise.emoji} · Nivel {exercise.nivel}</p>
+        <div className="flex items-center gap-3 min-w-0">
+          <MnemonicAvatar exerciseId={exercise.id} emoji={exercise.emoji} alt={exercise.nombre} size="sm" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-zinc-900 truncate">{exercise.nombre}</p>
+            <p className="mt-0.5 text-xs text-zinc-500">Nivel {exercise.nivel}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="rounded-full border border-red-200 bg-white px-3 py-1 text-red-700">{exercise.failedCount} fallos</span>
@@ -223,7 +233,7 @@ function HistoryTable({ rows }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-3xl border border-zinc-200 bg-white shadow-sm">
       <table className="min-w-full divide-y divide-zinc-100 text-sm">
         <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-400">
           <tr>
@@ -281,16 +291,16 @@ export default function ProgressPage() {
   }, [])
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10 space-y-8">
+    <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 lg:px-8 lg:py-10 space-y-6 sm:space-y-8">
       <motion.header
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="card p-6 sm:p-8"
+        className="card p-5 sm:p-8"
       >
         <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-500">Prompt 14</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-500">Mapa de dominio</p>
             <h1 className="mt-2 text-3xl font-black tracking-tight text-zinc-900 sm:text-5xl">Progreso</h1>
             <p className="mt-3 text-sm sm:text-base text-zinc-600">
               Tu mapa de dominio: qué ya tienes, dónde te rompes y qué conviene estudiar ahora.
@@ -416,9 +426,9 @@ export default function ProgressPage() {
             {selectedExercise ? (
               <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{selectedExercise.emoji}</span>
-                  <div>
-                    <p className="font-semibold text-zinc-900">{selectedExercise.nombre}</p>
+                  <MnemonicAvatar exerciseId={selectedExercise.id} emoji={selectedExercise.emoji} alt={selectedExercise.nombre} size="sm" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-zinc-900 truncate">{selectedExercise.nombre}</p>
                     <p className="text-xs text-zinc-500">Nivel {selectedExercise.nivel}</p>
                   </div>
                 </div>

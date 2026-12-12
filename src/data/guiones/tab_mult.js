@@ -1,3 +1,4 @@
+import { arc, badge } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 /* La tabla es la salida del programa, y la salida no pasa por la traza: el
@@ -22,15 +23,24 @@ const enCurso = (paso) => numDe(paso, 'i')
  */
 const tabla = (paso) => {
   const i = enCurso(paso)
-  return TABLA.map((prod, k) => ({
+  const items = TABLA.map((prod, k) => ({
     key: `f${k}`,
     x: k, y: 0,
     h: Math.max(1, Math.round((prod / 81) * 5)),
     label: String(prod),
     sub: `${k + 1} × ${N}`,
-    tone: i && k + 1 === i ? 'accent' : i && k + 1 < i ? 'base' : 'ghost',
+    tone: i && k + 1 === i ? 'accent' : i && k + 1 < i ? 'ok' : 'ghost',
     hatch: Boolean(i && k + 1 === i),
   }))
+  if (i && i >= 2 && i <= TABLA.length) {
+    items.push(arc('step', { x: i - 2, y: 0, z: 5.2 }, { x: i - 1, y: 0, z: 5.2 }, `+${N}`, { tone: 'ok', lift: 56 }))
+  }
+  items.push(
+    badge('row', 0, 0, i ? `fila ${i}` : 'entrada', i ? `${i} x ${N} = ${i * N}` : `n = ${N}`, {
+      tone: i ? 'ok' : 'info',
+    })
+  )
+  return items
 }
 
 export const verificar = (recorrido) => {

@@ -7,7 +7,7 @@
    Nada está inventado: n, i y sum salen de las variables del paso, y el `?` de
    `verificar` comprueba que el caso siga siendo el mismo. */
 
-import { charRow } from '../../components/iso/scenes.js'
+import { arc, badge, charRow } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 const N = 5 // el argumento del caso trazado
@@ -24,13 +24,15 @@ const lectura = (paso) => {
   const i = numDe(paso, 'i') ?? 0
   const n = numDe(paso, 'n')
   const items = charRow(String(N), {
-    toneOf: (_c, k) => (k < i ? 'accent' : 'ghost'),
+    toneOf: (_c, k) => (k < i ? 'ok' : 'accent'),
     subOf: (_c, k) => `argv[1][${k}]`,
   })
   items.push({
     key: 'n', x: String(N).length + 2, y: 0, h: 2,
-    label: String(n ?? 0), sub: 'n (ya número)', tone: 'base',
+    label: String(n ?? 0), sub: 'n (ya número)', tone: 'info', hatch: true,
   })
+  items.push(arc('atoi', { x: 0, y: 0 }, { x: String(N).length + 2, y: 0 }, 'texto → int', { tone: 'info', lift: 68 }))
+  items.push(badge('nb', 0, 0, 'n', String(n ?? 0), { tone: 'info' }))
   return items
 }
 
@@ -53,14 +55,18 @@ const suma = (paso) => {
       // Solo se dice si es primo de los que ya pasaron: el dibujo no adelanta
       // la respuesta de los que el bucle aún no ha mirado.
       sub: hecho ? (primo ? 'suma' : 'no primo') : '',
-      tone: ahora ? 'accent' : hecho ? (primo ? 'base' : 'ghost') : 'ghost',
+      tone: ahora ? (hecho && primo ? 'ok' : 'accent') : hecho ? (primo ? 'ok' : 'err') : 'ghost',
       hatch: ahora,
     })
   }
   items.push({
     key: 'sum', x: n, y: 0, h: 2,
-    label: String(sum ?? 0), sub: 'sum', tone: 'accent', hatch: true,
+    label: String(sum ?? 0), sub: 'sum', tone: 'ok', hatch: true,
   })
+  if (i !== null && i >= 2 && i <= n && esPrimo(i) && (paso?.line ?? 0) >= 54) {
+    items.push(arc('add', { x: i - 2, y: 0 }, { x: n, y: 0 }, `+${i}`, { tone: 'ok', lift: 70 }))
+  }
+  items.push(badge('sumb', 0, 0, 'sum', String(sum ?? 0), { tone: 'ok' }))
   return items
 }
 
@@ -69,7 +75,7 @@ const criba = (paso) => {
   const n = numDe(paso, 'n') ?? 0
   const i = numDe(paso, 'i') ?? 2
   const linea = paso?.line ?? 0
-  const items = [{ key: 'cand', x: 0, y: 0, h: 2, label: String(n), sub: 'candidato', tone: 'base' }]
+  const items = [{ key: 'cand', x: 0, y: 0, h: 2, label: String(n), sub: 'candidato', tone: 'info' }]
   /* Se dibujan TODOS los divisores que probaría el bucle ingenuo (`i < n`) y
      se marcan los que la raíz ahorra. Ese contraste ES el compás: con el 5,
      uno se prueba y dos sobran. Un divisor solo lleva su resto si el bucle
@@ -82,21 +88,30 @@ const criba = (paso) => {
       key: `d${d}`, x: d, y: 0, h: 1,
       label: String(d),
       sub: !necesario ? `${d}² > ${n}: sobra` : probado ? `${n} % ${d} = ${n % d}` : 'por probar',
-      tone: !necesario ? 'ghost' : probado ? (n % d === 0 ? 'accent' : 'base') : 'ghost',
+      tone: !necesario ? 'ghost' : probado ? (n % d === 0 ? 'err' : 'ok') : 'warn',
       hatch: probado && n % d === 0,
     })
+  }
+  const maxD = Math.max(2, n - 1)
+  if (i >= 2 && i <= maxD && i * i <= n) {
+    items.push(arc('div', { x: 0, y: 0 }, { x: i, y: 0 }, `${n} % ${i}`, { tone: 'info', lift: 70 }))
   }
   /* Y el veredicto, cuando el paso ES el return: sin esto, el compás de
      «si llega al final, lo es» dibuja lo mismo que el anterior y no se ve
      qué ha decidido la función. */
   if (linea === 16 || linea === 13) {
     items.push({
-      key: 'ver', x: Math.max(2, n - 1) + 2, y: 0, h: 2,
+      key: 'ver', x: maxD + 2, y: 0, h: 2,
       label: linea === 16 ? 'primo' : 'no primo',
       sub: `return (${linea === 16 ? 1 : 0})`,
-      tone: 'accent', hatch: true,
+      tone: linea === 16 ? 'ok' : 'err', hatch: true,
     })
   }
+  items.push(
+    badge('prime', 0, 0, `is_prime(${n})`, linea === 16 ? '1 (primo)' : linea === 13 ? '0 (no primo)' : `i*i <= ${n}`, {
+      tone: linea === 16 ? 'ok' : linea === 13 ? 'err' : 'info',
+    })
+  )
   return items
 }
 

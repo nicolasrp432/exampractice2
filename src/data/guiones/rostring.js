@@ -11,7 +11,7 @@
    Todo lo que se dibuja sale de la traza: la cadena de los argumentos, los
    índices del paso. */
 
-import { charRow, pointer } from '../../components/iso/scenes.js'
+import { arc, badge, charRow, pointer } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 const cadena = (paso, recorrido) => {
@@ -29,22 +29,27 @@ const cadena = (paso, recorrido) => {
   const sale = i !== null && i >= t.length
   const items = charRow(t, {
     terminator: true,
-    toneOf: (_c, k) => (actual(k) || (sale && guardada(k)) ? 'accent' : 'base'),
+    toneOf: (_c, k) => (actual(k) || (sale && guardada(k)) ? 'ok' : guardada(k) ? 'warn' : 'base'),
     pipsOf: (_c, k) => (guardada(k) ? 1 : 0),
     subOf: (_c, k) => (k === ini && largo ? 'la guardada' : k === i && len ? 'la de ahora' : ''),
   })
   if (i !== null) items.push(pointer('i', Math.min(i, t.length), 0, `i = ${i}`, { dy: 66 }))
+  if (sale && ini !== null && largo) {
+    items.push(arc('rot', { x: ini, y: 0 }, { x: t.length, y: 0 }, 'primera → final', { tone: 'ok', lift: 76 }))
+  } else if (i !== null && len && len > 1) {
+    items.push(arc('wnow', { x: i, y: 0 }, { x: i + len - 1, y: 0 }, `write(${len})`, { tone: 'ok', lift: 70 }))
+  }
   /* Debajo de la fila: en isométrica eso es subir x E y a la vez. */
   if (ini !== null) {
     items.push({
       key: 'fs', x: 6, y: 6, h: 1,
-      label: `first_start = ${ini}`, sub: 'dónde empieza la primera', tone: 'base', pips: 1,
+      label: `first_start = ${ini}`, sub: 'dónde empieza la primera', tone: 'warn', pips: 1,
     })
   }
   if (largo !== null) {
     items.push({
       key: 'fl', x: 12, y: 6, h: 1,
-      label: `first_len = ${largo}`, sub: 'y cuánto mide: eso es toda la copia', tone: 'base', pips: 1,
+      label: `first_len = ${largo}`, sub: 'y cuánto mide: eso es toda la copia', tone: 'warn', pips: 1,
     })
   }
   if (first !== null) {
@@ -52,8 +57,16 @@ const cadena = (paso, recorrido) => {
       key: 'fb', x: 18, y: 6, h: 1,
       label: `first = ${first}`,
       sub: first ? 'aún no ha salido ninguna' : 'ya salió una: toca espacio',
-      tone: first ? 'ghost' : 'accent',
+      tone: first ? 'ghost' : 'ok',
     })
+    items.push(
+      badge('fbh', 0, 0, 'first', first ? '1 · sin espacio' : '0 · espacio antes', {
+        tone: first ? 'info' : 'ok',
+      })
+    )
+  }
+  if (ini !== null && largo) {
+    items.push(badge('sv', 0, 0, 'guardada', `"${t.slice(ini, ini + largo)}"`, { tone: 'warn' }))
   }
   return items
 }

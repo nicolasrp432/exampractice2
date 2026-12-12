@@ -5,6 +5,8 @@ import { Flame, Shuffle, BookOpen, Map, Wrench, BarChart2, Clock, ChevronRight }
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
 import { catalogo, catalogoPorNivel } from '@/data/catalogo'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
+import { personaDe } from '@/data/exercisePersonas'
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 /* Los totales se derivan del catálogo. Estaban a mano aquí y en Sidebar.jsx,
@@ -97,19 +99,26 @@ function RoomCard({ room, dominados }) {
 
 function ExerciseCell({ exercise, estado }) {
   const style = STATUS_STYLE[estado] ?? STATUS_STYLE.no_iniciado
+  const persona = personaDe(exercise.id)
   return (
     <Link
       to={`/ejercicio/${exercise.id}`}
-      title={`${exercise.nombre} — ${style.label}`}
+      title={`${exercise.nombre} — ${persona.regla || style.label}`}
       className={clsx(
-        'group flex flex-col items-center justify-center gap-1 p-2 rounded-lg',
-        'border border-transparent transition-all duration-150',
+        'group flex flex-col items-center justify-center gap-1.5 p-1.5 sm:p-2 rounded-xl',
+        'border border-transparent transition-all duration-150 active:scale-[0.96]',
         'hover:bg-white hover:border-zinc-200 hover:shadow-card'
       )}
     >
-      <span className="text-xl leading-none">{exercise.emoji}</span>
-      <span className="text-[10px] text-zinc-500 text-center leading-tight truncate w-full text-center">
-        {exercise.nombre.replace('ft_', '').replace('_', ' ')}
+      <MnemonicAvatar
+        exerciseId={exercise.id}
+        emoji={exercise.emoji}
+        alt={exercise.nombre}
+        size="xs"
+        className="transition-transform duration-150 group-hover:scale-105"
+      />
+      <span className="text-[10px] text-zinc-600 text-center leading-tight truncate w-full font-medium">
+        {exercise.nombre.replace('ft_', '').replaceAll('_', ' ')}
       </span>
       <span className={clsx('w-1.5 h-1.5 rounded-full', style.bg)} />
     </Link>
@@ -120,16 +129,18 @@ function ReviewCard({ exercise, progreso }) {
   const diasDesde = progreso.ultimaVez
     ? Math.floor((Date.now() - new Date(progreso.ultimaVez)) / 86400000)
     : null
+  const persona = personaDe(exercise.id)
 
   return (
     <Link
       to={`/practicar/${exercise.id}`}
-      className="flex items-center gap-3 p-3 rounded-lg hover:bg-zinc-50 transition-colors group"
+      className="flex items-center gap-3 p-3 rounded-lg hover:bg-zinc-50 active:scale-[0.99] transition-all group"
     >
-      <span className="text-2xl">{exercise.emoji}</span>
+      <MnemonicAvatar exerciseId={exercise.id} emoji={exercise.emoji} alt={exercise.nombre} size="sm" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-zinc-800 truncate">{exercise.nombre}</p>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-zinc-400 truncate">
+          {persona.regla ? `${persona.regla} · ` : ''}
           {diasDesde !== null ? `Hace ${diasDesde} día${diasDesde !== 1 ? 's' : ''}` : 'Pendiente de repaso'}
         </p>
       </div>
@@ -176,7 +187,7 @@ export default function Home() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8 space-y-10">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-8 sm:space-y-10">
 
       {/* ── Hero ── */}
       <motion.section
@@ -274,10 +285,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Grid 47 ejercicios ── */}
+      {/* ── Grid 56 ejercicios ── */}
       <section>
-        <h2 className="text-base font-semibold text-zinc-800 mb-3">📋 Todos los ejercicios</h2>
-        <div className="card p-4 space-y-4">
+        <h2 className="text-base font-semibold text-zinc-800 mb-3">📋 Todos los ejercicios ({catalogo.length})</h2>
+        <div className="card p-3 sm:p-4 space-y-4">
           {ROOMS.map(room => (
             <div key={room.nivel}>
               <div className="flex items-center gap-2 mb-2">
@@ -287,7 +298,7 @@ export default function Home() {
                 </span>
               </div>
               <motion.div
-                className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1"
+                className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-1.5"
                 variants={cellContainerVariants}
                 initial="hidden"
                 whileInView="visible"
@@ -306,7 +317,7 @@ export default function Home() {
           ))}
         </div>
         {/* Leyenda */}
-        <div className="flex items-center gap-4 mt-3 px-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 px-1">
           {Object.entries(STATUS_STYLE).map(([key, s]) => (
             <span key={key} className="flex items-center gap-1.5 text-xs text-zinc-400">
               <span className={clsx('w-2 h-2 rounded-full', s.bg)} />

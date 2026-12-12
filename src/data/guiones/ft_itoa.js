@@ -12,7 +12,7 @@
    · cuántos dígitos se han contado, de `len` dentro de `len_nbr`.
    Si el caso cambia, el dibujo cambia con él. */
 
-import { charRow, pointer } from '../../components/iso/scenes.js'
+import { arc, badge, charRow, pointer } from '../../components/iso/scenes.js'
 import { numDe, varDe } from './_lib/paso.js'
 
 const textoFinal = (recorrido) => String(recorrido?.stdout ?? '').replace(/\n+$/, '')
@@ -31,15 +31,19 @@ const contar = (paso, recorrido) => {
   const desde = digitos.length - contados
   const items = charRow(digitos, {
     terminator: false,
-    toneOf: (_c, k) => (k >= desde ? 'accent' : 'ghost'),
+    toneOf: (_c, k) => (k === desde ? 'accent' : k > desde ? 'ok' : 'ghost'),
     subOf: (_c, k) => (k === desde ? 'la última división' : ''),
   })
   items.push({
     key: 'len', x: 0, y: 2, h: 1,
     label: String(len ?? '?'),
     sub: signo ? `${contados} dígitos + 1 del signo` : `${contados} dígitos`,
-    tone: 'accent', hatch: true,
+    tone: 'info', hatch: true,
   })
+  if (contados > 0 && desde < digitos.length - 1) {
+    items.push(arc('div', { x: digitos.length - 1, y: 0 }, { x: desde, y: 0 }, 'n /= 10', { tone: 'warn', lift: 68 }))
+  }
+  items.push(badge('lenb', 0, 0, 'len', `${len ?? '?'} huecos`, { tone: 'info' }))
   return items
 }
 
@@ -57,10 +61,18 @@ const buffer = (paso, recorrido) => {
   const celdas = final.split('').map((c, k) => (k >= escrito ? c : '?'))
   const items = charRow(celdas.join(''), {
     terminator: true,
-    toneOf: (_c, k) => (k >= escrito ? 'base' : 'ghost'),
+    toneOf: (_c, k) => (completo ? 'ok' : k === escrito ? 'accent' : k > escrito ? 'ok' : 'ghost'),
     subOf: (_c, k) => (k === escrito && !completo ? 'lo último escrito' : ''),
   })
   items.push(pointer('len', escrito, 0, completo ? 'res, ya entera' : `len = ${len}`, { dy: 66 }))
+  if (!completo && escrito < final.length) {
+    items.push(arc('back', { x: final.length, y: 0 }, { x: escrito, y: 0 }, 'res[--len]', { tone: 'ok', lift: 70 }))
+  }
+  items.push(
+    badge('bufb', 0, 0, completo ? 'resultado' : 'buffer', completo ? `"${final}"` : `len = ${len ?? final.length}`, {
+      tone: completo ? 'ok' : 'info',
+    })
+  )
   return items
 }
 
@@ -72,10 +84,12 @@ const elLong = (paso) => {
   const n = numDe(paso, 'n')
   if (nbr === null) return []
   return [
-    { key: 'nbr', x: 0, y: 0, h: 1, label: String(nbr), sub: 'nbr · int, con su signo', tone: 'base' },
-    { key: 'n', x: 2, y: 0, h: 1, label: String(n), sub: 'n · long, ya en positivo', tone: 'accent', hatch: true },
-    { key: 'min', x: 5, y: 0, h: 1, label: '−2147483648', sub: 'el int más negativo', tone: 'ghost' },
-    { key: 'max', x: 5, y: 2, h: 1, label: '+2147483647', sub: 'el mayor: uno menos, y por eso −n se desborda', tone: 'ghost' },
+    { key: 'nbr', x: 0, y: 0, h: 1, label: String(nbr), sub: 'nbr · int, con su signo', tone: 'info' },
+    { key: 'n', x: 2, y: 0, h: 1, label: String(n), sub: 'n · long, ya en positivo', tone: 'ok', hatch: true },
+    { key: 'min', x: 5, y: 0, h: 1, label: '−2147483648', sub: 'el int más negativo', tone: 'err' },
+    { key: 'max', x: 5, y: 2, h: 1, label: '+2147483647', sub: 'el mayor: uno menos, y por eso −n se desborda', tone: 'warn' },
+    arc('cast', { x: 0, y: 0 }, { x: 2, y: 0 }, '(long) -nbr', { tone: 'ok', lift: 68 }),
+    badge('safe', 0, 0, 'INT_MIN', 'long evita overflow', { tone: 'warn' }),
   ]
 }
 

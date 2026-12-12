@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import IsometricStage from './IsometricStage'
-import { callout } from './scenes'
+import { arc, badge } from './scenes'
 import { splitShellLine } from '@/utils/shellArgs'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -44,9 +44,12 @@ export default function ArgvExplorer({ inicial = './rev_wstr hello world' }) {
   const { args, abierta } = useMemo(() => splitShellLine(linea), [linea])
   const argc = args.length
 
+  const pasaElGuardia = argc === 2
+
   const items = useMemo(() => {
     const fuera = []
     args.forEach((a, k) => {
+      const tone = k === 0 ? 'info' : k === 1 ? (pasaElGuardia ? 'ok' : 'warn') : 'err'
       fuera.push({
         key: `a${k}`,
         // Hueco de dos en x: una losa alta tapa a su vecina pegada.
@@ -56,7 +59,7 @@ export default function ArgvExplorer({ inicial = './rev_wstr hello world' }) {
         sub: recortar(a),
         // argv[0] es el nombre del programa, no un argumento del usuario:
         // confundirlos es la mitad del malentendido.
-        tone: k === 0 ? 'base' : 'accent',
+        tone,
         hatch: k > 0,
       })
     })
@@ -66,15 +69,15 @@ export default function ArgvExplorer({ inicial = './rev_wstr hello world' }) {
       key: 'nul', x: argc * 2, y: 0, h: 1,
       label: 'NULL', sub: `argv[${argc}]`, tone: 'ghost',
     })
-    /* El rótulo va a la IZQUIERDA de la fila, en una celda donde no hay losa:
-       encima de argv[0] su línea de guía cruzaba por encima de la etiqueta
-       de esa misma losa y se leían las dos a la vez. */
-    fuera.push(callout('argc', -2, 0, `argc = ${argc}`, { dx: 0, dy: -10, tone: 'base' }))
+    if (argc === 2) {
+      fuera.push(arc('ok_arg', { x: 0, y: 0 }, { x: 2, y: 0 }, '1 argumento ✓', { tone: 'ok', lift: 72 }))
+    } else if (argc > 2) {
+      fuera.push(arc('extra_arg', { x: 2, y: 0 }, { x: (argc - 1) * 2, y: 0 }, 'partido sin comillas', { tone: 'err', lift: 72 }))
+    }
+    fuera.push(badge('argc', 0, 0, 'argc', String(argc), { tone: pasaElGuardia ? 'ok' : 'err' }))
+    fuera.push(badge('guard', 0, 0, 'if (argc != 2)', pasaElGuardia ? 'sigue ✓' : 'solo \\n ✗', { tone: pasaElGuardia ? 'ok' : 'err' }))
     return fuera
-  }, [args, argc])
-
-  /* El veredicto del guardián que llevan casi todos los ejercicios del examen. */
-  const pasaElGuardia = argc === 2
+  }, [args, argc, pasaElGuardia])
 
   return (
     <div className="space-y-3">
@@ -99,7 +102,7 @@ export default function ArgvExplorer({ inicial = './rev_wstr hello world' }) {
               key={e.linea}
               type="button"
               onClick={() => setLinea(e.linea)}
-              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] text-zinc-600 transition-colors hover:bg-zinc-50"
+              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-600 transition-all hover:bg-zinc-50 active:scale-[0.97]"
             >
               <code className="font-mono">{e.linea}</code>
               <span className="ml-1.5 text-zinc-400">{e.nota}</span>
@@ -117,7 +120,8 @@ export default function ArgvExplorer({ inicial = './rev_wstr hello world' }) {
 
       <IsometricStage
         items={items}
-        height={300}
+        height={290}
+        motionProfile="snappy"
         caption="Cada losa es un puntero de argv; debajo, el texto al que apunta."
         title="argc y argv a partir de la línea de órdenes"
       />

@@ -12,6 +12,7 @@ import { buildExamPlan, getExamNavigationItems, summarizeExamResults } from '@/u
 import { useProgressStore } from '@/store/progressStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { getPlaceholder } from '@/utils/placeholder'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 
 const DURATIONS = [
   { value: 30, label: '30 min' },
@@ -158,10 +159,19 @@ function ExamActive({ session, onSubmit, onSkip, onFinish, showHints }) {
           </div>
         </div>
 
-        <main className="flex-1 overflow-hidden p-4 sm:p-6">
-          <div className="grid h-full gap-4 lg:grid-cols-[1fr_380px]">
+        <main className="flex-1 overflow-y-auto lg:overflow-hidden p-3 sm:p-6">
+          <div className="grid lg:h-full gap-4 lg:grid-cols-[1fr_380px]">
             <div className="flex min-w-0 flex-col gap-4">
-              <div className="card flex-1 min-h-0 p-4 sm:p-5 flex flex-col justify-between">
+              <div className="card lg:flex-1 min-h-0 p-3.5 sm:p-5 flex flex-col justify-between">
+                {current && (
+                  <div className="mb-3 flex items-center gap-2.5 pb-2.5 border-b border-zinc-100">
+                    <MnemonicAvatar exerciseId={current.id} emoji={current.emoji} alt={current.nombre} size="xs" />
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs sm:text-sm font-bold text-zinc-900 truncate">{current.nombre}</p>
+                      <p className="text-[11px] text-zinc-500">Ejercicio {session.index + 1} de {session.plan.totalExercises}</p>
+                    </div>
+                  </div>
+                )}
                 <SubjectViewer
                   exercise={current}
                   exerciseId={current?.id}
@@ -178,9 +188,9 @@ function ExamActive({ session, onSubmit, onSkip, onFinish, showHints }) {
                 </div>
               </div>
 
-              <div className="card min-h-[320px] overflow-hidden">
+              <div className="card min-h-[280px] sm:min-h-[320px] overflow-hidden">
                 <Editor
-                  height="320px"
+                  height="300px"
                   language="c"
                   theme="vs"
                   value={session.code}
@@ -189,20 +199,20 @@ function ExamActive({ session, onSubmit, onSkip, onFinish, showHints }) {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-3">
-                <button onClick={onSubmit} className="btn-primary">
+              <div className="flex flex-wrap gap-2 sm:gap-3">
+                <button onClick={onSubmit} className="btn-primary active:scale-[0.98]">
                   <Send size={16} /> Enviar solución
                 </button>
-                <button onClick={onSkip} className="btn-secondary">
+                <button onClick={onSkip} className="btn-secondary active:scale-[0.98]">
                   <SkipForward size={16} /> Saltar ejercicio
                 </button>
-                <button onClick={onFinish} className="btn-secondary">
+                <button onClick={onFinish} className="btn-secondary active:scale-[0.98]">
                   <Flag size={16} /> Terminar examen
                 </button>
               </div>
             </div>
 
-            <aside className="card flex min-h-0 flex-col overflow-hidden">
+            <aside className="card flex min-h-[200px] lg:min-h-0 flex-col overflow-hidden">
               <div className="border-b border-zinc-200 px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Tests Moulinette</p>
                 <p className="mt-1 text-sm text-zinc-500">Corre en silencio y marca el avance por ejercicio.</p>
@@ -235,7 +245,16 @@ function ExamSummary({ summary, onStudyFailed, onRepeat, onHome }) {
       <div className="card p-6">
         <h2 className="text-lg font-bold text-zinc-900">Ejercicios fallidos</h2>
         <div className="mt-4 flex flex-wrap gap-2">
-          {summary.failedExercises.length ? summary.failedExercises.map((id) => <span key={id} className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-sm text-red-700">{id}</span>) : <span className="text-sm text-zinc-500">Ninguno.</span>}
+          {summary.failedExercises.length ? summary.failedExercises.map((id) => (
+            <Link
+              key={id}
+              to={`/ejercicio/${id}`}
+              className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 pl-1.5 pr-3 py-1 text-sm text-red-700 hover:bg-red-100 transition-colors"
+            >
+              <MnemonicAvatar exerciseId={id} alt={id} size="xs" className="h-6 w-6 rounded-full" />
+              <span className="font-mono font-medium">{id}</span>
+            </Link>
+          )) : <span className="text-sm text-zinc-500">Ninguno.</span>}
         </div>
       </div>
 

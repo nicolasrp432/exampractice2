@@ -11,7 +11,7 @@
    `./*.js` y trataría cualquier archivo suelto de ahí como un ejercicio.
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { barRow, pointer } from '../../../components/iso/scenes.js'
+import { arc, badge, barRow, pointer } from '../../../components/iso/scenes.js'
 import { numDe } from './paso.js'
 
 
@@ -35,21 +35,16 @@ export function escenaRango(formula) {
        el volcado de variables, pero ahí ya está reservado con seguridad. */
     if (!enMain && numDe(paso, 'arr') === null) {
       return [
-        { key: 'min', x: 0, y: 0, h: 1, label: String(min), sub: 'min', tone: 'base' },
-        { key: 'max', x: 2, y: 0, h: 1, label: String(max), sub: 'max', tone: 'base' },
+        { key: 'min', x: 0, y: 0, h: 1, label: String(min), sub: 'min', tone: 'info' },
+        { key: 'max', x: 2, y: 0, h: 1, label: String(max), sub: 'max', tone: 'warn' },
         {
-          /* (2,2) y no (1,2): en isométrico «abajo» es subir x E y a la vez.
-             Con (1,2) la losa caía en la misma columna de pantalla que el
-             pie «min» de la losa de (0,0) y los dos textos se superponían. */
           key: 'cuantos', x: 2, y: 2, h: 1,
-          label: `${n}`, sub: `max − min = ${n} celdas`, tone: 'accent', hatch: true,
+          label: `${n}`, sub: `max − min = ${n}`, tone: 'accent', hatch: true,
         },
+        badge('hr', 0, 0, 'malloc:', `${n} × sizeof(int)`, { tone: 'accent' }),
       ]
     }
 
-    /* Cuántas celdas tienen ya un valor. El trazador guarda el estado DESPUÉS
-       de ejecutar la línea, así que en la línea de la asignación (17) la celda
-       `i` ya está escrita aunque `i` todavía no haya subido. */
     const escritos = enMain ? n : linea >= 17 && i !== null ? i + 1 : 0
 
     const celdas = Array.from({ length: n }, (_, k) =>
@@ -59,12 +54,16 @@ export function escenaRango(formula) {
 
     const items = barRow(celdas, {
       peak: max - 1,
-      toneOf: (_v, k) => (k === cursor ? 'accent' : 'base'),
+      toneOf: (_v, k) => (k === cursor ? 'accent' : k < escritos ? 'ok' : 'base'),
       subOf: (_v, k) => `arr[${k}]`,
     })
     if (cursor !== null && cursor >= 0 && cursor < n) {
-      items.push(pointer('cur', cursor, 0, enMain ? 'printf' : 'i', { dy: 92 }))
+      items.push(pointer('cur', cursor, 0, enMain ? 'printf' : `i = ${cursor}`, { dy: 92 }))
     }
+    if (escritos > 0 && escritos < n && cursor !== null && cursor > 0 && cursor < n) {
+      items.push(arc('r_step', { x: cursor - 1, y: 0, z: 5.2 }, { x: cursor, y: 0, z: 5.2 }, `arr[${cursor}]=${celdas[cursor]}`, { tone: 'accent', lift: 52 }))
+    }
+    items.push(badge('hr', 0, 0, enMain ? 'listo:' : 'relleno:', enMain ? `[${celdas.join(', ')}] ✓` : `${escritos} / ${n} celdas`, { tone: escritos === n ? 'ok' : 'info' }))
     return items
   }
 }

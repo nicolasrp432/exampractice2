@@ -12,7 +12,7 @@
    de los argumentos de la traza, no de la nada.
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { callout, charRow, pointer } from '../../../components/iso/scenes.js'
+import { arc, badge, callout, charRow, pointer } from '../../../components/iso/scenes.js'
 
 /**
  * @param {string} texto   el argumento, tal cual lo recibió el programa
@@ -34,6 +34,7 @@ export function punteroACadena(texto, opts = {}) {
     items.push({ key: 'mas', x: visible.length, y: 0, h: 1, label: '…\\0', tone: 'ghost' })
   }
   items.push(pointer('p', 0, 0, nombre, { dy: 66 }))
+  items.push(badge('hp', 0, 0, 'puntero:', `${nombre} → dirección de str[0]`, { tone: 'info' }))
   return items
 }
 
@@ -55,15 +56,16 @@ export function cadenaContada(texto, i, opts = {}) {
   const visible = corta ? str.slice(0, max) : str
   const items = charRow(visible, {
     terminator: !corta,
-    toneOf: (_c, k) => (i === null ? 'base' : k < i ? 'base' : k === i ? 'accent' : 'ghost'),
+    toneOf: (_c, k) => (i === null ? 'base' : k < i ? 'ok' : k === i ? 'accent' : 'ghost'),
     pipsOf: (_c, k) => (i !== null && k < i ? 1 : 0),
-    subOf: (_c, k) => (k === i ? 'el que se mira ahora' : ''),
+    subOf: (_c, k) => (k === i ? 'actual' : ''),
   })
   if (corta) {
     items.push({ key: 'mas', x: visible.length, y: 0, h: 1, label: '…\\0', tone: 'ghost' })
   }
   if (i !== null) {
     items.push(pointer('i', Math.min(i, visible.length), 0, `${nombre} = ${i}`, { dy: 66 }))
+    items.push(badge('hc', 0, 0, 'recorridos:', `${i} de ${str.length} bytes`, { tone: i >= str.length ? 'ok' : 'accent' }))
   }
   return items
 }
@@ -94,26 +96,28 @@ export function copiaEnCurso(origen, destino, opts = {}) {
   const fin = s.length + 2
   const items = charRow(s, {
     y: 0, prefix: 's', terminator: true,
-    toneOf: (_c, k) => (k < n ? 'base' : 'ghost'),
+    toneOf: (_c, k) => (k < n ? 'ok' : k === n ? 'warn' : 'ghost'),
   })
   items.push(...charRow(
     s.split('').map((c, k) => (k < n ? c : '?')).join(''),
     {
       y: 3, prefix: 'd', terminator: cerrada,
-      toneOf: (_c, k) => (k < n ? 'accent' : 'ghost'),
-      /* La casilla que toca, marcada con un `sub` bajo su propia losa y SIN
-         n\u00famero. Poner «i = 5» era mentira: el trazador guarda el estado
-         DESPU\u00c9S de la l\u00ednea, as\u00ed que tras `dest[i] = src[i]` hay cinco bytes
-         escritos pero `i` todav\u00eda vale 4. El valor exacto ya est\u00e1 en ESTADO. */
-      subOf: (_c, k) => (k === n ? 'aqu\u00ed escribe' : ''),
+      toneOf: (_c, k) => (k < n ? (k === n - 1 && !cerrada ? 'accent' : 'ok') : 'ghost'),
+      subOf: (_c, k) => (k === n ? 'siguiente' : ''),
     }
   ))
   if (!cerrada) {
     items.push({ key: 'falta', x: s.length, y: 3, h: 1, label: '?', tone: 'ghost' })
   }
+  if (n > 0 && !cerrada) {
+    items.push(arc('cp_arc', { x: n - 1, y: 0, z: 1 }, { x: n - 1, y: 3, z: 1 }, `copia '${s[n - 1]}'`, { tone: 'accent' }))
+  } else if (cerrada) {
+    items.push(arc('cp_end', { x: s.length, y: 0, z: 1 }, { x: s.length, y: 3, z: 1 }, "cierra '\\0'", { tone: 'ok' }))
+  }
   items.push(callout('cs', fin, 0, rotuloOrigen, { dx: 0, dy: -12, tone: 'base' }))
   items.push(callout('cd', fin, 3, cerrada
-    ? `${rotuloDestino} \u00b7 cerrada con \\0`
-    : `${rotuloDestino} \u00b7 ${n} de ${s.length} bytes`, { dx: 0, dy: -12 }))
+    ? `${rotuloDestino} · \\0 ✓`
+    : `${rotuloDestino} · ${n}/${s.length}`, { dx: 0, dy: -12, tone: cerrada ? 'ok' : 'info' }))
+  items.push(badge('hcp', 0, 0, cerrada ? 'copia lista:' : 'copiando:', cerrada ? `"${s}\\0" ✓` : `${n} de ${s.length} bytes`, { tone: cerrada ? 'ok' : 'accent' }))
   return items
 }

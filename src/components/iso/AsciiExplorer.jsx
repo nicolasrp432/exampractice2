@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import IsometricStage from './IsometricStage'
-import { displayChar } from './scenes'
+import { badge, displayChar } from './scenes'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    EL PILAR 5, QUE TAMBIÉN ERA SOLO TEXTO.
@@ -67,7 +67,7 @@ export default function AsciiExplorer({ inicial = 'Hola 42!' }) {
        cada losa se entrelazan: los números de una caían entre las losas de la
        otra y no se sabía qué número era de quién. Medido en captura, no
        supuesto. Con una fila, la cuenta entera cabe en el `sub`. */
-    return chars.map((c, k) => {
+    const tiles = chars.map((c, k) => {
       const toca = regla.aplica(c)
       const codigo = c.charCodeAt(0)
       const nuevo = toca ? regla.aplicar(c) : null
@@ -83,11 +83,15 @@ export default function AsciiExplorer({ inicial = 'Hola 42!' }) {
               ? `${codigo} − 48 = ${nuevo}`
               : `${codigo} → ${destino} ${displayChar(nuevo)}`)
           : `${codigo} · sin tocar`,
-        tone: toca ? 'accent' : 'ghost',
+        tone: toca ? 'ok' : 'ghost',
         hatch: toca,
       }
     })
-  }, [chars, regla])
+    const tocados = chars.length - fuera
+    tiles.push(badge('op', 0, 0, 'operación', regla.code, { tone: 'info' }))
+    tiles.push(badge('hit', 0, 0, 'cambian', `${tocados} de ${chars.length}`, { tone: tocados > 0 ? 'ok' : 'warn' }))
+    return tiles
+  }, [chars, fuera, regla])
 
   return (
     <div className="space-y-3">
@@ -112,8 +116,8 @@ export default function AsciiExplorer({ inicial = 'Hola 42!' }) {
               onClick={() => setReglaId(r.id)}
               className={
                 r.id === reglaId
-                  ? 'rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white'
-                  : 'rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] text-zinc-600 hover:bg-zinc-50'
+                  ? 'rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-all active:scale-[0.97]'
+                  : 'rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-600 transition-all hover:bg-zinc-50 active:scale-[0.97]'
               }
             >
               <code className="font-mono">{r.code}</code>
@@ -125,7 +129,8 @@ export default function AsciiExplorer({ inicial = 'Hola 42!' }) {
 
       <IsometricStage
         items={items}
-        height={300}
+        height={290}
+        motionProfile="elastic"
         caption="Cada losa: el carácter, y debajo la cuenta que la regla hace con su número."
         title="Operaciones ASCII sobre un texto"
       />

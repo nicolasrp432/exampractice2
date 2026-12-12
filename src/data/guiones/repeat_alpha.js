@@ -5,7 +5,7 @@
    comprobación que no puede fallar por lo que falta. La traza de repeat_alpha
    llevaba generada todo el tiempo; lo que no había era quién la explicara. */
 
-import { callout, charRow, displayChar } from '../../components/iso/scenes.js'
+import { arc, badge, callout, charRow, displayChar } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 /* La posición de la letra en su alfabeto, que es justo lo que el ejercicio
@@ -43,20 +43,18 @@ const entradaYSalida = (paso, recorrido) => {
       sub: `${salida.length} en total`, tone: 'ghost',
     })
   }
+  items.push(arc('ra_exp', { x: 1, y: 0, z: 1 }, { x: 4, y: 3, z: 1 }, `'l' → ×12`, { tone: 'accent' }))
   items.push(callout('ce', s.length + 3, 0, 'entra', { dx: 0, dy: -12, tone: 'base' }))
-  items.push(callout('cs', cabe + 3, 3, 'sale', { dx: 0, dy: -12 }))
+  items.push(callout('cs', cabe + 3, 3, 'sale', { dx: 0, dy: -12, tone: 'ok' }))
+  items.push(badge('hra', 0, 0, 'expansión:', `${s.length} chars → ${salida.length} chars`, { tone: 'info' }))
   return items
 }
 
-/* La cadena como un perfil de alturas: cada letra levanta tanto como su
-   posición en el alfabeto. Ver la «x» como una torre y la «A» como una losa
-   plana explica la salida antes de leer una línea de código.
-   Las losas van de dos en dos en x porque una torre tapa a su vecina pegada. */
 const perfil = (paso, recorrido) => {
   const s = entrada(recorrido)
   if (!s) return []
   const i = numDe(paso, 'i')
-  return s.split('').map((ch, k) => {
+  const items = s.split('').map((ch, k) => {
     const n = alfa(ch)
     return {
       key: `c${k}`,
@@ -64,15 +62,21 @@ const perfil = (paso, recorrido) => {
       h: Math.min(5, Math.max(1, Math.round(n / 6) + 1)),
       label: displayChar(ch),
       sub: `×${n}`,
-      tone: i === null ? 'base' : k < i ? 'base' : k === i ? 'accent' : 'ghost',
+      tone: i === null ? 'base' : k < i ? 'ok' : k === i ? 'accent' : 'ghost',
       hatch: k === i,
       pips: i !== null && k < i ? 1 : 0,
     }
   })
+  if (i !== null && i >= 0 && i < s.length) {
+    const ch = s[i]
+    const n = alfa(ch)
+    items.push(badge('hrp', 0, 0, `'${displayChar(ch)}':`, `repetir ×${n}`, { tone: n > 1 ? 'accent' : 'warn' }))
+  } else {
+    items.push(badge('hrp', 0, 0, 'fin:', 'write("\\n") ✓', { tone: 'ok' }))
+  }
+  return items
 }
 
-/* El bucle de dentro, que es donde se va el tiempo: una losa por copia
-   escrita, las que faltan en fantasma. */
 const copias = (paso, recorrido) => {
   const s = entrada(recorrido)
   const i = numDe(paso, 'i')
@@ -86,13 +90,14 @@ const copias = (paso, recorrido) => {
     items.push({
       key: `o${k}`, x: k, y: 0, h: 1,
       label: displayChar(ch),
-      tone: k < hechas ? 'accent' : 'ghost',
-      hatch: k < hechas,
+      tone: k < hechas ? 'ok' : k === hechas ? 'accent' : 'ghost',
+      hatch: k === hechas,
     })
   }
   if (n > cabe) items.push({ key: 'omas', x: cabe, y: 0, h: 1, label: '…', tone: 'ghost' })
   items.push(callout('ct', Math.min(n, cabe) + 2, 0,
-    `«${displayChar(ch)}» · ${hechas} de ${n}`, { dx: 0, dy: -12 }))
+    `«${displayChar(ch)}» · ${hechas}/${n}`, { dx: 0, dy: -12, tone: 'accent' }))
+  items.push(badge('hrc', 0, 0, 'bucle j:', `${hechas} de ${n} copias escritas`, { tone: 'ok' }))
   return items
 }
 

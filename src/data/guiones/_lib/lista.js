@@ -1,3 +1,4 @@
+import { arc, badge } from '../../../components/iso/scenes.js'
 import { varDe } from './paso.js'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -54,32 +55,43 @@ export function listaConCursor(valores, cursor, opts = {}) {
     x: k * 2, y: 0, h: 1,
     label: String(v),
     sub: subDe ? subDe(v, k) : k === valores.length - 1 ? 'next → NULL' : 'next →',
-    // Todos los nodos existen durante todo el recorrido: ninguno se pone en
-    // gris por haber pasado. Lo que se mueve es el cursor.
-    tone: k === cursor ? 'accent' : 'base',
+    tone: k === cursor ? 'accent' : hechos && hechos.has(k) ? 'ok' : 'base',
     hatch: k === cursor,
     pips: hechos && hechos.has(k) ? 1 : 0,
   }))
+  const enFin = cursor >= (valores || []).length
   items.push({
     key: 'fin',
     x: (valores || []).length * 2, y: 0, h: 1,
     label: 'NULL',
-    sub: cursor >= (valores || []).length ? 'el while se corta aquí' : 'el final de la lista',
-    tone: cursor >= (valores || []).length ? 'accent' : 'ghost',
-    hatch: cursor >= (valores || []).length,
+    sub: enFin ? 'fin del while' : 'final',
+    tone: enFin ? 'err' : 'ghost',
+    hatch: enFin,
   })
-  /* Con `cursor` negativo —«ninguno en concreto», que es lo que pide el compás
-     de la comparación— esto daba x = −2 y la etiqueta se dibujaba a la
-     izquierda del primer nodo, fuera de la lista. */
+  if (cursor > 0 && cursor <= (valores || []).length) {
+    items.push(
+      arc('lst_step', { x: (cursor - 1) * 2, y: 0, z: 1 }, { x: cursor * 2, y: 0, z: 1 }, '->next', {
+        tone: enFin ? 'err' : 'accent',
+        lift: 54,
+      })
+    )
+  }
+  const curX = Math.max(0, Math.min(cursor, (valores || []).length)) * 2
   items.push({
     type: 'callout',
     key: 'cur',
-    x: Math.max(0, Math.min(cursor, (valores || []).length)) * 2,
+    x: curX,
     y: 0, z: 0,
     text: nombre,
-    dx: 0, dy: -52,
-    tone: 'accent',
+    dx: 0, dy: 64,
+    tone: enFin ? 'err' : 'accent',
+    isPointer: true,
   })
+  items.push(
+    badge('hlst', 0, 0, 'visitados:', enFin ? `${valores.length} / ${valores.length} → NULL ✓` : `${hechos ? hechos.size : 0} de ${valores.length}`, {
+      tone: enFin ? 'ok' : 'info',
+    })
+  )
   return items
 }
 

@@ -7,7 +7,7 @@
 
    Sin esto, los seis compases dibujaban un contador `i` de una cifra, porque
    es lo único que `fill` y sus vecinas dejan en la traza. */
-import { grid2d, callout } from '../../components/iso/scenes.js'
+import { arc, badge, grid2d, callout } from '../../components/iso/scenes.js'
 
 /* LAS LLAMADAS IBAN HACIA ARRIBA, QUE EN UNA REJILLA ES IR POR ENCIMA DE OTRAS
    CELDAS. Con `dy: -64` la pastilla aterrizaba sobre los dígitos de las filas
@@ -24,9 +24,19 @@ const RELLENA = ['FFFFFFFF', 'F000F00F', 'F00F000F', 'F0FF000F', 'FFF0000F']
 const BX = 7
 const BY = 4
 
-/** La rejilla, con las celdas que cumplan `marca` encendidas. */
+/** La rejilla, con tonos semánticos: 'F' en ok, '0' en ghost (muro), y `marca` destacada. */
 const rejilla = (filas, marca = null, extras = []) => [
-  ...grid2d(filas, { toneOf: (ch, x, y) => (marca && marca(ch, x, y) ? 'accent' : 'base') }),
+  ...grid2d(filas, {
+    toneOf: (ch, x, y) => {
+      if (marca) {
+        const res = marca(ch, x, y)
+        if (typeof res === 'string') return res
+        if (res) return ch === 'F' ? 'ok' : 'accent'
+      }
+      if (ch === 'F') return 'ok'
+      return ch === '0' ? 'ghost' : 'base'
+    },
+  }),
   ...extras,
 ]
 
@@ -69,7 +79,9 @@ export default {
       cuerpo: 'Cinco filas de ocho caracteres. No es una matriz de verdad: son cinco punteros, cada uno a una cadena. Por eso se indexa en dos pasos, tab[y][x].',
       lineas: [75, 76, 77, 78, 79, 80, 81],
       en: { linea: 81 },
-      escena: () => rejilla(ZONA),
+      escena: () => rejilla(ZONA, null, [
+        badge('map', 0, 0, 'size', '8 × 5 (0 = muro)', { tone: 'info' }),
+      ]),
       pie: 'La rejilla del literal del código, tal cual.',
     },
     {
@@ -83,6 +95,7 @@ export default {
       en: { linea: 20 },
       escena: () => rejilla(ZONA, (ch, x, y) => x === BX && y === BY, [
         callout('inicio', BX, BY, "begin {7,4} → to_fill = '1'", { dy: 64, dx: -30 }),
+        badge('seed', 0, 0, 'to_fill', "'1' en {7,4}", { tone: 'info' }),
       ]),
       datos: [
         { label: 'begin', valor: '{ x: 7, y: 4 }' },
@@ -100,8 +113,15 @@ export default {
       en: { linea: 8, vez: 1 },
       escena: () => rejilla(
         ZONA,
-        (ch, x, y) => (x === BX && y === BY) || (x === BX - 1 && y === BY) || (x === BX && y === BY - 1),
-        [callout('borde', BX, BY, 'a la derecha, x = 8: fuera', { dy: 64, dx: 10 })]
+        (ch, x, y) => {
+          if (x === BX && y === BY) return 'accent'
+          if ((x === BX - 1 && y === BY) || (x === BX && y === BY - 1)) return 'warn'
+          return null
+        },
+        [
+          callout('borde', BX, BY, 'a la derecha, x = 8: fuera', { dy: 64, dx: 10 }),
+          badge('guard', 0, 0, 'límites', 'x ∈ [0,7] · y ∈ [0,4]', { tone: 'err' }),
+        ]
       ),
       datos: [
         { label: 'size', valor: '{ x: 8, y: 5 }' },
@@ -121,7 +141,8 @@ export default {
       // 'F'. No es una suposición, es lo que hace la asignación.
       escena: () => rejilla(
         ZONA.map((f, y) => (y === BY ? f.slice(0, BX) + 'F' + f.slice(BX + 1) : f)),
-        (ch) => ch === 'F'
+        (ch) => (ch === 'F' ? 'ok' : null),
+        [badge('paint', 0, 0, 'pintada', "tab[4][7] = 'F'", { tone: 'ok' })]
       ),
       datos: [
         { label: 'tab[4][7]', valor: "'1' → 'F'" },
@@ -137,8 +158,17 @@ export default {
       en: { linea: 13, vez: 1 },
       escena: () => rejilla(
         ZONA.map((f, y) => (y === BY ? f.slice(0, BX) + 'F' + f.slice(BX + 1) : f)),
-        (ch, x, y) => (x === BX - 1 && y === BY) || (x === BX && y === BY - 1),
-        [callout('cuatro', BX - 1, BY, 'las dos que están dentro', { dy: 72, dx: -40 })]
+        (ch, x, y) => {
+          if (ch === 'F') return 'ok'
+          if ((x === BX - 1 && y === BY) || (x === BX && y === BY - 1)) return 'warn'
+          return null
+        },
+        [
+          callout('cuatro', BX - 1, BY, 'las dos que están dentro', { dy: 72, dx: -40 }),
+          arc('n_left', { x: BX, y: BY }, { x: BX - 1, y: BY }, '', { tone: 'warn', lift: 34 }),
+          arc('n_up', { x: BX, y: BY }, { x: BX, y: BY - 1 }, '', { tone: 'ok', lift: 34 }),
+          badge('dirs', 0, 0, '4 vecinas', '← → ↑ ↓ (sin diagonal)', { tone: 'info' }),
+        ]
       ),
       pie: 'Desde la celda marcada, a las vecinas que existen.',
     },
@@ -149,7 +179,9 @@ export default {
       aviso: 'El relleno solo se mueve en cuatro direcciones. Dos celdas que únicamente se tocan en diagonal NO están conectadas, aunque en el dibujo parezcan pegadas: por ahí no pasa.',
       lineas: [88, 89],
       en: { linea: 91 },
-      escena: () => rejilla(RELLENA, (ch) => ch === 'F'),
+      escena: () => rejilla(RELLENA, (ch) => (ch === 'F' ? 'ok' : null), [
+        badge('done', 0, 0, 'resultado', 'toda la zona conexa = F', { tone: 'ok' }),
+      ]),
       pie: 'La salida real del programa, segundo bloque.',
     },
   ],

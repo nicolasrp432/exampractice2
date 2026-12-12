@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Cpu, Sparkles, Trophy, Wand2, Flame, Copy, Check, Dumbbell,
@@ -12,6 +12,7 @@ import { useProgressStore } from '@/store/progressStore'
 import SubjectDecoderStudio from '@/components/tools/SubjectDecoderStudio'
 import LightningInstinctQuiz from '@/components/tools/LightningInstinctQuiz'
 import LogicGym from '@/components/tools/LogicGym'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 
 const TABS = [
   { id: 'tools', label: 'Las 7 Herramientas Universales', icon: Cpu },
@@ -112,14 +113,16 @@ function ToolCard({ tool, open, onToggle }) {
                   <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
                     📋 Ejercicios donde se aplica
                   </span>
-                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1">
+                  <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1">
                     {training.map((exercise) => (
-                      <span
+                      <Link
                         key={exercise.id}
-                        className="px-2.5 py-1 rounded-lg bg-white text-zinc-800 border border-zinc-200 text-xs font-mono font-medium shadow-2xs"
+                        to={`/ejercicio/${exercise.id}`}
+                        className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-lg bg-white text-zinc-800 border border-zinc-200 hover:border-zinc-400 text-xs font-mono font-medium shadow-2xs transition-all active:scale-[0.97]"
                       >
-                        {exercise.nombre}
-                      </span>
+                        <MnemonicAvatar exerciseId={exercise.id} emoji={exercise.emoji} alt={exercise.nombre} size="xs" className="h-5 w-5 rounded" />
+                        <span>{exercise.nombre}</span>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -164,7 +167,7 @@ export default function Tools() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-6">
       {/* Header Didáctico */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-zinc-200 pb-6">
         <div className="flex items-center gap-3.5">

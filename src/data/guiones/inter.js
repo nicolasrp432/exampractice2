@@ -1,3 +1,5 @@
+import { badge } from '../../components/iso/scenes.js'
+import { escenaDosCadenas } from './_lib/escenasVisuales.js'
 import { cursorTras } from './_lib/paso.js'
 
 /* La tabla `seen[256]` no viaja en la traza: el instrumentador guarda su
@@ -20,24 +22,45 @@ const paso1 = (paso) => {
   const linea = paso?.line ?? 0
   const cur = cursorTras(paso, [INCREMENTO])
   const salidos = new Set()
-  return S1.split('').map((ch, k) => {
+  const items = S1.split('').map((ch, k) => {
     const enS2 = S2.includes(ch)
     const repe = enS2 && salidos.has(ch)
     if (enS2) salidos.add(ch)
     const pasado = k < cur || (k === cur && DECIDIDO.includes(linea))
     return {
-      key: `c${k}`, x: k, y: 0,
-      h: 1, // una losa alta tapa la letra de la siguiente: el estado va en el tono
-
+      key: `c${k}`, x: k, y: 0, h: 1,
       label: ch,
-      sub: !pasado ? '' : !enS2 ? 'no está en s2' : repe ? 'repetida' : 'sale',
-      // Mismo criterio que en union: el gris es «aún sin mirar», no «descartado».
-      tone: k === cur ? 'accent' : pasado ? 'base' : 'ghost',
+      sub: !pasado ? '' : !enS2 ? 'no en s2' : repe ? 'ya vista' : 'sale ✓',
+      tone: k === cur ? (repe ? 'err' : 'accent') : pasado ? (enS2 && !repe ? 'ok' : 'err') : 'ghost',
       pips: pasado && enS2 && !repe ? 1 : 0,
       hatch: k === cur,
     }
   })
+  const curCh = S1[cur]
+  const hudVal = curCh ? (cur === 3 ? `seen['l'] == 1 → salta ✗` : `en s2 && !seen['${curCh}'] ✓`) : 'salida: "lo" ✓'
+  items.push(badge('hint', 0, 0, 'inter:', hudVal, { tone: cur === 3 ? 'err' : 'ok' }))
+  return items
 }
+
+const intro = () => escenaDosCadenas(S1, S2, {
+  tone1: (ch) => (S2.includes(ch) ? 'ok' : 'ghost'),
+  tone2: (ch) => (S1.includes(ch) ? 'ok' : 'ghost'),
+  links: [
+    { from: 2, to: 3, text: "'l' y 'o' ∈ ambas", tone: 'ok' },
+    { from: 4, to: 1, text: '', tone: 'ok' },
+  ],
+  hud: { label: 'intersección:', value: '"hello" ∩ "world" = "lo"', tone: 'ok' },
+})
+
+const conjunto = () => escenaDosCadenas(S1, S2, {
+  hud: { label: 'seen[256] =', value: '{ 0, 0, …, 0 } (limpio)', tone: 'info' },
+})
+
+const busqueda = () => escenaDosCadenas(S1, S2, {
+  tone1: (_c, k) => (k === 0 ? 'accent' : 'base'),
+  tone2: () => 'base',
+  links: [{ from: 0, to: 0, text: "¿'h' en \"world\"? → no", tone: 'err' }],
+})
 
 export const verificar = (recorrido) => {
   if (JSON.stringify(recorrido.args) !== JSON.stringify([S1, S2])) return false
@@ -57,6 +80,7 @@ export default {
       cuerpo: 'Un carácter se imprime si cumple dos cosas: que esté en s2 y que no se haya impreso ya. «hello» contra «world» da «lo»: la h y la e no están, y la segunda l ya salió.',
       lineas: [13, 19],
       en: { linea: 14 },
+      escena: intro,
       pie: 'Las dos cadenas del problema.',
     },
     {
@@ -66,6 +90,7 @@ export default {
       aviso: 'Hay que ponerlo a cero antes de usarlo: un array local sin inicializar contiene basura, y la basura dice que ya se imprimió todo.',
       lineas: [16, 21, 22, 23],
       en: { linea: 23, vez: 1 },
+      escena: conjunto,
       pie: 'El array de control, llenándose de ceros.',
     },
     {
@@ -74,6 +99,7 @@ export default {
       cuerpo: 'La función auxiliar recorre s2 hasta encontrar el carácter o hasta el \\0. Devuelve si el byte donde paró es el buscado: una sola comparación al final.',
       lineas: [3, 8, 10],
       en: { linea: 7, vez: 1 },
+      escena: busqueda,
       pie: 'El marco de la búsqueda.',
     },
     {
