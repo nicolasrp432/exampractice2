@@ -6,7 +6,7 @@ import IsometricStage from '@/components/iso/IsometricStage'
 import StageTransportBar from '@/components/iso/StageTransportBar'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import useStepPlayer from '@/hooks/useStepPlayer'
-import { personaDe, getMnemonicImageSrc } from '@/data/exercisePersonas'
+import { MOTION_PROFILES, personaDe, getMnemonicImageSrc } from '@/data/exercisePersonas'
 import { CodePanel, DataPanel } from './panels'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ function MnemonicPeekModal({ open, onClose, exercise }) {
   )
 }
 
-function FullscreenStageModal({ open, onClose, lesson, exercise, persona, items, step, player }) {
+function FullscreenStageModal({ open, onClose, lesson, exercise, persona, items, step, player, floorGrid = true }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
@@ -223,6 +223,7 @@ function FullscreenStageModal({ open, onClose, lesson, exercise, persona, items,
             caption={step.caption}
             gridCols={0}
             gridRows={0}
+            floorGrid={floorGrid}
             height={420}
             motionProfile={persona.physics}
             title={`${lesson.titulo}: ${step.titulo}`}
@@ -253,9 +254,19 @@ function FullscreenStageModal({ open, onClose, lesson, exercise, persona, items,
   )
 }
 
-export default function LessonView({ lesson, exercise = null, onFinish = null, compact = false }) {
+export default function LessonView({
+  lesson,
+  exercise = null,
+  onFinish = null,
+  onStep = null,
+  compact = false,
+  finishLabel = 'Ir a escribir el código',
+  secondaryFinishAction = null,
+  headerExtra = null,
+  floorGrid = true,
+}) {
   const steps = lesson?.steps ?? []
-  const player = useStepPlayer(steps.length, { baseDelayMs: 2400 })
+  const player = useStepPlayer(steps.length, { baseDelayMs: 2400, onStep })
   const step = steps[player.index] ?? null
   const [expanded, setExpanded] = useState(false)
   const [showMnemonic, setShowMnemonic] = useState(false)
@@ -278,7 +289,15 @@ export default function LessonView({ lesson, exercise = null, onFinish = null, c
 
   const isCompact = compact || (containerWidth > 0 && containerWidth < 720)
   const exerciseId = exercise?.id || lesson?.titulo
-  const persona = useMemo(() => personaDe(exerciseId), [exerciseId])
+  const persona = useMemo(() => {
+    const base = personaDe(exerciseId)
+    if (!exercise?.esLibft) return base
+    return {
+      ...base,
+      regla: exercise.regla || base.regla,
+      physics: MOTION_PROFILES[exercise.motion] || base.physics,
+    }
+  }, [exerciseId, exercise])
   const items = useMemo(() => (step?.scene ? step.scene() : []), [step])
 
   if (!step) {
@@ -294,40 +313,54 @@ export default function LessonView({ lesson, exercise = null, onFinish = null, c
   return (
     <div ref={rootRef} className="space-y-3">
       {/* ── Cabecera de personalidad + regla en 3 segundos ── */}
-      {(exercise?.palacio || persona.regla) && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
-          <MnemonicAvatar
-            exerciseId={exerciseId}
-            emoji={exercise?.palacio?.emoji || '✨'}
-            alt={exercise?.palacio?.personaje || lesson.titulo}
-            size={isCompact ? 'xs' : 'sm'}
-            onClick={exercise ? () => setShowMnemonic(true) : null}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {exercise?.palacio?.personaje && (
-                <span className="text-xs font-bold text-ink truncate">
-                  {exercise.palacio.personaje}
-                </span>
-              )}
-              {exercise && (
-                <button
-                  type="button"
-                  onClick={() => setShowMnemonic(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink hover:bg-accent/20 transition-colors"
-                  title="Ver imagen mnemotécnica y truco del palacio"
-                >
-                  <Sparkles size={10} />
-                  <span>Imagen</span>
-                </button>
+      {(exercise?.palacio || persona.regla || headerExtra) && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            {exercise?.esLibft ? (
+              <div
+                className={clsx(
+                  'flex shrink-0 items-center justify-center rounded-xl border border-line bg-sunk select-none',
+                  isCompact ? 'h-8 w-8 text-lg' : 'h-10 w-10 text-2xl'
+                )}
+              >
+                {exercise?.palacio?.emoji || '🧩'}
+              </div>
+            ) : (
+              <MnemonicAvatar
+                exerciseId={exerciseId}
+                emoji={exercise?.palacio?.emoji || '✨'}
+                alt={exercise?.palacio?.personaje || lesson.titulo}
+                size={isCompact ? 'xs' : 'sm'}
+                onClick={exercise ? () => setShowMnemonic(true) : null}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {exercise?.palacio?.personaje && (
+                  <span className="text-xs font-bold text-ink truncate">
+                    {exercise.palacio.personaje}
+                  </span>
+                )}
+                {exercise && !exercise?.esLibft && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMnemonic(true)}
+                    className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink hover:bg-accent/20 transition-colors"
+                    title="Ver imagen mnemotécnica y truco del palacio"
+                  >
+                    <Sparkles size={10} />
+                    <span>Imagen</span>
+                  </button>
+                )}
+              </div>
+              {persona.regla && (
+                <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-ink-soft" title={persona.regla}>
+                  {persona.regla}
+                </p>
               )}
             </div>
-            {persona.regla && (
-              <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-ink-soft" title={persona.regla}>
-                {persona.regla}
-              </p>
-            )}
           </div>
+          {headerExtra}
         </div>
       )}
 
@@ -342,6 +375,7 @@ export default function LessonView({ lesson, exercise = null, onFinish = null, c
               caption={step.caption}
               gridCols={0}
               gridRows={0}
+              floorGrid={floorGrid}
               height={isCompact ? 260 : 330}
               motionProfile={persona.physics}
               compact={isCompact}
@@ -406,15 +440,27 @@ export default function LessonView({ lesson, exercise = null, onFinish = null, c
                 <ArrowLeft size={13} /> Atrás
               </motion.button>
               {player.isLast ? (
-                <motion.button
-                  whileTap={{ scale: 0.97 }}
-                  type="button"
-                  onClick={onFinish ?? undefined}
-                  disabled={!onFinish}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
-                >
-                  Ir a escribir el código <ArrowRight size={13} />
-                </motion.button>
+                <div className="flex flex-1 flex-wrap items-center gap-2">
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    type="button"
+                    onClick={onFinish ?? undefined}
+                    disabled={!onFinish}
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    {finishLabel} <ArrowRight size={13} />
+                  </motion.button>
+                  {secondaryFinishAction && (
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={secondaryFinishAction.onClick}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-[12px] font-semibold text-ink transition-colors hover:bg-sunk"
+                    >
+                      {secondaryFinishAction.label} <ArrowRight size={13} />
+                    </motion.button>
+                  )}
+                </div>
               ) : (
                 <motion.button
                   whileTap={{ scale: 0.97 }}
@@ -475,6 +521,7 @@ export default function LessonView({ lesson, exercise = null, onFinish = null, c
         items={items}
         step={step}
         player={player}
+        floorGrid={floorGrid}
       />
       <MnemonicPeekModal
         open={showMnemonic}

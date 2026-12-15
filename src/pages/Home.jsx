@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Flame, Shuffle, BookOpen, Map, Wrench, BarChart2, Clock, ChevronRight } from 'lucide-react'
+import { Flame, Shuffle, BookOpen, Map, Wrench, BarChart2, Clock, ChevronRight, Layers } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
+import { useLibftStore } from '@/store/libftStore'
 import { catalogo, catalogoPorNivel } from '@/data/catalogo'
+import { catalogoLibft } from '@/data/libft/catalogo'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import { personaDe } from '@/data/exercisePersonas'
 
@@ -156,6 +158,11 @@ export default function Home() {
   const navigate = useNavigate()
   const ejercicios = useProgressStore(s => s.ejercicios)
   const racha = useProgressStore(s => s.racha)
+  const libftProgreso = useLibftStore(s => s.progreso)
+  const libftDominadas = useMemo(
+    () => catalogoLibft.filter(fn => libftProgreso[fn.id]?.estado === 'dominado').length,
+    [libftProgreso]
+  )
 
   const dominadosTotal = useMemo(
     () => Object.values(ejercicios).filter(p => p.estado === 'dominado').length,
@@ -243,6 +250,41 @@ export default function Home() {
             />
           ))}
         </motion.div>
+      </section>
+
+      {/* ── 42 Libft · Laboratorio Visual ── */}
+      <section>
+        <Link
+          to="/libft"
+          className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-card hover:shadow-card-hover hover:border-line-strong transition-all"
+        >
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <Layers size={20} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-bold text-ink group-hover:text-accent transition-colors">
+                  42 Libft · Laboratorio Visual
+                </h2>
+                <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 font-mono text-[10.5px] font-semibold text-accent-ink">
+                  Parte 1 · Parte 2 · Bonus t_list
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-ink-soft">
+                Aprende las {catalogoLibft.length} funciones de tu libft con diagramas isométricos paso a paso, análisis Big-O y tests reales.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+            <span className="font-mono text-xs font-semibold tabular-nums text-ink-soft">
+              {libftDominadas} / {catalogoLibft.length}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white group-hover:bg-accent-hover transition-colors">
+              Explorar <ChevronRight size={14} />
+            </span>
+          </div>
+        </Link>
       </section>
 
       {/* ── Próximos a repasar ── */}

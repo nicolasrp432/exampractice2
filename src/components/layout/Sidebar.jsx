@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Home, Map, Wrench, Clock, BarChart2, GraduationCap, Brain,
+  Home, Map, Wrench, Clock, BarChart2, GraduationCap, Brain, Layers,
   ChevronLeft, ChevronRight, X,
 } from 'lucide-react'
 import clsx from 'clsx'
@@ -12,6 +12,7 @@ import { catalogoPorNivel } from '@/data/catalogo'
 const NAV_ITEMS = [
   { to: '/',            icon: Home,     label: 'Inicio'    },
   { to: '/fundamentos', icon: GraduationCap, label: 'Fundamentos' },
+  { to: '/libft',       icon: Layers,   label: '42 Libft'  },
   { to: '/flashcards',  icon: Brain,    label: 'Flashcards' },
   { to: '/palacio',     icon: Map,      label: 'Palacio'   },
   { to: '/herramientas',icon: Wrench,   label: 'Herramientas' },

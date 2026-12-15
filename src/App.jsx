@@ -14,6 +14,8 @@ const Fundamentos = lazy(() => import('@/pages/Fundamentos'))
 const ProgressPage = lazy(() => import('@/pages/ProgressPage'))
 const MemoryPalace = lazy(() => import('@/pages/MemoryPalace'))
 const FlashcardsPage = lazy(() => import('@/pages/FlashcardsPage'))
+const LibftHub = lazy(() => import('@/pages/LibftHub'))
+const LibftDetail = lazy(() => import('@/pages/LibftDetail'))
 
 import { observarSesion } from '@/utils/sesion'
 import { useProgressStore } from '@/store/progressStore'
@@ -58,6 +60,8 @@ export default function App() {
         <Route path="/progreso" element={<ProgressPage />} />
         <Route path="/palacio" element={<MemoryPalace />} />
         <Route path="/flashcards" element={<FlashcardsPage />} />
+        <Route path="/libft" element={<LibftHub />} />
+        <Route path="/libft/:id" element={<LibftDetail />} />
       </Route>
 
       {/* Examen y práctica sin sidebar (modo concentración) */}

@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useEffect, useState } from 'react'
+import { useId, useMemo, useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -80,6 +80,7 @@ const toPoints = (pts) => pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`)
 function activeLiftOf(item, dimmed, physics) {
   if (dimmed) return 0
   if (item.tone === 'accent' || item.hatch) return -(physics.lift ?? 6)
+  if (item.tone === 'err') return -Math.round((physics.lift ?? 6) * 0.7)
   if (item.tone === 'warn') return -Math.round((physics.lift ?? 6) * 0.6)
   return 0
 }
@@ -499,6 +500,77 @@ function Callout({ item, dimmed, physics, reduced }) {
   )
 }
 
+/* ── Ventana de rango sobre el suelo (estilo Byte-Sized Algorithms) ────────*/
+
+function windowGeometry(item) {
+  const { x0 = 0, x1 = 0, y = 0, z = 0, text = '' } = item
+  const pad = 0.48
+  const corners = [
+    project(x0 - pad, y - pad, z),
+    project(x1 + pad, y - pad, z),
+    project(x1 + pad, y + pad, z),
+    project(x0 - pad, y + pad, z),
+  ]
+  const pts = corners.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' ')
+  const mid = project((x0 + x1) / 2, y + pad + 0.16, z)
+  const pillW = text ? Math.max(40, String(text).length * 6.8 + 16) : 0
+  return { corners, pts, labelX: mid.sx, labelY: mid.sy + 12, pillW }
+}
+
+function RangeWindow({ item, dimmed, hatchId, reduced }) {
+  const { tone = 'accent', text = '' } = item
+  const { pts, labelX, labelY, pillW } = windowGeometry(item)
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.accent
+  const stroke = dimmed ? 'var(--iso-dim-stroke)' : pal.pillBg
+  const fill = dimmed ? 'var(--iso-dim-top)' : pal.top
+
+  return (
+    <motion.g
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: dimmed ? 0.3 : 1 }}
+      transition={{ duration: 0.24 }}
+      style={{ pointerEvents: 'none' }}
+    >
+      <polygon points={pts} fill={fill} opacity="0.14" stroke="none" />
+      <polygon points={pts} fill={`url(#${hatchId})`} opacity="0.35" stroke="none" />
+      <polygon
+        points={pts}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeDasharray="5 3"
+      />
+      {text && (
+        <g>
+          <rect
+            x={labelX - pillW / 2}
+            y={labelY - 10}
+            width={pillW}
+            height="20"
+            rx="6"
+            fill={stroke}
+            stroke="var(--paper)"
+            strokeWidth="1.5"
+          />
+          <text
+            x={labelX}
+            y={labelY + 0.5}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="10.5"
+            fontWeight="700"
+            fill="#fff"
+            style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace' }}
+          >
+            {text}
+          </text>
+        </g>
+      )}
+    </motion.g>
+  )
+}
+
 /* ── Rejilla de fondo ───────────────────────────────────────────────────────*/
 
 function Grid({ cols, rows }) {
@@ -523,6 +595,7 @@ export default function IsometricStage({
   grid = true,
   gridCols = 0,
   gridRows = 0,
+  floorGrid = false,
   className = '',
   height = 380,
   title = 'Diagrama del algoritmo',
@@ -533,10 +606,14 @@ export default function IsometricStage({
 }) {
   const uid = useId().replace(/:/g, '')
   const hatchId = `hatch-${uid}`
+  const floorId = `floor-${uid}`
   const markerPrefix = `arr-${uid}`
   const reduced = useReducedMotion()
   const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...(motionProfile || {}) }), [motionProfile])
 
+  const svgRef = useRef(null)
+  const camBoxRef = useRef(null)
+  const camRafRef = useRef(0)
   const scrollerRef = useRef(null)
   const touchStartRef = useRef(null)
   const [containerW, setContainerW] = useState(0)
@@ -560,9 +637,13 @@ export default function IsometricStage({
   const blocks = useMemo(
     () =>
       items
-        .filter((it) => it.type !== 'callout' && it.type !== 'arc' && it.type !== 'badge')
+        .filter((it) => it.type !== 'callout' && it.type !== 'arc' && it.type !== 'badge' && it.type !== 'window')
         .map((it, i) => ({ ...it, _k: it.key ?? `b${i}` }))
         .sort((a, b) => (a.x + a.y + (a.z || 0)) - (b.x + b.y + (b.z || 0))),
+    [items]
+  )
+  const windows = useMemo(
+    () => items.filter((it) => it.type === 'window').map((it, i) => ({ ...it, _k: it.key ?? `w${i}` })),
     [items]
   )
   const callouts = useMemo(
@@ -578,7 +659,7 @@ export default function IsometricStage({
     [items]
   )
 
-  // Encuadre automático preciso (incluye elevación activa, arcos y banda HUD superior sin solapes).
+  // Encuadre automático preciso (incluye elevación activa, ventanas, arcos y banda HUD superior sin solapes).
   const { viewBox, badgeLayout } = useMemo(() => {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
     const touch = (sx, sy) => {
@@ -588,6 +669,15 @@ export default function IsometricStage({
     const maxLift = physics.lift ?? 6
     for (const it of items) {
       if (it.type === 'badge') continue
+      if (it.type === 'window') {
+        const wg = windowGeometry(it)
+        for (const c of wg.corners) touch(c.sx, c.sy)
+        if (it.text) {
+          touch(wg.labelX - wg.pillW / 2 - 2, wg.labelY - 12)
+          touch(wg.labelX + wg.pillW / 2 + 2, wg.labelY + 12)
+        }
+        continue
+      }
       if (it.type === 'arc') {
         const g = arcGeometry(it)
         touch(g.p1.sx, g.p1.sy)
@@ -648,7 +738,7 @@ export default function IsometricStage({
 
     if (!Number.isFinite(minX)) {
       return {
-        viewBox: { caja: '-200 -140 400 280', ancho: 400, alto: 280, minX: -200 },
+        viewBox: { caja: '-200 -140 400 280', ancho: 400, alto: 280, minX: -200, minY: -140 },
         badgeLayout: layout,
       }
     }
@@ -656,7 +746,13 @@ export default function IsometricStage({
     const ancho = maxX - minX + pad * 2
     const alto = maxY - minY + pad * 2
     return {
-      viewBox: { caja: `${minX - pad} ${minY - pad} ${ancho} ${alto}`, ancho, alto, minX: minX - pad },
+      viewBox: {
+        caja: `${minX - pad} ${minY - pad} ${ancho} ${alto}`,
+        ancho,
+        alto,
+        minX: minX - pad,
+        minY: minY - pad,
+      },
       badgeLayout: layout,
     }
   }, [items, badges, physics.lift])
@@ -666,6 +762,64 @@ export default function IsometricStage({
   const minReadableScale = compact ? 0.62 : 0.68
   const minSvgWidth = Math.round(viewBox.ancho * minReadableScale)
   const needsPan = containerW > 0 && minSvgWidth > containerW + 20
+
+  // Cámara SVG interpolada suavemente entre pasos (técnica de byte-sized-algorithms).
+  const initialCajaRef = useRef(viewBox.caja)
+  useLayoutEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const target = { x: viewBox.minX, y: viewBox.minY, w: viewBox.ancho, h: viewBox.alto }
+
+    if (camRafRef.current) {
+      cancelAnimationFrame(camRafRef.current)
+      camRafRef.current = 0
+    }
+
+    if (!camBoxRef.current || reduced || needsPan) {
+      camBoxRef.current = target
+      svg.setAttribute('viewBox', viewBox.caja)
+      return
+    }
+
+    const start = { ...camBoxRef.current }
+    const same =
+      Math.abs(start.x - target.x) < 0.5 &&
+      Math.abs(start.y - target.y) < 0.5 &&
+      Math.abs(start.w - target.w) < 0.5 &&
+      Math.abs(start.h - target.h) < 0.5
+    if (same) {
+      svg.setAttribute('viewBox', viewBox.caja)
+      return
+    }
+
+    svg.setAttribute('viewBox', `${start.x.toFixed(2)} ${start.y.toFixed(2)} ${start.w.toFixed(2)} ${start.h.toFixed(2)}`)
+    const dur = 420
+    const t0 = performance.now()
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / dur)
+      const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
+      const cur = {
+        x: start.x + (target.x - start.x) * ease,
+        y: start.y + (target.y - start.y) * ease,
+        w: start.w + (target.w - start.w) * ease,
+        h: start.h + (target.h - start.h) * ease,
+      }
+      camBoxRef.current = cur
+      svg.setAttribute('viewBox', `${cur.x.toFixed(2)} ${cur.y.toFixed(2)} ${cur.w.toFixed(2)} ${cur.h.toFixed(2)}`)
+      if (p < 1) {
+        camRafRef.current = requestAnimationFrame(tick)
+      } else {
+        camRafRef.current = 0
+      }
+    }
+    camRafRef.current = requestAnimationFrame(tick)
+    return () => {
+      if (camRafRef.current) {
+        cancelAnimationFrame(camRafRef.current)
+        camRafRef.current = 0
+      }
+    }
+  }, [viewBox.caja, viewBox.minX, viewBox.minY, viewBox.ancho, viewBox.alto, reduced, needsPan])
 
   // Auto-centrado suave en la celda activa cuando hay desplazamiento horizontal.
   useEffect(() => {
@@ -717,7 +871,8 @@ export default function IsometricStage({
         className={needsPan ? 'relative w-full overflow-x-auto pb-1 touch-pan-x' : 'relative w-full'}
       >
         <svg
-          viewBox={viewBox.caja}
+          ref={svgRef}
+          viewBox={initialCajaRef.current}
           role="img"
           aria-label={caption || title}
           style={{
@@ -732,6 +887,14 @@ export default function IsometricStage({
           <defs>
             <pattern id={hatchId} width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
               <line x1="0" y1="0" x2="0" y2="7" stroke="#fff" strokeWidth="2.4" opacity="0.35" />
+            </pattern>
+            <pattern id={floorId} width={TILE_W * 2} height={TILE_H * 2} patternUnits="userSpaceOnUse">
+              <path
+                d={`M 0 ${TILE_H} L ${TILE_W} 0 L ${TILE_W * 2} ${TILE_H} L ${TILE_W} ${TILE_H * 2} Z`}
+                fill="none"
+                stroke="var(--iso-grid)"
+                strokeWidth="1"
+              />
             </pattern>
             {arrowTones.map((t) => {
               const fill = TONE_PALETTE[t]?.pillBg || 'var(--accent)'
@@ -764,7 +927,29 @@ export default function IsometricStage({
             })}
           </defs>
 
+          {floorGrid && gridCols === 0 && (
+            <rect
+              x="-3000"
+              y="-2200"
+              width="6800"
+              height="5000"
+              fill={`url(#${floorId})`}
+              opacity="0.52"
+              style={{ pointerEvents: 'none' }}
+            />
+          )}
           {grid && gridCols > 0 && gridRows > 0 && <Grid cols={gridCols} rows={gridRows} />}
+
+          {/* 0.5 · ventanas de rango sobre el suelo */}
+          {windows.map((it) => (
+            <RangeWindow
+              key={`win-${it._k}`}
+              item={it}
+              dimmed={isDim(it._k)}
+              hatchId={hatchId}
+              reduced={reduced}
+            />
+          ))}
 
           {/* 1 · cuerpos, de atrás hacia delante */}
           {blocks.map((it, i) => (

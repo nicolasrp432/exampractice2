@@ -43,7 +43,7 @@ export function charRow(str, opts = {}) {
     y = 0, prefix = 'c', terminator = true,
     toneOf = null, pipsOf = null, subOf = null,
   } = opts
-  const chars = String(str ?? '').split('')
+  const chars = Array.isArray(str) ? str : String(str ?? '').split('')
   const items = chars.map((ch, i) => ({
     key: `${prefix}${i}`,
     x: i, y, h: 1,
@@ -248,6 +248,29 @@ export function arc(key, from, to, text = '', opts = {}) {
     bidi,
     dashed,
   }
+}
+
+/**
+ * Ventana / banda isométrica sobre un rango contiguo de celdas [x0..x1] en el carril `y`.
+ * Muestra capacidad, solapamiento o subcadenas activas en el suelo del escenario.
+ */
+export function rangeWindow(key, x0, x1, y = 0, text = '', opts = {}) {
+  const { tone = 'accent', z = 0 } = opts
+  return {
+    type: 'window',
+    key,
+    x0: Math.min(x0, x1),
+    x1: Math.max(x0, x1),
+    y,
+    z,
+    text,
+    tone,
+  }
+}
+
+/** Conector curvo compacto entre celdas o nodos (útil para punteros `next`). */
+export function linkArrow(key, from, to, text = '', opts = {}) {
+  return arc(key, from, to, text, { lift: 28, ...opts })
 }
 
 /**

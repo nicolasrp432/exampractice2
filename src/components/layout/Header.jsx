@@ -16,6 +16,7 @@ const ROUTE_LABELS = {
   '/': 'Inicio',
   '/palacio': 'Palacio de la Memoria',
   '/fundamentos': 'Fundamentos',
+  '/libft': '42 Libft',
   '/herramientas': 'Herramientas',
   '/examen': 'Simulador de Examen',
   '/progreso': 'Progreso',
@@ -42,6 +43,14 @@ function buildBreadcrumbs(pathname) {
     const id = pathname.split('/').pop()
     return [
       { label: 'Práctica', to: `/ejercicio/${id}` },
+      { label: id, to: pathname },
+    ]
+  }
+
+  if (pathname.startsWith('/libft/')) {
+    const id = pathname.split('/').pop()
+    return [
+      { label: '42 Libft', to: '/libft' },
       { label: id, to: pathname },
     ]
   }
