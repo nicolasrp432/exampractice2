@@ -4,9 +4,20 @@
    contrario de lo que dice el compás: «llega un puntero, no una cadena».
    Ver `_lib/cadena.js`. */
 
-import { punteroACadena } from './_lib/cadena.js'
+import { badge } from '../../components/iso/scenes.js'
+import { cadenaContada, punteroACadena } from './_lib/cadena.js'
+import { numDe } from './_lib/paso.js'
 
-const entrada = (paso, recorrido) => punteroACadena((recorrido?.args || [])[0], { nombre: 'argv[1]' })
+const entrada = (_paso, recorrido) => punteroACadena((recorrido?.args || [])[0], { nombre: 'argv[1]' })
+const contando = (paso, recorrido) => {
+  const txt = String((recorrido?.args || [])[0] ?? '')
+  const i = numDe(paso, 'i') ?? 0
+  const items = cadenaContada(txt, i)
+  if (i >= txt.length) {
+    items.push(badge('ret', 0, 0, 'return (i):', `${i} (sin contar \\0) ✓`, { tone: 'ok' }))
+  }
+  return items
+}
 
 /** La lección cuenta los caracteres del único argumento: que la salida sea
     su longitud es exactamente lo que afirma. */
@@ -33,6 +44,7 @@ export default {
       cuerpo: 'El contador arranca en cero porque los índices en C empiezan en cero. i será, a la vez, la posición que se mira y cuántos caracteres van contados.',
       lineas: [3, 5],
       en: { linea: 5 },
+      escena: contando,
       pie: 'Una sola variable hace de índice y de cuenta.',
     },
     {
@@ -41,6 +53,7 @@ export default {
       cuerpo: "str[i] vale verdadero mientras haya carácter. El byte nulo vale 0, que es falso, y ahí para el bucle. Ese byte es el único final que existe.",
       lineas: [6, 7],
       en: { linea: 7, vez: 1 },
+      escena: contando,
       pie: 'El cursor en la primera letra.',
     },
     {
@@ -49,6 +62,7 @@ export default {
       cuerpo: 'Cada vuelta suma uno a i y mira la celda siguiente. La cadena no se mueve; lo que se mueve es el cursor. Ocho vueltas, ocho caracteres contados.',
       lineas: [7],
       en: { linea: 7, vez: 8 },
+      escena: contando,
       pie: 'La estructura quieta, el cursor avanzando.',
     },
     {
@@ -58,6 +72,7 @@ export default {
       aviso: 'Devolver i - 1 es la trampa clásica: "hello" daría 4 en vez de 5. Y usar strlen() está prohibido; la Moulinette lo detecta.',
       lineas: [8],
       en: { linea: 8 },
+      escena: contando,
       pie: 'i se para encima del \\0 sin contarlo.',
     },
   ],

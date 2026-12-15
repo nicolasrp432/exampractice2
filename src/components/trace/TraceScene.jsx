@@ -158,11 +158,12 @@ export default function TraceScene({
             <div className="p-2">
               <IsometricStage
                 items={items}
-                height={isCompact ? 250 : 340}
+                height={isCompact ? 260 : 350}
                 motionProfile={persona.physics}
                 compact={isCompact}
                 onSwipeNext={player.next}
                 onSwipePrev={player.prev}
+                onExpand={() => setExpanded(true)}
               />
             </div>
             {frase && (
@@ -236,10 +237,12 @@ export default function TraceScene({
             <div className="w-full max-w-4xl rounded-2xl border border-line bg-surface p-3 sm:p-5">
               <IsometricStage
                 items={items}
-                height={420}
+                height={460}
                 motionProfile={persona.physics}
                 onSwipeNext={player.next}
                 onSwipePrev={player.prev}
+                onExpand={() => setExpanded(false)}
+                expanded
               />
             </div>
             {frase && (

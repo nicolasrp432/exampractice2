@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
-import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu } from 'lucide-react'
+import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu, Search } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
 import AuthModal from './AuthModal'
+import CommandSearch from './CommandSearch'
 import { catalogo } from '@/data/catalogo'
 
 // Contado, no escrito a mano. Decia 30 con 56 ejercicios en disco: el
@@ -11,6 +12,8 @@ import { catalogo } from '@/data/catalogo'
 // ejercicio 30. Es el tercer sitio donde aparecia un total fijo; los otros
 // dos eran la portada y la barra lateral.
 const TOTAL_EXERCISES = catalogo.length
+const NIVEL_DE_EX = Object.fromEntries(catalogo.map((e) => [e.id, e.nivel]))
+const ROOM_LABEL = { 1: 'Cocina · N1', 2: 'Salón · N2', 3: 'Dormitorio · N3', 4: 'Garaje · N4' }
 
 const ROUTE_LABELS = {
   '/': 'Inicio',
@@ -33,8 +36,9 @@ function buildBreadcrumbs(pathname) {
 
   if (pathname.startsWith('/ejercicio/')) {
     const id = pathname.split('/').pop()
+    const nivel = NIVEL_DE_EX[id] || 1
     return [
-      { label: 'Ejercicios', to: '/ejercicios/1' },
+      { label: ROOM_LABEL[nivel] || 'Ejercicios', to: `/ejercicios/${nivel}` },
       { label: id, to: pathname },
     ]
   }
@@ -69,7 +73,19 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
   const logout = useProgressStore(s => s.logout)
   
   const [isAuthOpen, setIsAuthOpen] = useState(false)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [installPrompt, setInstallPrompt] = useState(null)
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setIsSearchOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     const onPrompt    = (e) => { e.preventDefault(); setInstallPrompt(e) }
@@ -99,11 +115,11 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
   }
 
   return (
-    <header className="h-14 shrink-0 border-b border-[#E4E4E7] bg-white flex items-center px-3 sm:px-6 gap-2 sm:gap-3">
+    <header className="h-14 shrink-0 border-b border-line bg-surface flex items-center px-3 sm:px-6 gap-2 sm:gap-3">
       {/* Mobile Hamburger Button */}
       <button
         onClick={onToggleMobileMenu}
-        className="md:hidden p-2 -ml-1 text-zinc-700 hover:text-zinc-900 active:bg-zinc-100 rounded-lg shrink-0 transition-colors"
+        className="md:hidden p-2 -ml-1 text-ink-soft hover:text-ink active:bg-sunk rounded-lg shrink-0 transition-colors"
         aria-label="Abrir menú de navegación"
         title="Menú principal"
       >
@@ -112,7 +128,7 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
 
       {/* Mobile Brand Logo */}
       <Link to="/" className="md:hidden flex items-center gap-1.5 shrink-0 mr-1">
-        <div className="w-7 h-7 rounded-lg bg-zinc-900 flex items-center justify-center text-white font-bold text-xs shadow-xs">
+        <div className="w-7 h-7 rounded-lg bg-ink flex items-center justify-center text-paper font-bold text-xs shadow-xs">
           42
         </div>
       </Link>
@@ -121,20 +137,38 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
       <nav aria-label="Ruta de navegación" className="flex items-center gap-1 text-xs sm:text-sm flex-1 min-w-0">
         {crumbs.map((crumb, i) => (
           <span key={i} className="flex items-center gap-1 min-w-0">
-            {i > 0 && <ChevronRight size={13} className="text-zinc-300 shrink-0" />}
+            {i > 0 && <ChevronRight size={13} className="text-ink-faint shrink-0" />}
             {crumb.to ? (
               <Link
                 to={crumb.to}
-                className="text-zinc-500 hover:text-zinc-900 transition-colors truncate max-w-[120px] sm:max-w-none"
+                className={clsx(
+                  'transition-colors truncate max-w-[130px] sm:max-w-none',
+                  i === crumbs.length - 1 ? 'font-semibold text-ink font-mono sm:font-sans' : 'text-ink-soft hover:text-ink'
+                )}
               >
                 {crumb.label}
               </Link>
             ) : (
-              <span className="text-zinc-400 truncate max-w-[120px] sm:max-w-none font-medium">{crumb.label}</span>
+              <span className="text-ink-soft truncate max-w-[120px] sm:max-w-none font-medium">{crumb.label}</span>
             )}
           </span>
         ))}
       </nav>
+
+      {/* Buscador rápido global ⌘K */}
+      <button
+        type="button"
+        onClick={() => setIsSearchOpen(true)}
+        className="flex items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs text-ink-soft transition-colors hover:border-line-strong hover:text-ink shrink-0"
+        title="Buscar ejercicios, Libft o secciones (⌘K)"
+        aria-label="Abrir buscador rápido"
+      >
+        <Search size={13.5} className="shrink-0 text-ink-faint" />
+        <span className="hidden lg:inline">Buscar ejercicios, Libft…</span>
+        <kbd className="hidden sm:inline-flex items-center rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">
+          ⌘K
+        </kbd>
+      </button>
 
       {/* Progreso global */}
       <div className="flex items-center gap-2 shrink-0">
@@ -211,6 +245,7 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
       </button>
 
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <CommandSearch open={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </header>
   )
 }

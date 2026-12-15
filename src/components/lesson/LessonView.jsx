@@ -1,6 +1,17 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Lightbulb, Code2, ChevronDown, ChevronUp, X, Sparkles } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Lightbulb,
+  Code2,
+  ChevronDown,
+  ChevronUp,
+  X,
+  Sparkles,
+  Copy,
+  Check,
+} from 'lucide-react'
 import clsx from 'clsx'
 import IsometricStage from '@/components/iso/IsometricStage'
 import StageTransportBar from '@/components/iso/StageTransportBar'
@@ -34,7 +45,7 @@ function StepRail({ steps, index, onPick, compact }) {
               onClick={() => onPick(i)}
               aria-current={on ? 'step' : undefined}
               className={clsx(
-                'shrink-0 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors',
+                'shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors',
                 on
                   ? 'border-accent bg-accent text-white font-semibold shadow-xs'
                   : done
@@ -42,7 +53,14 @@ function StepRail({ steps, index, onPick, compact }) {
                   : 'border-line bg-surface text-ink-soft hover:border-line-strong'
               )}
             >
-              <span className="mr-1 font-mono text-[10px] opacity-75">{i + 1}.</span>
+              <span
+                className={clsx(
+                  'inline-flex h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] font-bold',
+                  on ? 'bg-white/20 text-white' : done ? 'bg-accent/15 text-accent-ink' : 'bg-sunk text-ink-faint'
+                )}
+              >
+                {i + 1}
+              </span>
               <span>{s.tag || s.titulo}</span>
             </button>
           )
@@ -52,38 +70,57 @@ function StepRail({ steps, index, onPick, compact }) {
   }
 
   return (
-    <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-          Pasos de la animación
+    <div className="rounded-xl border border-line bg-surface px-3.5 py-3 shadow-soft">
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <span className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
+          En esta lección
         </span>
-        <span className="text-[11px] tabular-nums text-ink-soft">
-          {index + 1} / {steps.length}
-        </span>
+        <div className="flex items-center gap-2 text-[11px] text-ink-faint">
+          <span className="hidden sm:inline-flex items-center gap-1">
+            <kbd className="rounded border border-line bg-sunk px-1 py-0.2 font-mono text-[10px] text-ink-soft">←</kbd>
+            <kbd className="rounded border border-line bg-sunk px-1 py-0.2 font-mono text-[10px] text-ink-soft">→</kbd>
+            <span>para avanzar</span>
+          </span>
+          <span className="font-mono font-semibold tabular-nums text-ink-soft">
+            Paso {index + 1} de {steps.length}
+          </span>
+        </div>
       </div>
 
-      <ol className="flex flex-wrap gap-x-2 gap-y-2">
+      <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(steps.length, 7)}, minmax(0, 1fr))` }}>
         {steps.map((s, i) => {
           const done = i < index
           const on = i === index
           return (
-            <li key={i} className="min-w-[88px] flex-1 basis-[88px]">
+            <li key={i} className="min-w-0">
               <button
                 type="button"
                 onClick={() => onPick(i)}
                 aria-current={on ? 'step' : undefined}
-                className="group flex w-full flex-col items-start gap-1 text-left"
+                title={`${i + 1}. ${s.titulo}`}
+                className={clsx(
+                  'group flex w-full flex-col items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-center transition-all',
+                  on
+                    ? 'bg-accent-soft/65 ring-1 ring-accent-line'
+                    : 'hover:bg-sunk/75'
+                )}
               >
                 <span
                   className={clsx(
-                    'h-1 w-full rounded-full transition-colors duration-200',
-                    on ? 'bg-accent' : done ? 'bg-accent/40' : 'bg-line'
+                    'flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-all',
+                    on
+                      ? 'bg-accent text-white shadow-xs scale-105'
+                      : done
+                      ? 'border border-accent-line bg-accent-soft text-accent-ink'
+                      : 'border border-line-strong bg-paper text-ink-faint group-hover:border-ink-soft group-hover:text-ink-soft'
                   )}
-                />
+                >
+                  {i + 1}
+                </span>
                 <span
                   className={clsx(
-                    'line-clamp-2 text-[11px] leading-tight transition-colors',
-                    on ? 'font-semibold text-ink' : 'text-ink-faint group-hover:text-ink-soft'
+                    'line-clamp-2 text-[10.5px] leading-tight transition-colors',
+                    on ? 'font-semibold text-ink' : done ? 'text-ink-soft' : 'text-ink-faint group-hover:text-ink-soft'
                   )}
                 >
                   {s.titulo}
@@ -224,11 +261,13 @@ function FullscreenStageModal({ open, onClose, lesson, exercise, persona, items,
             gridCols={0}
             gridRows={0}
             floorGrid={floorGrid}
-            height={420}
+            height={460}
             motionProfile={persona.physics}
             title={`${lesson.titulo}: ${step.titulo}`}
             onSwipeNext={player.next}
             onSwipePrev={player.prev}
+            onExpand={onClose}
+            expanded
           />
         </div>
 
@@ -264,6 +303,7 @@ export default function LessonView({
   secondaryFinishAction = null,
   headerExtra = null,
   floorGrid = true,
+  hideHeader = false,
 }) {
   const steps = lesson?.steps ?? []
   const player = useStepPlayer(steps.length, { baseDelayMs: 2400, onStep })
@@ -271,6 +311,7 @@ export default function LessonView({
   const [expanded, setExpanded] = useState(false)
   const [showMnemonic, setShowMnemonic] = useState(false)
   const [showCodeMobile, setShowCodeMobile] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
 
   // Detectar ancho real del contenedor (arregla tanto móvil como el sidebar de PracticeMode)
   const rootRef = useRef(null)
@@ -310,11 +351,18 @@ export default function LessonView({
 
   const siguiente = steps[player.index + 1]
 
+  const copyCode = () => {
+    if (!lesson?.code || !navigator?.clipboard) return
+    navigator.clipboard.writeText(lesson.code)
+    setCopiedCode(true)
+    setTimeout(() => setCopiedCode(false), 1600)
+  }
+
   return (
     <div ref={rootRef} className="space-y-3">
       {/* ── Cabecera de personalidad + regla en 3 segundos ── */}
-      {(exercise?.palacio || persona.regla || headerExtra) && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
+      {!hideHeader && (exercise?.palacio || persona.regla || headerExtra) && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             {exercise?.esLibft ? (
               <div
@@ -364,38 +412,44 @@ export default function LessonView({
         </div>
       )}
 
-      {/* ── Cuerpo principal: Escenario + Explicación (container-aware) ── */}
-      <div className={clsx('grid gap-3', !isCompact && 'grid-cols-[minmax(0,1.45fr)_minmax(300px,1fr)]')}>
-        {/* Escenario isométrico + controles fluidos debajo */}
-        <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-2.5 sm:p-3.5">
-          <div className="flex flex-1 items-center justify-center rounded-lg bg-paper/70 px-1 py-2">
-            <IsometricStage
-              items={items}
-              focus={step.focus}
-              caption={step.caption}
-              gridCols={0}
-              gridRows={0}
-              floorGrid={floorGrid}
-              height={isCompact ? 260 : 330}
-              motionProfile={persona.physics}
+      {/* ── Cuerpo principal: Escenario 2D/3D (izq) + Explicación y Estado (der) ── */}
+      <div className={clsx('grid items-start gap-3', !isCompact && 'grid-cols-[minmax(0,1.48fr)_minmax(310px,1fr)]')}>
+        {/* Columna izquierda: Escenario + Transporte + Stepper numerado */}
+        <div className="space-y-3 min-w-0">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-2.5 sm:p-3 shadow-soft">
+            <div className="flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-line/60 bg-paper">
+              <IsometricStage
+                items={items}
+                focus={step.focus}
+                caption={step.caption}
+                gridCols={0}
+                gridRows={0}
+                floorGrid={floorGrid}
+                height={isCompact ? 270 : 385}
+                motionProfile={persona.physics}
+                compact={isCompact}
+                title={`${lesson.titulo}: ${step.titulo}`}
+                onSwipeNext={player.next}
+                onSwipePrev={player.prev}
+                onExpand={() => setExpanded(true)}
+                className="w-full"
+              />
+            </div>
+
+            <StageTransportBar
+              player={player}
               compact={isCompact}
-              title={`${lesson.titulo}: ${step.titulo}`}
-              onSwipeNext={player.next}
-              onSwipePrev={player.prev}
-              className="w-full"
+              onExpand={() => setExpanded(true)}
             />
           </div>
 
-          <StageTransportBar
-            player={player}
-            compact={isCompact}
-            onExpand={() => setExpanded(true)}
-          />
+          {/* Riel numerado "EN ESTA LECCIÓN" debajo del lienzo */}
+          <StepRail steps={steps} index={player.index} onPick={player.setIndex} compact={isCompact} />
         </div>
 
-        {/* Tarjeta del paso actual + variables en vivo */}
-        <div className="flex flex-col gap-2.5">
-          <div className="flex-1 rounded-xl border border-line bg-surface p-3.5 sm:p-4">
+        {/* Columna derecha: Explicación del paso + Código C sincronizado + Quién guarda qué */}
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <div className="rounded-xl border border-line bg-surface p-3.5 sm:p-4 shadow-soft">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={player.index}
@@ -405,24 +459,27 @@ export default function LessonView({
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
                     Paso {player.index + 1} / {steps.length}
                   </span>
                   {step.tag && (
-                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-ink">
+                    <span className="rounded-md border border-accent-line/70 bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent-ink">
                       {step.tag}
                     </span>
                   )}
                 </div>
 
-                <h3 className={clsx('font-bold leading-tight text-ink', isCompact ? 'text-[1.05rem]' : 'text-[1.2rem]')}>
+                <h3 className={clsx('font-bold leading-snug text-ink', isCompact ? 'text-[1.02rem]' : 'text-[1.15rem]')}>
                   {step.titulo}
                 </h3>
                 <p className="mt-1.5 text-[12.5px] sm:text-[13px] leading-relaxed text-ink-soft">{step.cuerpo}</p>
 
                 {step.aviso && (
-                  <div className="mt-2.5 flex gap-2 rounded-lg border border-accent-line bg-accent-soft px-2.5 py-2">
-                    <Lightbulb size={13} className="mt-0.5 shrink-0 text-accent" />
+                  <div className="mt-3 rounded-lg border border-accent-line/80 bg-accent-soft/75 px-3 py-2">
+                    <div className="mb-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-ink">
+                      <Lightbulb size={12} className="shrink-0 text-accent" />
+                      <span>Léelo así</span>
+                    </div>
                     <p className="text-[11.5px] leading-relaxed text-accent-ink">{step.aviso}</p>
                   </div>
                 )}
@@ -435,7 +492,7 @@ export default function LessonView({
                 type="button"
                 onClick={player.prev}
                 disabled={player.isFirst}
-                className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40"
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] font-semibold text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40"
               >
                 <ArrowLeft size={13} /> Atrás
               </motion.button>
@@ -466,7 +523,7 @@ export default function LessonView({
                   whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={player.next}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover"
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-accent px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover shadow-xs"
                 >
                   <span className="truncate">Siguiente: {siguiente.titulo}</span>
                   <ArrowRight size={13} className="shrink-0" />
@@ -475,41 +532,54 @@ export default function LessonView({
             </div>
           </div>
 
-          <DataPanel datos={step.datos} />
-        </div>
-      </div>
+          <DataPanel datos={step.datos} titulo="Quién guarda qué" />
 
-      {/* ── Riel de pasos ── */}
-      <StepRail steps={steps} index={player.index} onPick={player.setIndex} compact={isCompact} />
-
-      {/* ── Código C sincronizado (plegable en móvil/compact para priorizar lo visual) ── */}
-      {isCompact ? (
-        <div className="rounded-xl border border-line bg-surface overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowCodeMobile((v) => !v)}
-            className="flex w-full items-center justify-between px-3 py-2.5 text-xs font-semibold text-ink-soft hover:bg-sunk transition-colors"
-          >
-            <span className="flex items-center gap-1.5">
-              <Code2 size={14} className="text-accent" />
-              <span>Ver código C sincronizado</span>
-              {step.lines?.length > 0 && (
-                <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent-ink">
-                  L{step.lines[0]}{step.lines.length > 1 ? `–${step.lines[step.lines.length - 1]}` : ''}
+          {/* Código C sincronizado en la columna derecha (en escritorio) o desplegable en móvil */}
+          {isCompact ? (
+            <div className="rounded-xl border border-line bg-surface overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowCodeMobile((v) => !v)}
+                className="flex w-full items-center justify-between px-3 py-2.5 text-xs font-semibold text-ink-soft hover:bg-sunk transition-colors"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Code2 size={14} className="text-accent" />
+                  <span>Ver código C sincronizado</span>
+                  {step.lines?.length > 0 && (
+                    <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent-ink">
+                      L{step.lines[0]}{step.lines.length > 1 ? `–${step.lines[step.lines.length - 1]}` : ''}
+                    </span>
+                  )}
                 </span>
+                {showCodeMobile ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+              {showCodeMobile && (
+                <div className="border-t border-line p-2">
+                  <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={220} />
+                </div>
               )}
-            </span>
-            {showCodeMobile ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-          {showCodeMobile && (
-            <div className="border-t border-line p-2">
-              <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={220} />
             </div>
+          ) : (
+            <CodePanel
+              code={lesson.code}
+              activeLines={step.lines}
+              titulo="Código C"
+              maxHeight={220}
+              extra={
+                <button
+                  type="button"
+                  onClick={copyCode}
+                  title="Copiar código C"
+                  className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-0.5 text-[10.5px] font-medium text-code-ink/85 hover:bg-white/10 transition-colors"
+                >
+                  {copiedCode ? <Check size={11} className="text-ok" /> : <Copy size={11} />}
+                  <span>{copiedCode ? 'Copiado' : 'Copiar'}</span>
+                </button>
+              }
+            />
           )}
         </div>
-      ) : (
-        <CodePanel code={lesson.code} activeLines={step.lines} maxHeight={255} />
-      )}
+      </div>
 
       {/* ── Modales de pantalla completa y vista rápida mnemotécnica ── */}
       <FullscreenStageModal

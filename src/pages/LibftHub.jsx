@@ -28,6 +28,7 @@ export default function LibftHub() {
   const progreso = useLibftStore((s) => s.progreso)
   const [parteActiva, setParteActiva] = useState('todas')
   const [categoriaActiva, setCategoriaActiva] = useState('todas')
+  const [estadoFiltro, setEstadoFiltro] = useState('todas') // 'todas' | 'pendientes' | 'dominadas'
   const [busqueda, setBusqueda] = useState('')
 
   const dominadasTotal = useMemo(
@@ -47,6 +48,9 @@ export default function LibftHub() {
     return catalogoLibft.filter((fn) => {
       if (parteActiva !== 'todas' && fn.parte !== parteActiva) return false
       if (categoriaActiva !== 'todas' && fn.categoria !== categoriaActiva) return false
+      const done = progreso[fn.id]?.estado === 'dominado'
+      if (estadoFiltro === 'dominadas' && !done) return false
+      if (estadoFiltro === 'pendientes' && done) return false
       if (!q) return true
       return (
         fn.nombre.toLowerCase().includes(q) ||
@@ -55,7 +59,7 @@ export default function LibftHub() {
         fn.prototipo.toLowerCase().includes(q)
       )
     })
-  }, [parteActiva, categoriaActiva, busqueda])
+  }, [parteActiva, categoriaActiva, estadoFiltro, busqueda, progreso])
 
   const pctGlobal = Math.round((dominadasTotal / catalogoLibft.length) * 100)
 
@@ -160,16 +164,36 @@ export default function LibftHub() {
               className="w-full rounded-lg border border-line bg-paper py-2 pl-9 pr-3 text-xs text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none sm:text-sm"
             />
           </div>
-          <div className="flex items-center gap-2 text-xs text-ink-faint">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-faint">
+            <div className="flex items-center rounded-lg border border-line bg-paper p-0.5">
+              {[
+                ['todas', 'Todas'],
+                ['pendientes', 'Pendientes'],
+                ['dominadas', 'Dominadas'],
+              ].map(([fid, flabel]) => (
+                <button
+                  key={fid}
+                  type="button"
+                  onClick={() => setEstadoFiltro(fid)}
+                  className={clsx(
+                    'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
+                    estadoFiltro === fid ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'
+                  )}
+                >
+                  {flabel}
+                </button>
+              ))}
+            </div>
             <span className="tabular-nums">
-              Mostrando {filtradas.length} de {catalogoLibft.length}
+              {filtradas.length}/{catalogoLibft.length}
             </span>
-            {(parteActiva !== 'todas' || categoriaActiva !== 'todas' || busqueda) && (
+            {(parteActiva !== 'todas' || categoriaActiva !== 'todas' || estadoFiltro !== 'todas' || busqueda) && (
               <button
                 type="button"
                 onClick={() => {
                   setParteActiva('todas')
                   setCategoriaActiva('todas')
+                  setEstadoFiltro('todas')
                   setBusqueda('')
                 }}
                 className="rounded-md border border-line px-2 py-1 text-[11px] font-semibold text-ink-soft hover:bg-sunk"

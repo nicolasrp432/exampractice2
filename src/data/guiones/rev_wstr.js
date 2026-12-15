@@ -7,7 +7,7 @@
    La cadena se saca de los argumentos de la traza; `i` y `end`, del paso. No se
    copia nada: si el caso cambia, el dibujo cambia con él. */
 
-import { arc, badge, charRow, pointer } from '../../components/iso/scenes.js'
+import { arc, badge, charRow, pointer, rangeWindow } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 const esSep = (c) => c === ' ' || c === '\t'
@@ -80,15 +80,16 @@ const cursores = (paso, recorrido) => {
        dibujan debajo de la misma casilla y se pisan. */
     subOf: (c, k) => (esSep(c) && k === i ? 'separador' : ''),
   })
-  /* Cuando i y end coinciden —justo después de `end = i`— dos etiquetas en la
-     misma losa se pisan: va una sola que lo dice. */
-  if (i !== null && end === i) items.push(pointer('ie', i, 0, `i = end = ${i}`, { dy: 66 }))
+  /* Cuando i y end coinciden —justo después de `end = i`— mantenemos la misma
+     clave `'i'` para que el puntero deslice suavemente entre pasos sin saltar. */
+  if (i !== null && end === i) items.push(pointer('i', i, 0, `i = end = ${i}`, { dy: 66 }))
   else {
     if (i !== null) items.push(pointer('i', i, 0, `i = ${i}`, { dy: 66 }))
     if (end !== null) items.push(pointer('end', end, 0, `end = ${end}`, { dy: 66, tone: 'info' }))
   }
   if (i !== null && end !== null && end > i) {
-    items.push(arc('tramo', { x: i, y: 0 }, { x: end - 1, y: 0 }, `write(${end - i})`, { tone: 'ok', lift: 72 }))
+    items.push(rangeWindow('rw_tramo', i, end - 1, 0, '', { tone: 'ok' }))
+    items.push(arc('tramo', { x: i, y: 0, z: 1 }, { x: end - 1, y: 0, z: 1 }, `write(${end - i})`, { tone: 'ok', lift: 72 }))
   }
   if (printed !== null) {
     items.push({

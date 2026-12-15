@@ -7,17 +7,22 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
+import { useLibftStore } from '@/store/libftStore'
 import { catalogoPorNivel } from '@/data/catalogo'
+import { catalogoLibft } from '@/data/libft/catalogo'
 
-const NAV_ITEMS = [
-  { to: '/',            icon: Home,     label: 'Inicio'    },
+const LEARN_ITEMS = [
+  { to: '/',            icon: Home,          label: 'Inicio'      },
   { to: '/fundamentos', icon: GraduationCap, label: 'Fundamentos' },
-  { to: '/libft',       icon: Layers,   label: '42 Libft'  },
-  { to: '/flashcards',  icon: Brain,    label: 'Flashcards' },
-  { to: '/palacio',     icon: Map,      label: 'Palacio'   },
-  { to: '/herramientas',icon: Wrench,   label: 'Herramientas' },
-  { to: '/examen',      icon: Clock,    label: 'Examen'    },
-  { to: '/progreso',    icon: BarChart2, label: 'Progreso' },
+  { to: '/libft',       icon: Layers,        label: '42 Libft', badgeKey: 'libft' },
+  { to: '/palacio',     icon: Map,           label: 'Palacio'     },
+]
+
+const PRACTICE_ITEMS = [
+  { to: '/examen',      icon: Clock,     label: 'Examen'       },
+  { to: '/flashcards',  icon: Brain,     label: 'Flashcards'   },
+  { to: '/herramientas',icon: Wrench,    label: 'Herramientas' },
+  { to: '/progreso',    icon: BarChart2, label: 'Progreso'     },
 ]
 
 /* Los totales NO se escriben a mano.
@@ -39,6 +44,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
   const [collapsed, setCollapsed] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true))
   const ejercicios = useProgressStore(s => s.ejercicios)
+  const libftProg = useLibftStore(s => s.progreso)
+  const libftDone = catalogoLibft.filter(fn => libftProg[fn.id]?.estado === 'dominado').length
 
   useEffect(() => {
     const mql = window.matchMedia('(min-width: 768px)')
@@ -48,24 +55,56 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
     return () => mql.removeEventListener('change', onChange)
   }, [])
 
+  const renderNavLink = (isDrawer) => ({ to, icon: Icon, label, badgeKey }) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={to === '/'}
+      onClick={() => {
+        if (isDrawer) onCloseMobile()
+      }}
+      className={({ isActive }) =>
+        clsx(
+          'flex items-center gap-3 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors duration-150',
+          isActive
+            ? 'bg-accent-soft text-accent-ink font-semibold'
+            : 'text-ink-soft hover:text-ink hover:bg-sunk/80'
+        )
+      }
+      title={collapsed && !isDrawer ? label : undefined}
+    >
+      <Icon size={17} className="shrink-0" />
+      {(!collapsed || isDrawer) && (
+        <span className="flex flex-1 items-center justify-between gap-1.5 min-w-0">
+          <span className="truncate">{label}</span>
+          {badgeKey === 'libft' && (
+            <span className="rounded-md border border-line bg-paper px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-ink-soft">
+              {libftDone}/{catalogoLibft.length}
+            </span>
+          )}
+        </span>
+      )}
+    </NavLink>
+  )
+
   const renderContent = (isDrawer = false) => (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-surface">
       {/* Logo & Header */}
-      <div className="flex items-center justify-between h-14 px-4 border-b border-[#E4E4E7]">
+      <div className="flex items-center justify-between h-14 px-4 border-b border-line">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center text-white font-bold text-sm shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-ink flex items-center justify-center text-paper font-bold text-sm shrink-0">
             42
           </div>
           {(!collapsed || isDrawer) && (
-            <span className="font-semibold text-zinc-900 whitespace-nowrap overflow-hidden">
-              Prep
+            <span className="font-semibold text-ink whitespace-nowrap overflow-hidden">
+              Prep Studio
             </span>
           )}
         </div>
         {isDrawer && (
           <button
             onClick={onCloseMobile}
-            className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 active:bg-zinc-200 transition-colors"
+            className="p-2 rounded-lg text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
             aria-label="Cerrar menú de navegación"
             title="Cerrar menú"
           >
@@ -74,41 +113,23 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
         )}
       </div>
 
-      {/* Navegación principal */}
+      {/* Navegación agrupada */}
       <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto">
-        {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            onClick={() => {
-              if (isDrawer) onCloseMobile()
-            }}
-            className={({ isActive }) =>
-              clsx(
-                'flex items-center gap-3 px-2.5 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150',
-                isActive
-                  ? 'bg-zinc-100 text-zinc-900 font-semibold'
-                  : 'text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50'
-              )
-            }
-            title={collapsed && !isDrawer ? label : undefined}
-          >
-            <Icon size={18} className="shrink-0" />
-            {(!collapsed || isDrawer) && (
-              <span className="whitespace-nowrap">{label}</span>
-            )}
-          </NavLink>
-        ))}
+        {(!collapsed || isDrawer) && (
+          <p className="px-2.5 pt-1 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
+            Aprender
+          </p>
+        )}
+        {LEARN_ITEMS.map(renderNavLink(isDrawer))}
 
-        {/* Separador + Niveles */}
+        {/* Separador + Niveles Rank 02 */}
         <div className="mt-3 mb-1">
           {(!collapsed || isDrawer) ? (
-            <p className="px-2.5 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">
-              Niveles del Examen
+            <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
+              Exam Rank 02
             </p>
           ) : (
-            <div className="border-t border-[#E4E4E7] mx-2 my-2" />
+            <div className="border-t border-line mx-2 my-2" />
           )}
         </div>
 
@@ -127,8 +148,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
               }}
               className={({ isActive }) =>
                 clsx(
-                  'flex items-center gap-3 px-2.5 py-2.5 rounded-lg transition-colors duration-150 group',
-                  isActive ? activeBg : 'hover:bg-zinc-50'
+                  'flex items-center gap-3 px-2.5 py-2 rounded-lg transition-colors duration-150 group',
+                  isActive ? activeBg : 'hover:bg-sunk/70'
                 )
               }
               title={collapsed && !isDrawer ? `Nivel ${nivel} — ${room}` : undefined}
@@ -137,10 +158,10 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
               {(!collapsed || isDrawer) && (
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className={clsx('text-sm font-medium', color)}>{room}</span>
-                    <span className="text-xs text-zinc-400">{dominados}/{total}</span>
+                    <span className={clsx('text-[13px] font-medium', color)}>{room}</span>
+                    <span className="font-mono text-[10.5px] tabular-nums text-ink-faint">{dominados}/{total}</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+                  <div className="mt-1 h-1 rounded-full bg-sunk overflow-hidden">
                     <div
                       className={clsx('h-full rounded-full transition-all duration-500', activeBar)}
                       style={{ width: `${pct}%` }}
@@ -151,14 +172,26 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
             </NavLink>
           )
         })}
+
+        {/* Separador + Repasar */}
+        <div className="mt-3 mb-1">
+          {(!collapsed || isDrawer) ? (
+            <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
+              Evaluar y Repasar
+            </p>
+          ) : (
+            <div className="border-t border-line mx-2 my-2" />
+          )}
+        </div>
+        {PRACTICE_ITEMS.map(renderNavLink(isDrawer))}
       </nav>
 
       {/* Botón colapsar (solo desktop) */}
       {!isDrawer && (
-        <div className="p-2 border-t border-[#E4E4E7]">
+        <div className="p-2 border-t border-line">
           <button
             onClick={() => setCollapsed(c => !c)}
-            className="w-full flex items-center justify-center gap-2 py-1.5 px-2 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-50 transition-colors duration-150 text-sm"
+            className="w-full flex items-center justify-center gap-2 py-1.5 px-2 rounded-lg text-ink-faint hover:text-ink hover:bg-sunk transition-colors duration-150 text-sm"
             title={collapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
           >
             {collapsed ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /><span className="text-xs">Colapsar</span></>}
@@ -175,7 +208,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
         <motion.aside
           animate={{ width: collapsed ? 64 : 240 }}
           transition={{ duration: 0.2, ease: 'easeInOut' }}
-          className="relative flex flex-col h-screen bg-white border-r border-[#E4E4E7] overflow-hidden shrink-0 z-20"
+          className="relative flex flex-col h-screen bg-surface border-r border-line overflow-hidden shrink-0 z-20"
         >
           {renderContent(false)}
         </motion.aside>

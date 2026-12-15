@@ -11,7 +11,7 @@
    asignado. Las líneas 34 y 35 no tienen sondeo, así que anclar ahí caía en el
    primer paso posterior, que es la copia ya hecha. */
 
-import { charRow, pointer } from '../../components/iso/scenes.js'
+import { arc, badge, charRow, pointer, rangeWindow } from '../../components/iso/scenes.js'
 import { cadenaContada, copiaEnCurso, punteroACadena } from './_lib/cadena.js'
 import { numDe, varDe } from './_lib/paso.js'
 
@@ -27,19 +27,24 @@ const medir = (paso, recorrido) => cadenaContada(fuente(recorrido), numDe(paso, 
 const reservar = (paso, recorrido) => {
   const s = fuente(recorrido)
   const len = numDe(paso, 'len') ?? s.length
-  const items = charRow(s, { y: 0, prefix: 'f', terminator: true })
-  items.push(...charRow('?'.repeat(len + 1), { y: 3, prefix: 'd', terminator: false, toneOf: () => 'ghost' }))
-  items.push(pointer('pf', 0, 0, `s · ${len} letras y el \\0`, { dy: -48, tone: 'base' }))
-  items.push(pointer('pd', 0, 3, `malloc(${len} + 1) · ${len + 1} casillas`, { dy: 70 }))
+  const items = charRow(s, { y: 0, prefix: 's', terminator: true })
+  items.push(...charRow('?'.repeat(len + 1), { y: 3, prefix: 'd', terminator: false, toneOf: (_c, k) => (k === len ? 'warn' : 'ghost') }))
+  items.push(rangeWindow('rw_mal', 0, len, 3, '', { tone: 'accent' }))
+  items.push(arc('mal_arc', { x: len, y: 0, z: 1 }, { x: len, y: 3, z: 1 }, '+1 para \\0', { tone: 'warn', lift: 44 }))
+  items.push(pointer('ptr', 0, 0, `s · ${len} + \\0`, { dy: -48, tone: 'base' }))
+  items.push(pointer('pd', 0, 3, `malloc(${len} + 1)`, { dy: 70, tone: 'accent' }))
+  items.push(badge('bmal', 0, 0, 'reserva:', `${len + 1} bytes en heap`, { tone: 'accent' }))
   return items
 }
 
 /* Las dos cosas que malloc puede devolver, una al lado de la otra. No sale de
    la traza porque el caso que falla no ocurre: es el contrato, no un estado. */
 const siFalla = () => [
-  { key: 'ok', x: 0, y: 0, h: 1, label: 'dest', sub: 'había memoria: sigue', tone: 'accent', hatch: true },
-  { key: 'nul', x: 2, y: 0, h: 1, label: 'NULL', sub: 'no había: malloc devuelve esto', tone: 'ghost' },
-  { key: 'ret', x: 5, y: 0, h: 1, label: 'return (NULL)', sub: 'y quien llamó decide qué hacer', tone: 'base' },
+  { key: 'ok', x: 0, y: 0, h: 1, label: 'dest', sub: 'hay memoria', tone: 'ok', hatch: true },
+  { key: 'nul', x: 2, y: 0, h: 1, label: 'NULL', sub: 'sin memoria', tone: 'err' },
+  { key: 'ret', x: 5, y: 0, h: 1, label: 'return (NULL)', sub: 'salida segura', tone: 'warn' },
+  arc('fail_arc', { x: 2, y: 0, z: 1 }, { x: 5, y: 0, z: 1 }, 'if (!dest)', { tone: 'err', lift: 56 }),
+  badge('bchk', 0, 0, 'guarda:', 'if (!dest) return (NULL)', { tone: 'warn' }),
 ]
 
 /* La copia, carácter a carácter: arriba el origen y abajo el destino, con lo
@@ -53,12 +58,16 @@ const copiar = (paso, recorrido) =>
 /* Quién libera: el bloque sigue ahí después de volver, y por eso hay que
    soltarlo a mano. */
 const liberar = (_paso, recorrido) => {
-  const items = charRow(fuente(recorrido), { terminator: true })
-  items.push(pointer('dup', 0, 0, 'dup · el bloque del montón', { dy: 66 }))
+  const s = fuente(recorrido)
+  const items = charRow(s, { prefix: 'd', terminator: true, toneOf: () => 'ok' })
+  items.push(rangeWindow('rw_dup', 0, s.length, 0, '', { tone: 'ok' }))
+  items.push(pointer('ptr', 0, 0, 'dup · bloque en heap', { dy: 66, tone: 'ok' }))
   items.push({
-    key: 'free', x: 0, y: 2, h: 1,
-    label: 'free(dup)', sub: 'la otra mitad del contrato', tone: 'accent', hatch: true,
+    key: 'free', x: 0, y: 3, h: 1,
+    label: 'free(dup)', sub: 'libera memoria', tone: 'accent', hatch: true,
   })
+  items.push(arc('fr_arc', { x: 0, y: 0, z: 1 }, { x: 0, y: 3, z: 1 }, 'main libera', { tone: 'accent', lift: 42 }))
+  items.push(badge('bfr', 0, 0, 'contrato:', 'malloc aquí · free en main', { tone: 'info' }))
   return items
 }
 

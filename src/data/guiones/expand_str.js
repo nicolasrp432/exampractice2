@@ -76,6 +76,7 @@ export default {
       tag: 'DOS BANDERAS',
       titulo: 'pendiente y escrito, cada una a lo suyo',
       cuerpo: 'pendiente dice que se ha visto un separador. escrito dice que ya ha salido alguna letra. Hacen falta las dos: con una sola, los espacios del principio se cuelan.',
+      aviso: 'Solo sueltas los 3 espacios cuando se cumplen AMBAS banderas (pendiente && escrito): así los espacios iniciales y finales nunca se imprimen.',
       lineas: [6, 7, 12, 13],
       en: { linea: 13 },
       escena: esc('banderas'),

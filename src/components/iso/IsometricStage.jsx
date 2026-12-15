@@ -1,5 +1,37 @@
-import { useId, useMemo, useRef, useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useId, useMemo, useRef, useEffect, useLayoutEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import {
+  Minus,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  LocateFixed,
+  Box,
+  Square,
+  Maximize2,
+  Minimize2,
+  Compass,
+} from 'lucide-react'
+import clsx from 'clsx'
+import { useSettingsStore } from '@/store/settingsStore'
+
+const Stage3D = lazy(() => import('./Stage3D'))
+
+let _webglCache = null
+function canUseWebGL() {
+  if (_webglCache !== null) return _webglCache
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false
+  try {
+    const c = document.createElement('canvas')
+    _webglCache = Boolean(
+      window.WebGLRenderingContext &&
+        (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl'))
+    )
+  } catch {
+    _webglCache = false
+  }
+  return _webglCache
+}
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Escenario isométrico en SVG con motor Launch-Motion.
@@ -586,6 +618,58 @@ function Grid({ cols, rows }) {
   return <g stroke="var(--iso-grid)" strokeWidth="1" opacity="0.9">{lines}</g>
 }
 
+/* ── Bandejas arquitectónicas de memoria en 2D (espejo visual del modo 3D) ──*/
+
+function MemoryTrays2D({ blocks }) {
+  const rows = useMemo(() => {
+    const map = new Map()
+    for (const b of blocks) {
+      if ((b.z ?? 0) !== 0) continue
+      const y = b.y ?? 0
+      const rk = Math.round(y * 10)
+      if (!map.has(rk)) map.set(rk, { y, minX: b.x ?? 0, maxX: b.x ?? 0, count: 0 })
+      const r = map.get(rk)
+      r.minX = Math.min(r.minX, b.x ?? 0)
+      r.maxX = Math.max(r.maxX, b.x ?? 0)
+      r.count += 1
+    }
+    return [...map.values()].filter((r) => r.count >= 2)
+  }, [blocks])
+
+  if (!rows.length) return null
+
+  return (
+    <g style={{ pointerEvents: 'none' }}>
+      {rows.map((r, idx) => {
+        const padX = 0.62
+        const padY = 0.56
+        const c0 = project(r.minX - padX, r.y - padY, 0)
+        const c1 = project(r.maxX + padX, r.y - padY, 0)
+        const c2 = project(r.maxX + padX, r.y + padY, 0)
+        const c3 = project(r.minX - padX, r.y + padY, 0)
+        const deckPts = `${c0.sx.toFixed(1)},${c0.sy.toFixed(1)} ${c1.sx.toFixed(1)},${c1.sy.toFixed(1)} ${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c3.sx.toFixed(1)},${c3.sy.toFixed(1)}`
+        const skirtH = 8
+        const leftSkirt = `${c3.sx.toFixed(1)},${c3.sy.toFixed(1)} ${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c2.sx.toFixed(1)},${(c2.sy + skirtH).toFixed(1)} ${c3.sx.toFixed(1)},${(c3.sy + skirtH).toFixed(1)}`
+        const rightSkirt = `${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c1.sx.toFixed(1)},${c1.sy.toFixed(1)} ${c1.sx.toFixed(1)},${(c1.sy + skirtH).toFixed(1)} ${c2.sx.toFixed(1)},${(c2.sy + skirtH).toFixed(1)}`
+        return (
+          <g key={`tray-${idx}`}>
+            <polygon points={leftSkirt} fill="var(--ink)" opacity="0.72" strokeLinejoin="round" />
+            <polygon points={rightSkirt} fill="var(--ink)" opacity="0.52" strokeLinejoin="round" />
+            <polygon
+              points={deckPts}
+              fill="var(--surface)"
+              stroke="var(--line-strong)"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+              opacity="0.92"
+            />
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 /* ── Escenario ──────────────────────────────────────────────────────────────*/
 
 export default function IsometricStage({
@@ -603,6 +687,10 @@ export default function IsometricStage({
   compact = false,
   onSwipeNext = null,
   onSwipePrev = null,
+  allow3D = true,
+  toolbar = true,
+  onExpand = null,
+  expanded = false,
 }) {
   const uid = useId().replace(/:/g, '')
   const hatchId = `hatch-${uid}`
@@ -610,6 +698,19 @@ export default function IsometricStage({
   const markerPrefix = `arr-${uid}`
   const reduced = useReducedMotion()
   const physics = useMemo(() => ({ ...DEFAULT_PHYSICS, ...(motionProfile || {}) }), [motionProfile])
+
+  const storedMode = useSettingsStore((s) => s.stageViewMode)
+  const setStoredMode = useSettingsStore((s) => s.setStageViewMode)
+  const [webglFailed, setWebglFailed] = useState(false)
+  const webglOk = allow3D && !webglFailed && canUseWebGL()
+  const is3D = webglOk && storedMode === '3d'
+
+  const stage3DRef = useRef(null)
+  const [zoom2D, setZoom2D] = useState(1)
+
+  const handleWebGLError = useCallback(() => {
+    setWebglFailed(true)
+  }, [])
 
   const svgRef = useRef(null)
   const camBoxRef = useRef(null)
@@ -763,12 +864,18 @@ export default function IsometricStage({
   const minSvgWidth = Math.round(viewBox.ancho * minReadableScale)
   const needsPan = containerW > 0 && minSvgWidth > containerW + 20
 
-  // Cámara SVG interpolada suavemente entre pasos (técnica de byte-sized-algorithms).
+  // Cámara SVG interpolada suavemente entre pasos (con soporte de zoom 2D).
   const initialCajaRef = useRef(viewBox.caja)
   useLayoutEffect(() => {
     const svg = svgRef.current
-    if (!svg) return
-    const target = { x: viewBox.minX, y: viewBox.minY, w: viewBox.ancho, h: viewBox.alto }
+    if (!svg || is3D) return
+    const zScale = 1 / Math.max(0.6, Math.min(1.8, zoom2D))
+    const cx = viewBox.minX + viewBox.ancho / 2
+    const cy = viewBox.minY + viewBox.alto / 2
+    const zw = viewBox.ancho * zScale
+    const zh = viewBox.alto * zScale
+    const target = { x: cx - zw / 2, y: cy - zh / 2, w: zw, h: zh }
+    const targetCaja = `${target.x.toFixed(2)} ${target.y.toFixed(2)} ${target.w.toFixed(2)} ${target.h.toFixed(2)}`
 
     if (camRafRef.current) {
       cancelAnimationFrame(camRafRef.current)
@@ -777,7 +884,7 @@ export default function IsometricStage({
 
     if (!camBoxRef.current || reduced || needsPan) {
       camBoxRef.current = target
-      svg.setAttribute('viewBox', viewBox.caja)
+      svg.setAttribute('viewBox', targetCaja)
       return
     }
 
@@ -788,12 +895,12 @@ export default function IsometricStage({
       Math.abs(start.w - target.w) < 0.5 &&
       Math.abs(start.h - target.h) < 0.5
     if (same) {
-      svg.setAttribute('viewBox', viewBox.caja)
+      svg.setAttribute('viewBox', targetCaja)
       return
     }
 
     svg.setAttribute('viewBox', `${start.x.toFixed(2)} ${start.y.toFixed(2)} ${start.w.toFixed(2)} ${start.h.toFixed(2)}`)
-    const dur = 420
+    const dur = 360
     const t0 = performance.now()
     const tick = (now) => {
       const p = Math.min(1, (now - t0) / dur)
@@ -819,7 +926,7 @@ export default function IsometricStage({
         camRafRef.current = 0
       }
     }
-  }, [viewBox.caja, viewBox.minX, viewBox.minY, viewBox.ancho, viewBox.alto, reduced, needsPan])
+  }, [viewBox.caja, viewBox.minX, viewBox.minY, viewBox.ancho, viewBox.alto, reduced, needsPan, zoom2D, is3D])
 
   // Auto-centrado suave en la celda activa cuando hay desplazamiento horizontal.
   useEffect(() => {
@@ -862,8 +969,162 @@ export default function IsometricStage({
 
   const arrowTones = ['accent', 'ok', 'err', 'warn', 'info', 'base']
 
+  const handleZoomOut = () => {
+    if (is3D) stage3DRef.current?.zoomOut()
+    else setZoom2D((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))
+  }
+  const handleZoomIn = () => {
+    if (is3D) stage3DRef.current?.zoomIn()
+    else setZoom2D((z) => Math.min(1.65, +(z + 0.15).toFixed(2)))
+  }
+  const handleReset = () => {
+    if (is3D) stage3DRef.current?.resetView()
+    else setZoom2D(1)
+  }
+
   return (
-    <figure className={`m-0 w-full ${className}`}>
+    <figure className={`relative m-0 w-full ${className}`}>
+      {/* ── Barra flotante de cámara + conmutador 2D / 3D (inspirada en la referencia) ── */}
+      {toolbar && (
+        <div className="absolute right-2 top-2 z-20 flex flex-wrap items-center justify-end gap-1">
+          <div className="flex items-center rounded-xl border border-line/90 bg-surface/92 p-0.5 shadow-sm backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={handleZoomOut}
+              title="Alejar zoom"
+              aria-label="Alejar zoom"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+            >
+              <Minus size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={handleZoomIn}
+              title="Acercar zoom"
+              aria-label="Acercar zoom"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+            >
+              <Plus size={13} />
+            </button>
+            {is3D && (
+              <>
+                <span className="mx-0.5 h-4 w-px bg-line" />
+                <button
+                  type="button"
+                  onClick={() => stage3DRef.current?.rotateLeft()}
+                  title="Rotar escena 3D a la izquierda"
+                  aria-label="Rotar a la izquierda"
+                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+                >
+                  <RotateCcw size={12.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stage3DRef.current?.rotateRight()}
+                  title="Rotar escena 3D a la derecha"
+                  aria-label="Rotar a la derecha"
+                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+                >
+                  <RotateCw size={12.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stage3DRef.current?.toggleTopView()}
+                  title="Alternar vista aérea / isométrica"
+                  aria-label="Vista aérea o isométrica"
+                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+                >
+                  <Compass size={13} />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              title="Centrar y restablecer vista"
+              aria-label="Centrar vista"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+            >
+              <LocateFixed size={13} />
+            </button>
+          </div>
+
+          {/* Selector 2D | 3D */}
+          {webglOk && (
+            <div
+              role="group"
+              aria-label="Modo de renderizado del escenario"
+              className="flex items-center rounded-xl border border-line/90 bg-surface/92 p-0.5 shadow-sm backdrop-blur-sm"
+            >
+              <button
+                type="button"
+                onClick={() => setStoredMode('2d')}
+                aria-pressed={!is3D}
+                title="Vista 2D isométrica clásica"
+                className={clsx(
+                  'flex h-7 items-center gap-1 rounded-lg px-2 font-mono text-[11px] font-bold transition-all',
+                  !is3D
+                    ? 'bg-ink text-paper shadow-xs'
+                    : 'text-ink-soft hover:bg-sunk hover:text-ink'
+                )}
+              >
+                <Square size={11.5} />
+                <span>2D</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStoredMode('3d')}
+                aria-pressed={is3D}
+                title="Vista 3D interactiva (arrastra para rotar)"
+                className={clsx(
+                  'flex h-7 items-center gap-1 rounded-lg px-2 font-mono text-[11px] font-bold transition-all',
+                  is3D
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-soft hover:bg-sunk hover:text-ink'
+                )}
+              >
+                <Box size={12} />
+                <span>3D</span>
+              </button>
+            </div>
+          )}
+
+          {onExpand && (
+            <button
+              type="button"
+              onClick={onExpand}
+              title={expanded ? 'Salir de pantalla completa' : 'Ampliar escenario'}
+              aria-label={expanded ? 'Salir de pantalla completa' : 'Ampliar escenario'}
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/90 bg-surface/92 text-ink-soft shadow-sm backdrop-blur-sm transition-colors hover:border-accent-line hover:text-accent-ink"
+            >
+              {expanded ? <Minimize2 size={13.5} /> : <Maximize2 size={13.5} />}
+            </button>
+          )}
+        </div>
+      )}
+
+      {is3D ? (
+        <Suspense
+          fallback={
+            <div
+              className="flex w-full items-center justify-center rounded-lg bg-paper text-xs font-medium text-ink-faint"
+              style={{ height: compact ? Math.max(250, height) : Math.max(320, height) }}
+            >
+              Iniciando lienzo 3D…
+            </div>
+          }
+        >
+          <Stage3D
+            ref={stage3DRef}
+            items={items}
+            focus={focus}
+            height={height}
+            compact={compact}
+            reduced={reduced}
+            onWebGLError={handleWebGLError}
+          />
+        </Suspense>
+      ) : (
       <div
         ref={scrollerRef}
         onTouchStart={handleTouchStart}
@@ -940,6 +1201,9 @@ export default function IsometricStage({
           )}
           {grid && gridCols > 0 && gridRows > 0 && <Grid cols={gridCols} rows={gridRows} />}
 
+          {/* 0.25 · bandejas arquitectónicas bajo filas de celdas */}
+          <MemoryTrays2D blocks={blocks} />
+
           {/* 0.5 · ventanas de rango sobre el suelo */}
           {windows.map((it) => (
             <RangeWindow
@@ -1008,14 +1272,15 @@ export default function IsometricStage({
           ))}
         </svg>
       </div>
+      )}
 
-      {needsPan && (
+      {!is3D && needsPan && (
         <p className="mt-0.5 text-center text-[10px] font-medium text-ink-faint">
           ↔ Desliza el diagrama para ver toda la fila
         </p>
       )}
       {caption && (
-        <figcaption className="mt-1 text-center text-[11px] text-ink-faint">{caption}</figcaption>
+        <figcaption className="mt-1.5 text-center text-[11px] text-ink-faint">{caption}</figcaption>
       )}
     </figure>
   )

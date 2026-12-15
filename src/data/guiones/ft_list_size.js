@@ -2,9 +2,44 @@
    que la lista ENCOGÍA: `a b c`, luego `b c`, luego `NULL`. Es justo el error
    que este ejercicio tiene que corregir. Ver `_lib/lista.js`. */
 
+import { arc, badge, pointer } from '../../components/iso/scenes.js'
 import { escenaRecorrido } from './_lib/lista.js'
 
 const recorrido = escenaRecorrido('begin_list')
+
+const construir = (cuantos) => (_paso, rec) => {
+  const args = (rec?.args || ['a', 'b', 'c']).map(String)
+  const items = args.map((v, k) => ({
+    key: `n${k}`,
+    x: k * 2,
+    y: 0,
+    h: 1,
+    label: k < cuantos ? v : '?',
+    sub: k < cuantos ? (k === cuantos - 1 ? 'next → NULL' : 'next →') : 'pendiente',
+    tone: k === cuantos - 1 ? 'accent' : k < cuantos ? 'ok' : 'ghost',
+    hatch: k === cuantos - 1,
+  }))
+  items.push({
+    key: 'fin',
+    x: args.length * 2,
+    y: 0,
+    h: 1,
+    label: 'NULL',
+    sub: 'final',
+    tone: 'ghost',
+  })
+  if (cuantos >= 2) {
+    items.push(
+      arc('lst_step', { x: (cuantos - 2) * 2, y: 0, z: 1 }, { x: (cuantos - 1) * 2, y: 0, z: 1 }, 'tail->next', {
+        tone: 'accent',
+        lift: 54,
+      })
+    )
+  }
+  items.push(pointer('cur', 0, 0, 'head', { dy: 64, tone: 'info' }))
+  items.push(badge('hlst', 0, 0, 'nodos:', `${cuantos} de ${args.length} creados`, { tone: 'info' }))
+  return items
+}
 
 export const verificar = (r) =>
   r.stdout.trim() === String((r.args || []).length)
@@ -19,6 +54,7 @@ export default {
       cuerpo: 'main construye la lista con malloc: cada nodo guarda su dato y la dirección del siguiente. El último apunta a NULL, y ese NULL es el final.',
       lineas: [1, 33, 34, 35],
       en: { linea: 34, vez: 1 },
+      escena: construir(1),
       pie: 'El primer nodo, recién creado.',
     },
     {
@@ -27,6 +63,7 @@ export default {
       cuerpo: 'El nodo nuevo se engancha al final del anterior. head se queda apuntando al primero: es el único puntero desde el que se puede llegar a todos.',
       lineas: [36, 37, 38, 39, 40],
       en: { linea: 37, vez: 1 },
+      escena: construir(2),
       pie: 'Los dos primeros nodos, ya unidos.',
     },
     {

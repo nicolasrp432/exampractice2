@@ -57,13 +57,24 @@ export function pasoDe(pasos, compas) {
 }
 
 /** La tabla de datos de un compás: lo que vale cada variable en ese paso. */
-export function datosDe(paso, compas) {
+export function datosDe(paso, compas, recorrido = null) {
   if (compas?.datos) return compas.datos
-  return (paso?.variables || [])
+  const vars = (paso?.variables || [])
     // `argv` es una dirección y `argc` un número que no cambia: en la tabla
-    // ocupan sitio y no dicen nada. El dibujo ya enseña la línea de comandos.
+    // ocupan sitio y no dicen nada cuando ya hay variables del algoritmo.
     .filter((v) => v.name !== 'argv' && v.name !== 'argc')
     .map((v) => ({ label: v.name, valor: String(textoDeValor(v) ?? v.value), activo: Boolean(v.changed) }))
+  if (vars.length > 0) return vars
+  const args = recorrido?.args || []
+  const fallback = [{ label: 'argc', valor: String(args.length + 1), activo: false }]
+  args.forEach((a, idx) => {
+    fallback.push({
+      label: `argv[${idx + 1}]`,
+      valor: JSON.stringify(String(a)),
+      activo: idx === 0,
+    })
+  })
+  return fallback
 }
 
 /**
@@ -104,7 +115,7 @@ export function construirLeccion(guion, recorrido, pasos) {
       // constantes dentro del guion, que es una copia más que puede quedarse
       // vieja sin que nadie lo note.
       scene: c.escena ? () => c.escena(paso, recorrido) : () => (paso ? sceneAt(plan, paso) : []),
-      datos: datosDe(paso, c),
+      datos: datosDe(paso, c, recorrido),
       caption: c.pie,
     }
   })

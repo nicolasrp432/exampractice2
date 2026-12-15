@@ -48,8 +48,8 @@ import Plegable from '@/components/common/Plegable'
 // «Lo que compila gcc» ocupaba el triple que `main.c` para decir lo mismo
 // con menos precisión.
 const TABS = [
+  { id: 'logica',    icono: Sparkles,      label: 'Animación'   },
   { id: 'subject',   icono: ClipboardList, label: 'Subject'     },
-  { id: 'logica',    icono: Brain,         label: 'Lógica'      },
   { id: 'mainlab',   icono: Code2,         label: 'main.c'      },
   { id: 'dojo',      icono: Swords,        label: 'Dojo'        },
   { id: 'gdb',       icono: Microscope,    label: 'GDB'         },
@@ -57,7 +57,7 @@ const TABS = [
   { id: 'pruebate',  icono: Trophy,        label: 'Pruébate'    },
   { id: 'variantes', icono: Shuffle,       label: 'Soluciones'  },
   { id: 'flashcards',icono: Zap,           label: 'Tarjetas'    },
-  { id: 'historia',  icono: Sparkles,      label: 'Mnemotecnia' },
+  { id: 'historia',  icono: Brain,         label: 'Mnemotecnia' },
 ]
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ const TABS = [
    y el estado que ya había siguen funcionando sin tocarlos.
    ───────────────────────────────────────────────────────────────────────── */
 const RECORRIDO = [
-  { id: 'entender',  icono: BookOpen, label: 'Entender',  tabs: ['subject', 'logica'] },
+  { id: 'entender',  icono: BookOpen, label: 'Entender',  tabs: ['logica', 'subject'] },
   { id: 'ejecutar',  icono: Play,     label: 'Ejecutar',  tabs: ['mainlab', 'simulador', 'gdb'] },
   { id: 'practicar', icono: Swords,   label: 'Practicar', tabs: ['dojo', 'pruebate', 'variantes'] },
   { id: 'memorizar', icono: Brain,    label: 'Memorizar', tabs: ['flashcards', 'historia'] },
@@ -669,8 +669,8 @@ export default function ExerciseDetail() {
   const uidTabs = useId().replace(/:/g, '')
 
   const [activeTab, setActiveTab] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY))?.[id] ?? 'subject' }
-    catch { return 'subject' }
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY))?.[id] ?? 'logica' }
+    catch { return 'logica' }
   })
 
   useEffect(() => {
@@ -752,7 +752,7 @@ export default function ExerciseDetail() {
      sin un contenedor que los recorte. Lo que parecía desbordar son bloques
      de código dentro de su propio scroll horizontal. */
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
 
       {/* ── Header del ejercicio ── */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">

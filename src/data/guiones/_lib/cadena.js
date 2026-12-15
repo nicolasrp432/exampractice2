@@ -12,7 +12,7 @@
    de los argumentos de la traza, no de la nada.
    ──────────────────────────────────────────────────────────────────────────── */
 
-import { arc, badge, callout, charRow, pointer } from '../../../components/iso/scenes.js'
+import { arc, badge, callout, charRow, pointer, rangeWindow } from '../../../components/iso/scenes.js'
 
 /**
  * @param {string} texto   el argumento, tal cual lo recibió el programa
@@ -33,7 +33,7 @@ export function punteroACadena(texto, opts = {}) {
   if (corta) {
     items.push({ key: 'mas', x: visible.length, y: 0, h: 1, label: '…\\0', tone: 'ghost' })
   }
-  items.push(pointer('p', 0, 0, nombre, { dy: 66 }))
+  items.push(pointer('ptr', 0, 0, nombre, { dy: 66 }))
   items.push(badge('hp', 0, 0, 'puntero:', `${nombre} → dirección de str[0]`, { tone: 'info' }))
   return items
 }
@@ -63,8 +63,11 @@ export function cadenaContada(texto, i, opts = {}) {
   if (corta) {
     items.push({ key: 'mas', x: visible.length, y: 0, h: 1, label: '…\\0', tone: 'ghost' })
   }
+  if (i !== null && i > 0) {
+    items.push(rangeWindow('cnt_win', 0, Math.min(i - 1, visible.length - 1), 0, '', { tone: 'ok' }))
+  }
   if (i !== null) {
-    items.push(pointer('i', Math.min(i, visible.length), 0, `${nombre} = ${i}`, { dy: 66 }))
+    items.push(pointer('ptr', Math.min(i, visible.length), 0, `${nombre} = ${i}`, { dy: 66, tone: i >= str.length ? 'ok' : 'accent' }))
     items.push(badge('hc', 0, 0, 'recorridos:', `${i} de ${str.length} bytes`, { tone: i >= str.length ? 'ok' : 'accent' }))
   }
   return items

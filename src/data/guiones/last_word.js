@@ -1,4 +1,4 @@
-import { arc, badge, callout, charRow, pointer } from '../../components/iso/scenes.js'
+import { arc, badge, callout, charRow, pointer, rangeWindow } from '../../components/iso/scenes.js'
 
 export const verificar = (recorrido) =>
   JSON.stringify(recorrido.args) === '["FOR THE KNIFE   "]' && recorrido.stdout.trim() === 'KNIFE'
@@ -11,6 +11,7 @@ const esc = (modo) => () => {
   const items = []
   if (modo === 'entrada') {
     items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 10 ? 'err' : 'base') }))
+    items.push(rangeWindow('rw_tail', 10, 12, 0, '', { tone: 'err' }))
     items.push(badge('h', 6, 0, 'cola:', '3 espacios al final', { dy: -62, tone: 'err' }))
     return items
   }
@@ -27,17 +28,19 @@ const esc = (modo) => () => {
   }
   if (modo === 'principio') {
     items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 10 ? 'ghost' : k === 9 ? 'accent' : 'base') }))
-    items.push(pointer('pboth', 9, 0, 'start = end', { dy: 64, tone: 'warn' }))
+    items.push(pointer('pend', 9, 0, 'start = end', { dy: 64, tone: 'warn' }))
     return items
   }
   if (modo === 'atras') {
     items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 5 && k <= 9 ? 'ok' : k >= 10 ? 'ghost' : 'base') }))
+    items.push(rangeWindow('rw_word', 5, 9, 0, '', { tone: 'ok' }))
     items.push(arc('span', { x: 9, y: 0, z: 1 }, { x: 5, y: 0, z: 1 }, 'start--', { tone: 'ok', lift: 46 }))
     items.push(pointer('ps', 5, 0, 'start', { dy: 64, tone: 'ok' }))
-    items.push(pointer('pe', 9, 0, 'end', { dy: 64, tone: 'accent' }))
+    items.push(pointer('pend', 9, 0, 'end', { dy: 64, tone: 'accent' }))
     return items
   }
   items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 5 && k <= 9 ? 'ok' : 'ghost') }))
+  items.push(rangeWindow('rw_word', 5, 9, 0, '', { tone: 'ok' }))
   items.push(...charRow('KNIFE', { y: 3, prefix: 'out', terminator: false, toneOf: () => 'ok' }))
   items.push(arc('emit', { x: 7, y: 0, z: 1 }, { x: 2, y: 3, z: 1 }, 'start..end', { tone: 'ok', lift: 42 }))
   items.push(callout('lo', 6.5, 3, 'sale "KNIFE"', { dx: 16, dy: -10, tone: 'ok' }))

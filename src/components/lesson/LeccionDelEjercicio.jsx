@@ -55,10 +55,7 @@ export default function LeccionDelEjercicio({ id, exercise = null, compact = fal
   if (!tieneLeccion(id)) return null
 
   return (
-    <section className={compact ? 'space-y-2' : 'rounded-xl border border-accent-line bg-accent-soft/25 p-2.5 sm:p-3.5'}>
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">
-        Animación guiada{leccion?.steps?.length ? ` · ${leccion.steps.length} pasos` : ''}
-      </h3>
+    <section className="space-y-2">
       {leccion ? (
         <Suspense fallback={<Reserva />}>
           <LessonView

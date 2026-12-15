@@ -147,26 +147,38 @@ export function CodePanel({ code, activeLines, titulo = 'Código', extra = null,
   )
 }
 
-export function DataPanel({ datos }) {
+export function DataPanel({ datos, titulo = 'Estado en vivo' }) {
   if (!datos?.length) return null
   return (
-    <div className="rounded-xl border border-line bg-surface p-3.5">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-        Estado
-      </p>
-      <dl className="space-y-0.5">
+    <div className="rounded-xl border border-line bg-surface p-3.5 shadow-soft">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+          {titulo}
+        </p>
+        <span className="font-mono text-[10px] text-ink-faint">
+          {datos.length} {datos.length === 1 ? 'dato' : 'datos'}
+        </span>
+      </div>
+      <dl className="space-y-1">
         {datos.map((d, i) => (
           <div
             key={i}
             className={clsx(
-              'flex items-baseline justify-between gap-3 rounded-md px-2 py-1 transition-colors duration-200',
-              d.activo && 'bg-accent-soft'
+              'flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 transition-colors duration-200',
+              d.activo ? 'bg-accent-soft/80 ring-1 ring-accent-line/70' : 'bg-sunk/55'
             )}
           >
-            <dt className={clsx('font-mono text-[12px]', d.activo ? 'text-accent-ink' : 'text-ink-soft')}>
+            <dt className={clsx('truncate font-mono text-[12px] font-medium', d.activo ? 'text-accent-ink' : 'text-ink-soft')}>
               {d.label}
             </dt>
-            <dd className={clsx('font-mono text-[12px] font-semibold', d.activo ? 'text-accent-ink' : 'text-ink')}>
+            <dd
+              className={clsx(
+                'shrink-0 rounded-md px-2 py-0.5 font-mono text-[11.5px] font-bold tabular-nums',
+                d.activo
+                  ? 'bg-accent text-white shadow-xs'
+                  : 'bg-surface text-ink border border-line/80'
+              )}
+            >
               {d.valor}
             </dd>
           </div>

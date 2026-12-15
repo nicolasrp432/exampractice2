@@ -12,8 +12,10 @@ export const useSettingsStore = create(
       autoReveal: false,
       strictMoulinette: true,
       geminiApiKey: '',
+      stageViewMode: '3d', // '3d' | '2d'
 
       setIdioma: (idioma) => set({ idioma }),
+      setStageViewMode: (stageViewMode) => set({ stageViewMode }),
       setTimerExamen: (mins) => set({ timerExamen: mins }),
       setNivelesExamen: (niveles) => set({ nivelesExamen: niveles }),
       togglePistas: () => set(s => ({ mostrarPistas: !s.mostrarPistas })),
