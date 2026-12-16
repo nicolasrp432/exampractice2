@@ -10,6 +10,7 @@ import { useProgressStore } from '@/store/progressStore'
 import { useLibftStore } from '@/store/libftStore'
 import { catalogoPorNivel } from '@/data/catalogo'
 import { catalogoLibft } from '@/data/libft/catalogo'
+import RoomIcon from '@/components/palace/RoomIcon'
 
 const LEARN_ITEMS = [
   { to: '/',            icon: Home,          label: 'Inicio'      },
@@ -34,10 +35,10 @@ const PRACTICE_ITEMS = [
 const totalDe = (nivel) => (catalogoPorNivel[nivel] || []).length
 
 const LEVELS = [
-  { nivel: 1, emoji: '🍳', room: 'Cocina', to: '/ejercicios/1', color: 'text-purple-600', activeBg: 'bg-purple-50', activeBar: 'bg-purple-500' },
-  { nivel: 2, emoji: '🛋️', room: 'Salón', to: '/ejercicios/2', color: 'text-green-600',  activeBg: 'bg-green-50',  activeBar: 'bg-green-500'  },
-  { nivel: 3, emoji: '🛏️', room: 'Dormitorio', to: '/ejercicios/3', color: 'text-orange-600', activeBg: 'bg-orange-50', activeBar: 'bg-orange-500' },
-  { nivel: 4, emoji: '🔧', room: 'Garaje',  to: '/ejercicios/4', color: 'text-red-600',    activeBg: 'bg-red-50',    activeBar: 'bg-red-500'    },
+  { nivel: 1, room: 'Cocina', to: '/ejercicios/1', color: 'text-purple-600', activeBg: 'bg-purple-50', activeBar: 'bg-purple-500' },
+  { nivel: 2, room: 'Salón', to: '/ejercicios/2', color: 'text-green-600',  activeBg: 'bg-green-50',  activeBar: 'bg-green-500'  },
+  { nivel: 3, room: 'Dormitorio', to: '/ejercicios/3', color: 'text-orange-600', activeBg: 'bg-orange-50', activeBar: 'bg-orange-500' },
+  { nivel: 4, room: 'Garaje',  to: '/ejercicios/4', color: 'text-red-600',    activeBg: 'bg-red-50',    activeBar: 'bg-red-500'    },
 ]
 
 export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
@@ -133,7 +134,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
           )}
         </div>
 
-        {LEVELS.map(({ nivel, emoji, room, to, color, activeBg, activeBar }) => {
+        {LEVELS.map(({ nivel, room, to, color, activeBg, activeBar }) => {
           const total = totalDe(nivel)
           const levelExs = catalogoPorNivel[nivel] ?? []
           const dominados = levelExs.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length
@@ -154,7 +155,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
               }
               title={collapsed && !isDrawer ? `Nivel ${nivel} — ${room}` : undefined}
             >
-              <span className="text-base shrink-0">{emoji}</span>
+              <RoomIcon nivel={nivel} size={20} />
               {(!collapsed || isDrawer) && (
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">

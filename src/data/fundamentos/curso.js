@@ -9,6 +9,19 @@
 
 export const FUNDAMENTOS_MODULOS = [
   {
+    id: '00-desde-cero',
+    numero: '00',
+    titulo: 'Desde cero: bases de C',
+    lecciones: [
+      'what-is-program',
+      'variables-types',
+      'conditions-loops',
+      'functions-return',
+      'arrays-indices',
+      'value-vs-pointer',
+    ],
+  },
+  {
     id: '01-fundamentos',
     numero: '01',
     titulo: 'Fundamentos de C',
@@ -44,6 +57,12 @@ export const TODAS_LAS_LECCIONES_IDS = FUNDAMENTOS_MODULOS.flatMap((m) => m.lecc
 
 /** Índice ligero (sin escenas) para búsqueda global ⌘K sin engordar el bundle raíz. */
 export const FUNDAMENTOS_INDICE = [
+  { id: 'what-is-program', modulo: '00', titulo: '¿Qué es un programa?', subtitulo: 'Código fuente, cc, main(), write y return (0)' },
+  { id: 'variables-types', modulo: '00', titulo: 'Variables y tipos de datos', subtitulo: 'char (1B), int (4B), long (8B) y asignación =' },
+  { id: 'conditions-loops', modulo: '00', titulo: 'Decisiones (if) y bucles (while)', subtitulo: 'Bifurcación if/else y ciclos while con i++' },
+  { id: 'functions-return', modulo: '00', titulo: 'Funciones, parámetros y return', subtitulo: 'Paso por copia, marcos de pila y void vs retorno' },
+  { id: 'arrays-indices', modulo: '00', titulo: 'Arrays e índices (0 .. n - 1)', subtitulo: 'Celdas contiguas, acceso O(1) y límites seguros' },
+  { id: 'value-vs-pointer', modulo: '00', titulo: 'Valor vs índice vs puntero', subtitulo: 'Diferencia visual entre dato, posición, &x y *p' },
   { id: 'big-o', modulo: '01', titulo: 'Notación Big-O', subtitulo: 'O(1), O(log n), O(n) y O(n²)' },
   { id: 'memory-pointers', modulo: '01', titulo: 'Memoria y punteros', subtitulo: 'Direcciones RAM, &x y desreferenciación *p' },
   { id: 'recursion', modulo: '01', titulo: 'Recursión y pila de llamadas', subtitulo: 'Caso base, call stack, fact() y ft_putnbr' },

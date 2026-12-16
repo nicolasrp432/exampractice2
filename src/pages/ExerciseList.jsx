@@ -6,12 +6,14 @@ import { useProgressStore } from '@/store/progressStore'
 import LevelBadge from '@/components/layout/LevelBadge'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import { personaDe } from '@/data/exercisePersonas'
+import RoomIcon from '@/components/palace/RoomIcon'
+import Palace3DDropdown from '@/components/palace/Palace3DDropdown'
 
 const ROOM_INFO = {
-  1: { nombre: 'Cocina',     emoji: '🍳', desc: 'Fundamentos — strings, ASCII, argc' },
-  2: { nombre: 'Salón',      emoji: '🛋️', desc: 'Intermedio — bits, manipulación de strings' },
-  3: { nombre: 'Dormitorio', emoji: '🛏️', desc: 'Avanzado — malloc, lógica compleja' },
-  4: { nombre: 'Garaje',     emoji: '🔧', desc: 'Experto — algoritmos, listas enlazadas' },
+  1: { id: 'cocina',     nombre: 'Cocina',     desc: 'Fundamentos — strings, ASCII, argc' },
+  2: { id: 'salon',      nombre: 'Salón',      desc: 'Intermedio — bits, manipulación de strings' },
+  3: { id: 'dormitorio', nombre: 'Dormitorio', desc: 'Avanzado — malloc, lógica compleja' },
+  4: { id: 'garaje',     nombre: 'Garaje',     desc: 'Experto — algoritmos, listas enlazadas' },
 }
 
 const STATUS_STYLE = {
@@ -51,29 +53,38 @@ export default function ExerciseList() {
 
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-        <span className="text-4xl sm:text-5xl">{room.emoji}</span>
+        <RoomIcon nivel={nivelNum} size={46} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold text-zinc-900">{room.nombre}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-ink">{room.nombre}</h1>
             <LevelBadge nivel={nivelNum} />
           </div>
-          <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">{room.desc}</p>
+          <p className="text-xs sm:text-sm text-ink-soft mt-0.5">{room.desc}</p>
         </div>
         <div className="ml-auto text-right">
-          <p className="text-xl sm:text-2xl font-bold text-zinc-900">{dominados}/{exercises.length}</p>
-          <p className="text-xs text-zinc-400">dominados</p>
+          <p className="text-xl sm:text-2xl font-bold text-ink">{dominados}/{exercises.length}</p>
+          <p className="text-xs text-ink-faint">dominados</p>
         </div>
       </div>
 
       {/* Progress bar */}
-      <div className="h-2 rounded-full bg-zinc-100 overflow-hidden">
+      <div className="h-2 rounded-full bg-sunk overflow-hidden">
         <motion.div
-          className="h-full rounded-full bg-zinc-800"
+          className="h-full rounded-full bg-accent"
           initial={{ width: 0 }}
           animate={{ width: `${Math.round((dominados / exercises.length) * 100)}%` }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
         />
       </div>
+
+      {/* Desplegable 3D enfocado directamente en esta habitación */}
+      <Palace3DDropdown
+        key={room.id}
+        initialRoom={room.id}
+        defaultOpen={false}
+        title={`Escenario 3D: ${room.nombre} (${exercises.length} imágenes locas)`}
+        subtitle={`Recorre ${room.nombre} en 3D real, pulsa cualquier tótem y abre su canvas paso a paso.`}
+      />
 
       {/* Exercise grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

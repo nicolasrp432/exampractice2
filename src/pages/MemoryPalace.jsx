@@ -8,12 +8,15 @@ import { useProgressStore } from '@/store/progressStore';
 import { getToolById } from '@/utils/tools';
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio';
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar';
+import RoomIcon from '@/components/palace/RoomIcon';
+import Palace3DDropdown from '@/components/palace/Palace3DDropdown';
+import GuidedTour, { PALACE_TOUR_STEPS, FLASHCARDS_TOUR_STEPS } from '@/components/common/GuidedTour';
 
 const ROOMS = [
-  { id: 'cocina', name: 'Cocina', icon: '🍳', level: 1, color: 'bg-purple-50 border-purple-200 text-purple-700', active: 'bg-purple-100' },
-  { id: 'salón', name: 'Salón', icon: '🛋️', level: 2, color: 'bg-green-50 border-green-200 text-green-700', active: 'bg-green-100' },
-  { id: 'dormitorio', name: 'Dormitorio', icon: '🛏️', level: 3, color: 'bg-orange-50 border-orange-200 text-orange-700', active: 'bg-orange-100' },
-  { id: 'garaje', name: 'Garaje', icon: '🔧', level: 4, color: 'bg-red-50 border-red-200 text-red-700', active: 'bg-red-100' },
+  { id: 'cocina', name: 'Cocina', level: 1, color: 'bg-purple-50 border-purple-200 text-purple-700', active: 'bg-purple-100' },
+  { id: 'salon', name: 'Salón', level: 2, color: 'bg-green-50 border-green-200 text-green-700', active: 'bg-green-100' },
+  { id: 'dormitorio', name: 'Dormitorio', level: 3, color: 'bg-orange-50 border-orange-200 text-orange-700', active: 'bg-orange-100' },
+  { id: 'garaje', name: 'Garaje', level: 4, color: 'bg-red-50 border-red-200 text-red-700', active: 'bg-red-100' },
 ];
 
 function PalaceView({ ejercicios }) {
@@ -33,11 +36,19 @@ function PalaceView({ ejercicios }) {
             <ArrowLeft size={24} className="text-zinc-600" />
           </button>
           <div className="flex items-center gap-3">
-            <span className="text-4xl">{room.icon}</span>
-            <h2 className="text-2xl font-bold text-zinc-800">{room.name}</h2>
-            <span className="px-3 py-1 bg-zinc-100 text-zinc-600 rounded-full text-sm font-medium">Nivel {room.level}</span>
+            <RoomIcon nivel={room.level} size={42} />
+            <h2 className="text-2xl font-bold text-ink">{room.name}</h2>
+            <span className="px-3 py-1 bg-sunk text-ink-soft rounded-full text-sm font-medium">Nivel {room.level}</span>
           </div>
         </div>
+
+        <Palace3DDropdown
+          key={room.id}
+          initialRoom={room.id}
+          defaultOpen
+          title={`Escenario 3D: ${room.name} (${roomExercises.length} imágenes locas)`}
+          subtitle={`Explora los tótems 3D de ${room.name} con su canvas interactivo integrado.`}
+        />
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {roomExercises.map((ex, i) => {
@@ -74,41 +85,62 @@ function PalaceView({ ejercicios }) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full min-h-[500px]">
-      {ROOMS.map((room, i) => {
-        const roomExercises = getExercisesForRoom(room.level);
-        const dominados = roomExercises.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length;
-        
-        return (
-          <motion.button
-            key={room.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            onClick={() => setZoomedRoom(room.id)}
-            className={clsx(
-              "relative flex flex-col items-center justify-center p-8 rounded-3xl border-2 transition-all hover:-translate-y-1 hover:shadow-lg overflow-hidden group",
-              room.color
-            )}
-          >
-            <div className={clsx("absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity", room.active)} />
-            <div className="relative z-10 flex flex-col items-center">
-              <span className="text-7xl mb-4 drop-shadow-sm">{room.icon}</span>
-              <h2 className="text-2xl font-bold mb-2">{room.name}</h2>
-              <div className="px-4 py-1.5 bg-white/60 backdrop-blur-sm rounded-full text-sm font-semibold shadow-sm">
-                Nivel {room.level} • {dominados}/{roomExercises.length} dominados
+    <div className="space-y-6">
+      {/* Escenario 3D Real desplegable con las 4 habitaciones, 56 imágenes locas y Canvas integrado */}
+      <Palace3DDropdown
+        initialRoom="all"
+        defaultOpen
+        title="Escenario 3D del Palacio · 56 imágenes locas en 4 habitaciones"
+        subtitle="Recorre Cocina, Salón, Dormitorio y Garaje en 3D real, selecciona cualquier tótem y estudia su canvas paso a paso."
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {ROOMS.map((room, i) => {
+          const roomExercises = getExercisesForRoom(room.level);
+          const dominados = roomExercises.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length;
+          
+          return (
+            <motion.button
+              key={room.id}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+              onClick={() => setZoomedRoom(room.id)}
+              className={clsx(
+                "relative flex flex-col items-center justify-center p-6 rounded-2xl border transition-all hover:-translate-y-0.5 hover:shadow-md overflow-hidden group",
+                room.color
+              )}
+            >
+              <div className={clsx("absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity", room.active)} />
+              <div className="relative z-10 flex flex-col items-center">
+                <RoomIcon nivel={room.level} size={56} className="mb-3 drop-shadow-sm" />
+                <h2 className="text-xl font-bold mb-1.5">{room.name}</h2>
+                <div className="px-3.5 py-1 bg-white/75 backdrop-blur-xs rounded-full text-xs font-semibold shadow-2xs">
+                  Nivel {room.level} • {dominados}/{roomExercises.length} dominados
+                </div>
               </div>
-            </div>
-            
-            <div className="relative z-10 w-full mt-8 flex flex-wrap justify-center gap-2 px-4">
-              {roomExercises.slice(0, 8).map((ex) => (
-                <span key={ex.id} className="text-2xl" title={ex.nombre}>{ex.emoji || '❓'}</span>
-              ))}
-              {roomExercises.length > 8 && <span className="text-lg font-bold opacity-50 flex items-center justify-center w-8 h-8">+{roomExercises.length - 8}</span>}
-            </div>
-          </motion.button>
-        );
-      })}
+              
+              <div className="relative z-10 w-full mt-5 flex flex-wrap justify-center gap-1.5 px-2">
+                {roomExercises.slice(0, 7).map((ex) => (
+                  <MnemonicAvatar
+                    key={ex.id}
+                    exerciseId={ex.id}
+                    emoji={ex.emoji || '❓'}
+                    alt={ex.nombre}
+                    size="xs"
+                    className="h-8 w-8 rounded-lg ring-1 ring-white/80 shadow-2xs"
+                  />
+                ))}
+                {roomExercises.length > 7 && (
+                  <span className="text-xs font-bold opacity-75 flex items-center justify-center h-8 px-2 rounded-lg bg-white/60">
+                    +{roomExercises.length - 7}
+                  </span>
+                )}
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -278,6 +310,23 @@ export default function MemoryPalace() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* TOUR GUIADO CONTEXTUAL (Palacio de la Memoria / Flashcards Anki) */}
+      <div className="mb-6">
+        {mode === 'flashcards' ? (
+          <GuidedTour
+            tourId="flashcards"
+            title="Tour guiado · Flashcards Anki"
+            steps={FLASHCARDS_TOUR_STEPS}
+          />
+        ) : (
+          <GuidedTour
+            tourId="palace"
+            title="Tour guiado · Palacio de la Memoria 3D"
+            steps={PALACE_TOUR_STEPS}
+          />
+        )}
       </div>
 
       {/* CONTENT */}

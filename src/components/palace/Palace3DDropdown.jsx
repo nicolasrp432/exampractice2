@@ -1,0 +1,361 @@
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  ChevronDown,
+  ChevronUp,
+  Box,
+  ArrowRight,
+  Code2,
+  PanelRightClose,
+  PanelRightOpen,
+  Sparkles,
+  CheckCircle2,
+} from 'lucide-react'
+import clsx from 'clsx'
+import { catalogo } from '@/data/catalogo'
+import { useProgressStore } from '@/store/progressStore'
+import { personaDe } from '@/data/exercisePersonas'
+import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
+import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
+import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
+
+const Palace3DScene = lazy(() => import('@/components/three/Palace3DScene'))
+
+const LEVEL_TO_ROOM = { 1: 'cocina', 2: 'salon', 3: 'dormitorio', 4: 'garaje' }
+
+function CargandoPalacio3D() {
+  return (
+    <div className="flex h-[480px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-sunk text-center px-4">
+      <Box size={28} className="text-accent animate-pulse" />
+      <p className="text-sm font-bold text-ink">Construyendo el Palacio 3D y sus 56 imágenes locas…</p>
+      <p className="text-xs text-ink-faint">Cocina · Salón · Dormitorio · Garaje en WebGL interactivo</p>
+    </div>
+  )
+}
+
+export default function Palace3DDropdown({
+  initialRoom = 'all', // 'all' | 'cocina' | 'salon' | 'dormitorio' | 'garaje'
+  defaultOpen = false,
+  title = 'Palacio de la Memoria 3D · 56 imágenes locas',
+  subtitle = 'Recorre Cocina, Salón, Dormitorio y Garaje en 3D real y abre el canvas interactivo de cada ejercicio sin salir del espacio.',
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  const [activeRoom, setActiveRoom] = useState(initialRoom)
+  const [showCanvas, setShowCanvas] = useState(true)
+  const ejercicios = useProgressStore((s) => s.ejercicios)
+
+  const defaultExId = useMemo(() => {
+    if (initialRoom !== 'all') {
+      const rm = PALACE_ROOM_BY_ID[initialRoom]
+      const first = catalogo.find((e) => e.nivel === rm?.nivel)
+      if (first) return first.id
+    }
+    return catalogo[0]?.id || 'ft_strlen'
+  }, [initialRoom])
+
+  const [selectedId, setSelectedId] = useState(defaultExId)
+
+  const visibleExercises = useMemo(() => {
+    if (activeRoom === 'all') return catalogo
+    const rm = PALACE_ROOM_BY_ID[activeRoom]
+    return rm ? catalogo.filter((e) => e.nivel === rm.nivel) : catalogo
+  }, [activeRoom])
+
+  const selectedExercise = useMemo(
+    () => catalogo.find((e) => e.id === selectedId) || visibleExercises[0] || catalogo[0],
+    [selectedId, visibleExercises]
+  )
+
+  const selectedPersona = useMemo(
+    () => (selectedExercise ? personaDe(selectedExercise.id) : null),
+    [selectedExercise]
+  )
+
+  const selectedStatus = ejercicios[selectedExercise?.id]?.estado || 'no_iniciado'
+  const selectedRoomObj = PALACE_ROOM_BY_ID[LEVEL_TO_ROOM[selectedExercise?.nivel] || 'cocina']
+
+  const handleRoomSwitch = (roomId) => {
+    setActiveRoom(roomId)
+    if (roomId !== 'all') {
+      const rm = PALACE_ROOM_BY_ID[roomId]
+      const first = catalogo.find((e) => e.nivel === rm?.nivel)
+      if (first && selectedExercise?.nivel !== rm?.nivel) {
+        setSelectedId(first.id)
+      }
+    }
+  }
+
+  const handlePickExercise = (exId, roomId) => {
+    setSelectedId(exId)
+    setShowCanvas(true)
+    if (roomId && activeRoom !== 'all' && activeRoom !== roomId) {
+      setActiveRoom(roomId)
+    }
+  }
+
+  const totalMastered = useMemo(
+    () => catalogo.filter((e) => ejercicios[e.id]?.estado === 'dominado').length,
+    [ejercicios]
+  )
+
+  return (
+    <section className="rounded-2xl border border-line bg-surface shadow-soft overflow-hidden">
+      {/* Cabecera desplegable */}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-sunk/60 transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Cluster de iconos isométricos 3D */}
+          <div className="flex items-center -space-x-2 shrink-0">
+            {initialRoom === 'all' ? (
+              PALACE_ROOMS.map((rm) => (
+                <span
+                  key={rm.id}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-paper shadow-2xs"
+                >
+                  <RoomIcon nivel={rm.nivel} size={26} />
+                </span>
+              ))
+            ) : (
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-accent-line bg-accent-soft shadow-2xs">
+                <RoomIcon room={initialRoom} size={34} />
+              </span>
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-extrabold text-ink tracking-tight">
+                {title}
+              </h2>
+              <span className="rounded-full bg-accent-soft text-accent-ink border border-accent-line px-2 py-0.5 font-mono text-[10.5px] font-bold">
+                3D Real · {totalMastered}/{catalogo.length}
+              </span>
+            </div>
+            <p className="text-xs text-ink-soft mt-0.5 line-clamp-1">{subtitle}</p>
+          </div>
+        </div>
+
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-bold text-ink">
+          <Box size={14} className="text-accent" />
+          <span>{open ? 'Ocultar escenario 3D' : 'Desplegar escenario 3D'}</span>
+          {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </span>
+      </button>
+
+      {/* Contenido desplegable: Escenario 3D + Canvas de ejercicio integrado */}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            className="overflow-hidden border-t border-line"
+          >
+            <div className="p-3 sm:p-4 space-y-3.5 bg-paper/50">
+              {/* Barra superior de selección de habitación + toggle de Canvas integrado */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleRoomSwitch('all')}
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all',
+                      activeRoom === 'all'
+                        ? 'border-accent bg-accent text-white shadow-xs'
+                        : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                    )}
+                  >
+                    <Sparkles size={13} />
+                    <span>Casa completa ({catalogo.length})</span>
+                  </button>
+
+                  {PALACE_ROOMS.map((rm) => {
+                    const count = catalogo.filter((e) => e.nivel === rm.nivel).length
+                    const done = catalogo.filter(
+                      (e) => e.nivel === rm.nivel && ejercicios[e.id]?.estado === 'dominado'
+                    ).length
+                    const on = activeRoom === rm.id
+                    return (
+                      <button
+                        key={rm.id}
+                        type="button"
+                        onClick={() => handleRoomSwitch(rm.id)}
+                        className={clsx(
+                          'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition-all',
+                          on
+                            ? 'border-accent-line bg-accent-soft text-accent-ink shadow-xs font-bold'
+                            : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                        )}
+                      >
+                        <RoomIcon nivel={rm.nivel} size={18} />
+                        <span>{rm.nombre}</span>
+                        <span className="font-mono text-[10.5px] opacity-75">
+                          {done}/{count}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCanvas((v) => !v)}
+                  className={clsx(
+                    'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                    showCanvas
+                      ? 'border-accent-line bg-accent-soft text-accent-ink'
+                      : 'border-line bg-surface text-ink-soft hover:text-ink'
+                  )}
+                >
+                  {showCanvas ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+                  <span>{showCanvas ? 'Ocultar canvas integrado' : 'Abrir canvas integrado'}</span>
+                </button>
+              </div>
+
+              {/* Rejilla integrada: Palacio 3D Real + Canvas Interactivo del Ejercicio */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+                <div className={clsx(showCanvas ? 'xl:col-span-7' : 'xl:col-span-12', 'min-w-0 space-y-2.5')}>
+                  <Suspense fallback={<CargandoPalacio3D />}>
+                    <Palace3DScene
+                      activeRoom={activeRoom}
+                      selectedId={selectedExercise?.id}
+                      ejercicios={ejercicios}
+                      onSelectExercise={handlePickExercise}
+                      onSelectRoom={handleRoomSwitch}
+                      height={510}
+                    />
+                  </Suspense>
+
+                  {/* Carrusel rápido de tótems de la sala activa */}
+                  <div className="rounded-xl border border-line bg-surface p-2">
+                    <div className="flex items-center justify-between px-1.5 pb-1.5">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
+                        {activeRoom === 'all'
+                          ? 'Todos los tótems del Palacio (56)'
+                          : `Tótems en ${PALACE_ROOM_BY_ID[activeRoom]?.nombre} (${visibleExercises.length})`}
+                      </span>
+                      <span className="text-[10.5px] text-ink-faint">
+                        Pulsa uno para enfocar en 3D y abrir su canvas
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                      {visibleExercises.map((ex) => {
+                        const isSel = ex.id === selectedExercise?.id
+                        const done = ejercicios[ex.id]?.estado === 'dominado'
+                        return (
+                          <button
+                            key={ex.id}
+                            type="button"
+                            onClick={() => handlePickExercise(ex.id, LEVEL_TO_ROOM[ex.nivel])}
+                            className={clsx(
+                              'shrink-0 inline-flex items-center gap-1.5 rounded-lg border pl-1 pr-2 py-1 text-left transition-all',
+                              isSel
+                                ? 'border-accent bg-accent-soft text-accent-ink font-bold shadow-2xs'
+                                : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink'
+                            )}
+                          >
+                            <MnemonicAvatar
+                              exerciseId={ex.id}
+                              emoji={ex.emoji}
+                              alt={ex.nombre}
+                              size="xs"
+                              className="h-5 w-5 rounded"
+                            />
+                            <span className="font-mono text-[11px]">{ex.nombre}</span>
+                            {done && <CheckCircle2 size={11} className="text-ok shrink-0" />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Canvas del ejercicio perfectamente integrado en el mismo espacio */}
+                {showCanvas && selectedExercise && (
+                  <div className="xl:col-span-5 min-w-0 rounded-xl border border-line bg-surface p-3.5 shadow-soft space-y-3">
+                    <div className="flex items-start gap-3 pb-3 border-b border-line">
+                      <MnemonicAvatar
+                        exerciseId={selectedExercise.id}
+                        emoji={selectedExercise.emoji}
+                        alt={selectedExercise.personaje || selectedExercise.nombre}
+                        size="md"
+                        className="shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-flex items-center gap-1 rounded-md border border-line bg-sunk px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-soft">
+                            <RoomIcon nivel={selectedExercise.nivel} size={14} />
+                            <span>
+                              {selectedRoomObj?.nombre} · N{selectedExercise.nivel}
+                            </span>
+                          </span>
+                          <span
+                            className={clsx(
+                              'rounded-full px-2 py-0.5 text-[10px] font-bold',
+                              selectedStatus === 'dominado'
+                                ? 'bg-ok-soft text-ok'
+                                : selectedStatus === 'practicando'
+                                ? 'bg-warn-soft text-warn'
+                                : 'bg-sunk text-ink-faint'
+                            )}
+                          >
+                            {selectedStatus === 'dominado'
+                              ? 'Dominado'
+                              : selectedStatus === 'practicando'
+                              ? 'Practicando'
+                              : 'Sin iniciar'}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 font-mono text-base font-extrabold text-ink truncate">
+                          {selectedExercise.nombre}
+                        </h3>
+                        <p className="text-xs font-semibold text-accent-ink truncate">
+                          {selectedExercise.personaje}
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedPersona?.regla && (
+                      <div className="rounded-lg border border-accent-line bg-accent-soft px-2.5 py-1.5 font-mono text-[11px] font-semibold text-accent-ink">
+                        {selectedPersona.regla}
+                      </div>
+                    )}
+
+                    {/* Canvas interactivo 2D / 3D de la lección del ejercicio */}
+                    <div className="max-h-[430px] overflow-y-auto pr-0.5">
+                      <LeccionDelEjercicio key={selectedExercise.id} id={selectedExercise.id} compact />
+                    </div>
+
+                    {/* Acciones directas */}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
+                      <Link
+                        to={`/practicar/${selectedExercise.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-sunk px-3 py-1.5 text-xs font-semibold text-ink hover:border-line-strong transition-colors"
+                      >
+                        <Code2 size={13} />
+                        <span>Practicar C</span>
+                      </Link>
+                      <Link
+                        to={`/ejercicio/${selectedExercise.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-accent text-white px-3.5 py-1.5 text-xs font-bold shadow-xs hover:opacity-95 transition-opacity"
+                      >
+                        <span>Abrir ejercicio completo</span>
+                        <ArrowRight size={13} />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}

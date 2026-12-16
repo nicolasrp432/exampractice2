@@ -37,6 +37,7 @@ import TranslationUnit from '@/components/practice/TranslationUnit'
 import AnkiFlashcardStudio from '@/components/flashcards/AnkiFlashcardStudio'
 import TabStrip, { panelDePestana } from '@/components/common/TabStrip'
 import Plegable from '@/components/common/Plegable'
+import VideoIntroPlayer from '@/components/common/VideoIntroPlayer'
 
 // ─── Tabs config ──────────────────────────────────────────────────────────────
 // El orden es el del trabajo real sobre un ejercicio de examen: leerlo,
@@ -791,6 +792,14 @@ export default function ExerciseDetail() {
           </Link>
         </div>
       </div>
+
+      {/* ── Reproductor de video explicativo al inicio del ejercicio ── */}
+      <VideoIntroPlayer
+        category="ejercicios"
+        itemId={exercise.id}
+        title={exercise.nombre}
+        subtitle={`Explicación inicial en video antes de estudiar la animación y escribir ${exercise.nombre}.c.`}
+      />
 
       {/* ── El recorrido, y dentro las pestañas de ese paso ──
           Antes: diez etiquetas, 1245 px de tira en 848 px de hueco, metidas en

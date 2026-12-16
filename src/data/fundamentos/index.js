@@ -4,10 +4,12 @@ import {
   moduloDeLeccion,
   vecinosFundamento,
 } from './curso.js'
+import { fundamentosParte0 } from './lecciones_parte0.js'
 import { fundamentosParte1 } from './lecciones_parte1.js'
 import { fundamentosParte2 } from './lecciones_parte2.js'
 
 export const FUNDAMENTOS_LECCIONES = {
+  ...fundamentosParte0,
   ...fundamentosParte1,
   ...fundamentosParte2,
 }

@@ -27,6 +27,7 @@ import {
 import clsx from 'clsx'
 import confetti from 'canvas-confetti'
 import TabStrip, { panelDePestana } from '@/components/common/TabStrip'
+import VideoIntroPlayer from '@/components/common/VideoIntroPlayer'
 import LessonView from '@/components/lesson/LessonView'
 import { CodePanel } from '@/components/lesson/panels'
 import EditorDeCodigo from '@/components/editor/EditorDeCodigo'
@@ -436,6 +437,14 @@ export default function LibftDetail() {
           </div>
         </div>
       </div>
+
+      {/* Reproductor de video introductorio para esta función Libft */}
+      <VideoIntroPlayer
+        category="libft"
+        itemId={ficha.id}
+        title={ficha.nombre}
+        subtitle={ficha.resumen}
+      />
 
       {/* 3 pestañas claras sin duplicaciones */}
       <TabStrip uid={uidTabs} tabs={TABS} activa={tab} onChange={setTab} />

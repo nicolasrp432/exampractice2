@@ -28,6 +28,7 @@ import confetti from 'canvas-confetti'
 import { useEjercicio } from '@/hooks/useEjercicio'
 import { catalogo } from '@/data/catalogo'
 import CuandoSeVe from '@/components/common/CuandoSeVe'
+import VideoIntroPlayer from '@/components/common/VideoIntroPlayer'
 import LessonView from '@/components/lesson/LessonView'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
@@ -594,6 +595,14 @@ export default function Fundamentos() {
                   </button>
                 </div>
               </div>
+
+              {/* Reproductor de video introductorio de esta lección */}
+              <VideoIntroPlayer
+                category="fundamentos"
+                itemId={activeLesson.id}
+                title={activeLesson.titulo}
+                subtitle={activeLesson.subtitulo}
+              />
 
               {/* Escenario interactivo 2D / 3D paso a paso con código sincronizado */}
               <LessonView

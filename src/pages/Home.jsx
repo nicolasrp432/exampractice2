@@ -9,6 +9,8 @@ import { catalogo, catalogoPorNivel } from '@/data/catalogo'
 import { catalogoLibft } from '@/data/libft/catalogo'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import { personaDe } from '@/data/exercisePersonas'
+import RoomIcon from '@/components/palace/RoomIcon'
+import Palace3DDropdown from '@/components/palace/Palace3DDropdown'
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 /* Los totales se derivan del catálogo. Estaban a mano aquí y en Sidebar.jsx,
@@ -17,13 +19,13 @@ import { personaDe } from '@/data/exercisePersonas'
 const totalDe = (nivel) => (catalogoPorNivel[nivel] || []).length
 
 const ROOMS = [
-  { nivel: 1, emoji: '🍳', nombre: 'Cocina',      color: 'purple', to: '/ejercicios/1',
+  { nivel: 1, nombre: 'Cocina',      color: 'purple', to: '/ejercicios/1',
     bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-700', bar: 'bg-purple-500', ring: 'ring-purple-100' },
-  { nivel: 2, emoji: '🛋️', nombre: 'Salón',       color: 'green', to: '/ejercicios/2',
+  { nivel: 2, nombre: 'Salón',       color: 'green', to: '/ejercicios/2',
     bg: 'bg-green-50',  border: 'border-green-200',  text: 'text-green-700',  bar: 'bg-green-500',  ring: 'ring-green-100'  },
-  { nivel: 3, emoji: '🛏️', nombre: 'Dormitorio',  color: 'orange', to: '/ejercicios/3',
+  { nivel: 3, nombre: 'Dormitorio',  color: 'orange', to: '/ejercicios/3',
     bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-700', bar: 'bg-orange-500', ring: 'ring-orange-100' },
-  { nivel: 4, emoji: '🔧', nombre: 'Garaje',       color: 'red',  to: '/ejercicios/4',
+  { nivel: 4, nombre: 'Garaje',       color: 'red',  to: '/ejercicios/4',
     bg: 'bg-red-50',    border: 'border-red-200',    text: 'text-red-700',    bar: 'bg-red-500',    ring: 'ring-red-100'    },
 ]
 
@@ -77,7 +79,7 @@ function RoomCard({ room, dominados }) {
         )}
       >
         <div className="flex items-start justify-between">
-          <span className="text-3xl">{room.emoji}</span>
+          <RoomIcon nivel={room.nivel} size={38} />
           <span className={clsx('text-xs font-semibold px-2 py-0.5 rounded-full bg-white/70', room.text)}>
             Nivel {room.nivel}
           </span>
@@ -229,11 +231,11 @@ export default function Home() {
       </motion.section>
 
       {/* ── Palacio de la Memoria ── */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-zinc-800">🏠 Palacio de la Memoria</h2>
-          <Link to="/palacio" className="text-xs text-zinc-400 hover:text-zinc-700 flex items-center gap-1 transition-colors">
-            Ver mapa <ChevronRight size={13} />
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-ink">Palacio de la Memoria</h2>
+          <Link to="/palacio" className="text-xs text-ink-faint hover:text-ink flex items-center gap-1 transition-colors">
+            Abrir Palacio completo <ChevronRight size={13} />
           </Link>
         </div>
         <motion.div
@@ -250,6 +252,13 @@ export default function Home() {
             />
           ))}
         </motion.div>
+
+        <Palace3DDropdown
+          initialRoom="all"
+          defaultOpen={false}
+          title="Escenario 3D del Palacio · 56 imágenes locas"
+          subtitle="Despliega las 4 habitaciones en 3D real y abre el canvas de cualquier ejercicio al instante."
+        />
       </section>
 
       {/* ── 42 Libft · Laboratorio Visual ── */}

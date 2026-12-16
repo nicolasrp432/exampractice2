@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware'
 export const useFundamentosStore = create(
   persist(
     (set) => ({
-      ultimaLeccion: 'memory-pointers',
+      ultimaLeccion: 'what-is-program',
       completadas: {},
       quizzes: {},
 

@@ -17,10 +17,10 @@ const cuerpoDeLetra = (l) => {
   return n <= 2 ? 15 : Math.max(9, Math.min(12, Math.floor(72 / 0.6 / n)))
 }
 
-test('currículo de Fundamentos completo: 5 módulos, 16 lecciones con datos, código y quiz válidos', () => {
-  assert.equal(FUNDAMENTOS_MODULOS.length, 5)
-  assert.equal(TODAS_LAS_LECCIONES_IDS.length, 16)
-  assert.equal(todasLasLeccionesFundamentos.length, 16)
+test('currículo de Fundamentos completo: 6 módulos, 22 lecciones con datos, código y quiz válidos', () => {
+  assert.equal(FUNDAMENTOS_MODULOS.length, 6)
+  assert.equal(TODAS_LAS_LECCIONES_IDS.length, 22)
+  assert.equal(todasLasLeccionesFundamentos.length, 22)
 
   for (const id of TODAS_LAS_LECCIONES_IDS) {
     const item = FUNDAMENTOS_LECCIONES[id]
@@ -46,7 +46,7 @@ test('currículo de Fundamentos completo: 5 módulos, 16 lecciones con datos, c�
   }
 })
 
-test('ninguna de las 16 lecciones de Fundamentos tiene solapes geométricos de texto', () => {
+test('ninguna de las 22 lecciones de Fundamentos tiene solapes geométricos de texto', () => {
   const issues = []
 
   for (const item of todasLasLeccionesFundamentos) {

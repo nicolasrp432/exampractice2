@@ -234,7 +234,7 @@ export default function CommandSearch({ open, onClose }) {
                 <span><kbd className="rounded border border-line bg-surface px-1 font-mono">↑</kbd> <kbd className="rounded border border-line bg-surface px-1 font-mono">↓</kbd> navegar</span>
                 <span><kbd className="rounded border border-line bg-surface px-1 font-mono">↵</kbd> abrir</span>
               </div>
-              <span>16 Fundamentos · 56 Rank 02 · 43 Libft</span>
+              <span>22 Fundamentos · 56 Rank 02 · 43 Libft</span>
             </div>
           </motion.div>
         </div>
