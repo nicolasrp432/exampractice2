@@ -41,13 +41,14 @@ export function displayChar(ch) {
 export function charRow(str, opts = {}) {
   const {
     y = 0, prefix = 'c', terminator = true,
-    toneOf = null, pipsOf = null, subOf = null,
+    toneOf = null, pipsOf = null, subOf = null, rimOf = null,
   } = opts
   const chars = Array.isArray(str) ? str : String(str ?? '').split('')
   const items = chars.map((ch, i) => ({
     key: `${prefix}${i}`,
     x: i, y, h: 1,
     label: displayChar(ch),
+    rim: rimOf ? rimOf(ch, i) : undefined,
     tone: toneOf ? toneOf(ch, i) : 'base',
     hatch: toneOf ? toneOf(ch, i) === 'accent' : false,
     pips: pipsOf ? pipsOf(ch, i) : 0,
@@ -57,7 +58,9 @@ export function charRow(str, opts = {}) {
     items.push({
       key: `${prefix}end`,
       x: chars.length, y, h: 1,
-      label: '\\0', tone: 'ghost',
+      label: '\\0',
+      rim: rimOf ? rimOf('\0', chars.length) : undefined,
+      tone: 'ghost',
     })
   }
   return items
@@ -158,20 +161,26 @@ export function valueBars(values, opts = {}) {
   }))
 }
 
-/** Los 8 bits de un byte, de bit 7 a bit 0 (como se imprimen). */
+/** Los 8 bits de un byte, de bit 7 a bit 0 (como se imprimen).
+ *  Los bits en 0 se dibujan como ranuras planas rebajadas (`flat: true`) y los
+ *  bits en 1 como cubos elevados, con las potencias 128..1 impresas en el borde
+ *  oscuro de la bandeja: la forma física muestra el binario de un vistazo. */
 export function bitRow(value, opts = {}) {
-  const { y = 0, prefix = 'b', bits = 8, toneOf = null, subOf = null } = opts
+  const { y = 0, prefix = 'b', bits = 8, toneOf = null, subOf = null, flatZeros = true } = opts
   const n = Number(value) || 0
   const out = []
   for (let i = bits - 1, col = 0; i >= 0; i--, col++) {
     const bit = (n >> i) & 1
+    const isFlat = flatZeros && bit === 0
     out.push({
       key: `${prefix}${i}`,
       x: col, y, h: 1,
       label: String(bit),
-      // La potencia es el rótulo por defecto, pero en swap_bits o reverse_bits
-      // lo que hay que leer no es 2^i sino de qué mitad viene cada bit.
-      sub: subOf ? subOf(bit, i) : `2^${i}`,
+      rim: String(1 << i),
+      flat: isFlat,
+      hideLabel: isFlat,
+      // Si no se pide `subOf`, el borde oscuro ya enseña 128..1 sin ruido extra.
+      sub: subOf ? subOf(bit, i) : undefined,
       tone: toneOf ? toneOf(bit, i) : bit ? 'accent' : 'base',
       hatch: bit === 1,
     })
@@ -291,4 +300,154 @@ export function badge(key, x, y, label, value, opts = {}) {
     dy,
     tone,
   }
+}
+
+/* ── Nuevos arquetipos visuales (Pila vertical, RAM, Grafos, Dos punteros) ──*/
+
+/**
+ * Arista recta dirigida (o bidireccional) entre dos celdas o nodos espaciales.
+ * Ideal para grafos ponderados, árboles y flechas de puntero a dirección.
+ */
+export function graphEdge(key, from, to, text = '', opts = {}) {
+  const { tone = 'base', bidi = false, dashed = false } = opts
+  return {
+    type: 'edge',
+    key,
+    from: { x: from.x ?? 0, y: from.y ?? 0, z: from.z ?? 1 },
+    to: { x: to.x ?? 0, y: to.y ?? 0, z: to.z ?? 1 },
+    text,
+    tone,
+    bidi,
+    dashed,
+  }
+}
+
+/** Nodo espacial aislado (grafo / árbol) sin bandeja rectangular debajo. */
+export function graphNode(key, x, y, label, opts = {}) {
+  const { z = 0, h = 1, tone = 'base', hatch = false, sub = undefined } = opts
+  return {
+    key,
+    x,
+    y,
+    z,
+    h,
+    label: String(label ?? ''),
+    sub,
+    tone,
+    hatch,
+    noTray: true,
+  }
+}
+
+/**
+ * Torre vertical de pila de llamadas (Recursión / LIFO Stack).
+ * Dibuja el pedestal ("PILA DE LLAMADAS"), la jaula punteada de capacidad,
+ * los marcos apilados en eje Z y etiquetas laterales limpias sin solapes.
+ *
+ * @param {Array<{key?:string, label:string, note?:string, tone?:string, hatch?:boolean, noteTone?:string}>} frames
+ * @param {object} [opts]
+ */
+export function stackFrames(frames = [], opts = {}) {
+  const {
+    x = 0,
+    y = 0,
+    title = 'PILA DE LLAMADAS',
+    capacity = 0,
+    capacityLabel = '',
+    prefix = 'fr',
+  } = opts
+  const items = [
+    {
+      type: 'stackBase',
+      key: `${prefix}_base`,
+      x,
+      y,
+      title,
+      capacity,
+      capacityLabel,
+    },
+  ]
+  frames.forEach((f, idx) => {
+    const isTop = idx === frames.length - 1
+    const tone = f.tone || (isTop ? 'accent' : 'base')
+    items.push({
+      key: f.key || `${prefix}_${idx}`,
+      x,
+      y,
+      z: idx,
+      h: 1,
+      label: String(f.label ?? ''),
+      tone,
+      hatch: f.hatch ?? isTop,
+      noTray: true,
+    })
+    if (f.note) {
+      items.push(
+        callout(`${prefix}_n_${idx}`, x, y, f.note, {
+          z: idx + 0.5,
+          dx: 132,
+          dy: 0,
+          tone: f.noteTone || (isTop ? tone : 'base'),
+        })
+      )
+    }
+  })
+  return items
+}
+
+/**
+ * Banda de memoria RAM con direcciones impresas en el borde oscuro, casillas
+ * vacías rebajadas (`flat: true`) y celdas ocupadas como cubos elevados.
+ *
+ * @param {Array<{addr:string, val?:string|number|null, tone?:string, hatch?:boolean, tag?:string, tagTone?:string}>} slots
+ * @param {object} [opts]
+ */
+export function memorySlab(slots = [], opts = {}) {
+  const { y = 0, prefix = 'm' } = opts
+  const items = []
+  slots.forEach((sl, i) => {
+    const empty = sl.val === null || sl.val === undefined || sl.val === ''
+    items.push({
+      key: sl.key || `${prefix}${i}`,
+      x: i,
+      y,
+      h: 1,
+      label: empty ? '' : String(sl.val),
+      rim: sl.addr !== undefined ? String(sl.addr) : String(i),
+      flat: empty,
+      hideLabel: empty,
+      tone: sl.tone || (empty ? 'ghost' : 'base'),
+      hatch: Boolean(sl.hatch),
+    })
+    if (sl.tag) {
+      items.push(
+        pointer(sl.tagKey || `${prefix}_t_${i}`, i, y, sl.tag, {
+          dy: 68,
+          tone: sl.tagTone || 'base',
+        })
+      )
+    }
+  })
+  return items
+}
+
+/**
+ * Array numerado sobre bandeja arquitectónica con índices impresos en el borde
+ * oscuro (ideal para Dos Punteros, Ventana Deslizante y Búsqueda Binaria).
+ */
+export function indexedArray(values = [], opts = {}) {
+  const { y = 0, prefix = 'idx', toneOf = null, rimOf = null } = opts
+  return values.map((v, i) => {
+    const tone = toneOf ? toneOf(v, i) : 'base'
+    return {
+      key: `${prefix}${i}`,
+      x: i,
+      y,
+      h: 1,
+      label: String(v),
+      rim: rimOf ? rimOf(v, i) : String(i),
+      tone,
+      hatch: tone === 'accent',
+    }
+  })
 }

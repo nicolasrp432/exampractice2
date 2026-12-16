@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Search, ArrowRight, Layers, Code2, Compass, CheckCircle2, X } from 'lucide-react'
+import { Search, ArrowRight, Layers, Code2, Compass, CheckCircle2, GraduationCap, X } from 'lucide-react'
 import clsx from 'clsx'
 import { catalogo } from '@/data/catalogo'
 import { catalogoLibft } from '@/data/libft/catalogo'
+import { FUNDAMENTOS_INDICE } from '@/data/fundamentos/curso'
 import { useProgressStore } from '@/store/progressStore'
 import { useLibftStore } from '@/store/libftStore'
+import { useFundamentosStore } from '@/store/fundamentosStore'
 
 const ROOM_NAME = { 1: 'Cocina · N1', 2: 'Salón · N2', 3: 'Dormitorio · N3', 4: 'Garaje · N4' }
 
@@ -29,6 +31,7 @@ export default function CommandSearch({ open, onClose }) {
 
   const rankProg = useProgressStore((s) => s.ejercicios)
   const libftProg = useLibftStore((s) => s.progreso)
+  const fundDone = useFundamentosStore((s) => s.completadas)
 
   useEffect(() => {
     if (!open) return
@@ -59,16 +62,27 @@ export default function CommandSearch({ open, onClose }) {
       done: libftProg[fn.id]?.estado === 'dominado',
       searchText: `${fn.nombre} ${fn.id} ${fn.resumen} ${fn.regla} ${fn.prototipo} libft ${fn.parte}`.toLowerCase(),
     }))
+    const fundItems = FUNDAMENTOS_INDICE.map((f) => ({
+      id: `fd-${f.id}`,
+      title: f.titulo,
+      subtitle: f.subtitulo,
+      to: `/fundamentos?tema=${f.id}`,
+      group: 'Fundamentos',
+      badge: `Curso ${f.modulo}`,
+      done: Boolean(fundDone[f.id]),
+      searchText: `${f.titulo} ${f.subtitulo} ${f.id} fundamentos curso ${f.modulo}`.toLowerCase(),
+    }))
     return [
       ...STATIC_PAGES.map((p) => ({
         ...p,
         done: false,
         searchText: `${p.title} ${p.subtitle} ${p.badge}`.toLowerCase(),
       })),
+      ...fundItems,
       ...libftItems,
       ...rankItems,
     ]
-  }, [rankProg, libftProg])
+  }, [rankProg, libftProg, fundDone])
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -163,7 +177,9 @@ export default function CommandSearch({ open, onClose }) {
                   {results.map((item, idx) => {
                     const active = idx === cursor
                     const Icon =
-                      item.group === '42 Libft'
+                      item.group === 'Fundamentos'
+                        ? GraduationCap
+                        : item.group === '42 Libft'
                         ? Layers
                         : item.group === 'Exam Rank 02'
                         ? Code2
@@ -218,7 +234,7 @@ export default function CommandSearch({ open, onClose }) {
                 <span><kbd className="rounded border border-line bg-surface px-1 font-mono">↑</kbd> <kbd className="rounded border border-line bg-surface px-1 font-mono">↓</kbd> navegar</span>
                 <span><kbd className="rounded border border-line bg-surface px-1 font-mono">↵</kbd> abrir</span>
               </div>
-              <span>56 Rank 02 · 43 Libft</span>
+              <span>16 Fundamentos · 56 Rank 02 · 43 Libft</span>
             </div>
           </motion.div>
         </div>

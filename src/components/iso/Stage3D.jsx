@@ -206,6 +206,63 @@ function makePillSprite(text, bgCss, fgCss, { scale = 1, borderCss = 'rgba(255,2
   return { sprite, texture: tex, material: mat }
 }
 
+/** Genera una textura para el borde frontal oscuro de una bandeja de memoria o pedestal. */
+function makeRimTexture(rimLabels, spanWorld, bgHex, accentCss = '#d9614a') {
+  const wPx = Math.max(512, Math.min(2048, Math.round(spanWorld * 140)))
+  const hPx = 96
+  const canvas = document.createElement('canvas')
+  canvas.width = wPx
+  canvas.height = hPx
+  const ctx = canvas.getContext('2d')
+
+  ctx.fillStyle = '#' + bgHex.toString(16).padStart(6, '0')
+  ctx.fillRect(0, 0, wPx, hPx)
+
+  // Sutil línea terracota en el borde superior
+  ctx.fillStyle = accentCss
+  ctx.fillRect(0, 0, wPx, 5)
+
+  ctx.font = '700 40px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
+  ctx.fillStyle = '#f8fafc'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  for (const r of rimLabels) {
+    const px = r.u * wPx
+    ctx.fillText(String(r.text), px, hPx * 0.56)
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Genera una textura para un título único centrado en el pedestal de la pila. */
+function makePedestalTitleTexture(title, bgHex) {
+  const wPx = 512
+  const hPx = 96
+  const canvas = document.createElement('canvas')
+  canvas.width = wPx
+  canvas.height = hPx
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#' + bgHex.toString(16).padStart(6, '0')
+  ctx.fillRect(0, 0, wPx, hPx)
+  ctx.fillStyle = '#d9614a'
+  ctx.fillRect(0, 0, wPx, 6)
+  ctx.font = '700 34px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
+  ctx.fillStyle = '#ffffff'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(String(title || ''), wPx / 2, hPx * 0.56)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  tex.needsUpdate = true
+  return tex
+}
+
 /** Crea un grupo de cuadrícula arquitectónica limpia en el suelo. */
 function buildFloorGrid(pal) {
   const group = new THREE.Group()
@@ -271,6 +328,8 @@ const Stage3D = forwardRef(function Stage3D(
 
   const parsed = useMemo(() => {
     const blocks = []
+    const stackBases = []
+    const edges = []
     const windows = []
     const arcs = []
     const callouts = []
@@ -279,12 +338,14 @@ const Stage3D = forwardRef(function Stage3D(
       const _k = it.key ?? `${it.type || 'b'}${i}`
       const copy = { ...it, _k }
       if (it.type === 'badge') badges.push(copy)
+      else if (it.type === 'stackBase') stackBases.push(copy)
+      else if (it.type === 'edge') edges.push(copy)
       else if (it.type === 'window') windows.push(copy)
       else if (it.type === 'arc') arcs.push(copy)
       else if (it.type === 'callout') callouts.push(copy)
       else blocks.push(copy)
     })
-    return { blocks, windows, arcs, callouts, badges }
+    return { blocks, stackBases, edges, windows, arcs, callouts, badges }
   }, [items])
 
   // Referencias mutables del motor Three.js
@@ -428,18 +489,22 @@ const Stage3D = forwardRef(function Stage3D(
     const floorGroup = buildFloorGrid(pal)
     scene.add(floorGroup)
 
+    const stackBaseGroup = new THREE.Group()
     const trayGroup = new THREE.Group()
     const windowGroup = new THREE.Group()
+    const edgeGroup = new THREE.Group()
     const arcGroup = new THREE.Group()
-    scene.add(trayGroup, windowGroup, arcGroup)
+    scene.add(stackBaseGroup, trayGroup, windowGroup, edgeGroup, arcGroup)
 
     const eng = engineRef.current
     eng.scene = scene
     eng.camera = camera
     eng.renderer = renderer
     eng.floorGroup = floorGroup
+    eng.stackBaseGroup = stackBaseGroup
     eng.trayGroup = trayGroup
     eng.windowGroup = windowGroup
+    eng.edgeGroup = edgeGroup
     eng.arcGroup = arcGroup
     eng.shadowPlane = shadowPlane
     eng.blocksMap = new Map()
@@ -609,12 +674,13 @@ const Stage3D = forwardRef(function Stage3D(
       const x = (it.x ?? 0) * CELL_STEP
       const z = (it.y ?? 0) * CELL_STEP
       const baseY = (it.z ?? 0) * HEIGHT_UNIT
-      const h = Math.max(0.45, (it.h ?? 1) * HEIGHT_UNIT)
+      const isFlat = Boolean(it.flat)
+      const h = isFlat ? 0.05 : Math.max(0.45, (it.h ?? 1) * HEIGHT_UNIT)
       const dimmed = isDim(it._k)
       const tone = it.tone || 'base'
       const isGhost = tone === 'ghost'
-      const active = !dimmed && (tone === 'accent' || Boolean(it.hatch))
-      const lift = dimmed
+      const active = !dimmed && !isFlat && (tone === 'accent' || Boolean(it.hatch))
+      const lift = dimmed || isFlat
         ? 0
         : active
         ? 0.28
@@ -622,16 +688,21 @@ const Stage3D = forwardRef(function Stage3D(
         ? 0.16
         : 0
 
-      // Agrupar filas en y para dibujar la bandeja de memoria debajo
-      const rowKey = Math.round((it.y ?? 0) * 10)
-      if (!rowsByY.has(rowKey)) rowsByY.set(rowKey, { y: it.y ?? 0, minX: it.x ?? 0, maxX: it.x ?? 0, count: 0 })
-      const rowInfo = rowsByY.get(rowKey)
-      rowInfo.minX = Math.min(rowInfo.minX, it.x ?? 0)
-      rowInfo.maxX = Math.max(rowInfo.maxX, it.x ?? 0)
-      rowInfo.count += 1
+      // Agrupar filas en y (z===0 y !noTray) para dibujar la bandeja de memoria debajo
+      if ((it.z ?? 0) === 0 && !it.noTray) {
+        const rowKey = Math.round((it.y ?? 0) * 10)
+        if (!rowsByY.has(rowKey)) rowsByY.set(rowKey, { y: it.y ?? 0, minX: it.x ?? 0, maxX: it.x ?? 0, count: 0, rims: [] })
+        const rowInfo = rowsByY.get(rowKey)
+        rowInfo.minX = Math.min(rowInfo.minX, it.x ?? 0)
+        rowInfo.maxX = Math.max(rowInfo.maxX, it.x ?? 0)
+        rowInfo.count += 1
+        if (it.rim !== undefined && it.rim !== null && it.rim !== '') {
+          rowInfo.rims.push({ x: it.x ?? 0, text: String(it.rim) })
+        }
+      }
 
       const tPal = toneOf(pal, tone, dimmed)
-      const sig = `${it.label ?? ''}|${tone}|${dimmed}|${Boolean(it.hatch)}|${h.toFixed(2)}|${it.pips || 0}|${it.sub ?? ''}|${theme}`
+      const sig = `${it.label ?? ''}|${tone}|${dimmed}|${Boolean(it.hatch)}|${isFlat}|${Boolean(it.hideLabel)}|${h.toFixed(2)}|${it.pips || 0}|${it.sub ?? ''}|${theme}`
       let entry = eng.blocksMap.get(it._k)
 
       if (!entry) {
@@ -661,20 +732,44 @@ const Stage3D = forwardRef(function Stage3D(
 
       if (entry.sig !== sig) {
         entry.sig = sig
-        // Limpiar geometría previa del bloque conservando su posición interpolada
         while (entry.group.children.length > 0) {
           const ch = entry.group.children[0]
           entry.group.remove(ch)
           disposeObject3D(ch)
         }
 
+        if (isFlat) {
+          // Casilla vacía / bit 0 rebajada sobre la bandeja (estilo referencia)
+          const padGeo = new THREE.BoxGeometry(BLOCK_FOOT * 0.9, 0.045, BLOCK_FOOT * 0.9)
+          const padMat = new THREE.MeshStandardMaterial({
+            color: tone === 'accent' ? pal.accent.top : pal.ghost.top,
+            roughness: 0.7,
+            transparent: true,
+            opacity: tone === 'accent' ? 0.22 : 0.75,
+          })
+          const pad = new THREE.Mesh(padGeo, padMat)
+          pad.position.y = 0.165
+          pad.receiveShadow = true
+          entry.group.add(pad)
+
+          const rimOutline = new THREE.LineSegments(
+            new THREE.EdgesGeometry(padGeo),
+            new THREE.LineBasicMaterial({
+              color: tone === 'accent' ? pal.accent.top : 0xd9614a,
+              transparent: true,
+              opacity: dimmed ? 0.25 : 0.55,
+            })
+          )
+          rimOutline.position.copy(pad.position)
+          entry.group.add(rimOutline)
+        } else {
         const geo = new THREE.BoxGeometry(BLOCK_FOOT, h, BLOCK_FOOT)
-        const topTex = makeFaceTexture(it.label, tPal.top, tPal.text, {
+        const topTex = makeFaceTexture(it.hideLabel ? '' : it.label, tPal.top, tPal.text, {
           hatch: Boolean(it.hatch) && !dimmed,
           isGhost,
         })
-        const sideTex = h >= HEIGHT_UNIT * 1.6
-          ? makeFaceTexture(it.label, tPal.side, tPal.text, { isGhost })
+        const sideTex = h >= HEIGHT_UNIT * 1.4 || (it.z ?? 0) > 0
+          ? makeFaceTexture(it.hideLabel ? '' : it.label, tPal.side, tPal.text, { isGhost })
           : null
 
         const sideMat = new THREE.MeshStandardMaterial({
@@ -765,6 +860,7 @@ const Stage3D = forwardRef(function Stage3D(
           }
           entry.group.add(pipsGroup)
         }
+        }
 
         // Sub-etiqueta en el borde frontal de la celda (ej. índice, dirección o bit)
         if (it.sub !== undefined && it.sub !== null && String(it.sub).trim() !== '') {
@@ -791,6 +887,55 @@ const Stage3D = forwardRef(function Stage3D(
       }
     }
 
+    // ── B0. Pedestales de Pila de Llamadas (Recursión / Pilas) ───────────────
+    while (eng.stackBaseGroup.children.length > 0) {
+      const ch = eng.stackBaseGroup.children[0]
+      eng.stackBaseGroup.remove(ch)
+      disposeObject3D(ch)
+    }
+    for (const sb of parsed.stackBases) {
+      const wx = (sb.x ?? 0) * CELL_STEP
+      const wz = (sb.y ?? 0) * CELL_STEP
+      const size = BLOCK_FOOT * 2.25
+      const skirtH = 0.26
+      const titleTex = makePedestalTitleTexture(sb.title || 'PILA DE LLAMADAS', pal.trayRim)
+      const rimPlain = new THREE.MeshStandardMaterial({ color: pal.trayRim, roughness: 0.48 })
+      const rimFront = new THREE.MeshStandardMaterial({ map: titleTex, roughness: 0.45 })
+      const rimTop = new THREE.MeshStandardMaterial({ color: pal.trayTop, roughness: 0.4 })
+      const rimMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(size, skirtH, size),
+        [rimPlain, rimPlain, rimTop, rimPlain, rimFront, rimPlain]
+      )
+      rimMesh.position.set(wx, skirtH / 2, wz)
+      rimMesh.castShadow = true
+      rimMesh.receiveShadow = true
+      eng.stackBaseGroup.add(rimMesh)
+
+      const accentBorder = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(size * 0.9, 0.02, size * 0.9)),
+        new THREE.LineBasicMaterial({ color: pal.accent.top, transparent: true, opacity: 0.65 })
+      )
+      accentBorder.position.set(wx, skirtH + 0.01, wz)
+      eng.stackBaseGroup.add(accentBorder)
+
+      if (sb.capacity > 0) {
+        const cageH = sb.capacity * HEIGHT_UNIT + 0.14
+        const cageGeo = new THREE.BoxGeometry(BLOCK_FOOT + 0.18, cageH, BLOCK_FOOT + 0.18)
+        const cageLines = new THREE.LineSegments(
+          new THREE.EdgesGeometry(cageGeo),
+          new THREE.LineBasicMaterial({ color: pal.edge, transparent: true, opacity: 0.45 })
+        )
+        cageLines.position.set(wx, skirtH + cageH / 2, wz)
+        eng.stackBaseGroup.add(cageLines)
+
+        if (sb.capacityLabel) {
+          const { sprite } = makePillSprite(sb.capacityLabel, '#1e293b', '#ffffff', { scale: 0.8 })
+          sprite.position.set(wx - BLOCK_FOOT * 1.45, skirtH + cageH * 0.9, wz)
+          eng.stackBaseGroup.add(sprite)
+        }
+      }
+    }
+
     // ── B. Bandejas arquitectónicas de memoria bajo cada fila (estilo referencia) ──
     while (eng.trayGroup.children.length > 0) {
       const ch = eng.trayGroup.children[0]
@@ -799,34 +944,46 @@ const Stage3D = forwardRef(function Stage3D(
     }
 
     for (const row of rowsByY.values()) {
-      if (row.count < 1) continue
+      if (row.count < 2 && row.rims.length === 0) continue
       const spanX = (row.maxX - row.minX) * CELL_STEP + BLOCK_FOOT + 0.62
       const centerX = ((row.minX + row.maxX) / 2) * CELL_STEP
       const centerZ = row.y * CELL_STEP
       const depthZ = BLOCK_FOOT + 0.56
+      const hasRims = row.rims.length > 0
+      const rimH = hasRims ? 0.2 : 0.1
 
-      // Base oscura tipo placa de memoria (referencia visual)
-      const rimGeo = new THREE.BoxGeometry(spanX + 0.08, 0.1, depthZ + 0.08)
-      const rimMat = new THREE.MeshStandardMaterial({
+      const rimGeo = new THREE.BoxGeometry(spanX + 0.08, rimH, depthZ + 0.08)
+      const rimPlain = new THREE.MeshStandardMaterial({
         color: pal.trayRim,
         roughness: 0.5,
         metalness: 0.1,
       })
-      const rim = new THREE.Mesh(rimGeo, rimMat)
-      rim.position.set(centerX, 0.05, centerZ)
+      let rimMats = rimPlain
+      if (hasRims) {
+        const mapped = row.rims.map((rm) => ({
+          text: rm.text,
+          u: ((rm.x * CELL_STEP - (centerX - (spanX + 0.08) / 2)) / (spanX + 0.08)),
+        }))
+        const frontTex = makeRimTexture(mapped, spanX + 0.08, pal.trayRim)
+        const rimFront = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.45 })
+        rimMats = [rimPlain, rimPlain, rimPlain, rimPlain, rimFront, rimPlain]
+      }
+
+      const rim = new THREE.Mesh(rimGeo, rimMats)
+      rim.position.set(centerX, rimH / 2, centerZ)
       rim.receiveShadow = true
       rim.castShadow = true
       eng.trayGroup.add(rim)
 
       // Plataforma blanca/marfil superior
-      const deckGeo = new THREE.BoxGeometry(spanX, 0.06, depthZ)
+      const deckGeo = new THREE.BoxGeometry(spanX, 0.055, depthZ)
       const deckMat = new THREE.MeshStandardMaterial({
         color: pal.trayTop,
         roughness: 0.4,
         metalness: 0.02,
       })
       const deck = new THREE.Mesh(deckGeo, deckMat)
-      deck.position.set(centerX, 0.115, centerZ)
+      deck.position.set(centerX, rimH + 0.015, centerZ)
       deck.receiveShadow = true
       eng.trayGroup.add(deck)
     }
@@ -876,6 +1033,67 @@ const Stage3D = forwardRef(function Stage3D(
         eng.windowGroup.add(sprite)
       }
     }
+
+    // ── C5. Aristas rectas dirigidas / ponderadas (grafos, árboles, punteros) ─
+    while (eng.edgeGroup.children.length > 0) {
+      const ch = eng.edgeGroup.children[0]
+      eng.edgeGroup.remove(ch)
+      disposeObject3D(ch)
+    }
+
+    parsed.edges.forEach((ed) => {
+      const dimmed = isDim(ed._k)
+      const tone = ed.tone || 'base'
+      const tPal = toneOf(pal, tone, dimmed)
+      const colorHex = tone === 'base' ? pal.edge : tPal.top
+      const p1 = new THREE.Vector3(
+        (ed.from?.x ?? 0) * CELL_STEP,
+        Math.max(0.45, (ed.from?.z ?? 1) * HEIGHT_UNIT) + 0.16,
+        (ed.from?.y ?? 0) * CELL_STEP
+      )
+      const p2 = new THREE.Vector3(
+        (ed.to?.x ?? 0) * CELL_STEP,
+        Math.max(0.45, (ed.to?.z ?? 1) * HEIGHT_UNIT) + 0.16,
+        (ed.to?.y ?? 0) * CELL_STEP
+      )
+      const dir = new THREE.Vector3().subVectors(p2, p1)
+      const len = dir.length()
+      if (len < 0.05) return
+      const unit = dir.clone().normalize()
+      const inset = Math.min(len * 0.25, 0.62)
+      const start = p1.clone().addScaledVector(unit, inset)
+      const end = p2.clone().addScaledVector(unit, -inset)
+      const segLen = Math.max(0.1, start.distanceTo(end))
+
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.036, segLen, 10),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, transparent: dimmed, opacity: dimmed ? 0.35 : 0.95 })
+      )
+      shaft.position.copy(start).lerp(end, 0.5)
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), unit)
+      eng.edgeGroup.add(shaft)
+
+      const addHead = (pos, vec) => {
+        const head = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.26, 12),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })
+        )
+        head.position.copy(pos)
+        head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vec)
+        eng.edgeGroup.add(head)
+      }
+      addHead(end, unit)
+      if (ed.bidi) addHead(start, unit.clone().negate())
+
+      if (ed.text) {
+        const pillBg = tone === 'base' ? (theme === 'dark' ? '#1e2430' : '#f1ede5') : tPal.pill
+        const pillFg = tone === 'base' ? (theme === 'dark' ? '#f8fafc' : '#1e293b') : tPal.pillFg
+        const { sprite } = makePillSprite(ed.text, pillBg, pillFg, { scale: 0.86 })
+        const mid = start.clone().lerp(end, 0.5)
+        sprite.position.set(mid.x, mid.y + 0.3, mid.z)
+        eng.edgeGroup.add(sprite)
+      }
+    })
 
     // ── D. Arcos curvos 3D con partícula viajera ─────────────────────────────
     while (eng.arcGroup.children.length > 0) {
@@ -1033,9 +1251,16 @@ const Stage3D = forwardRef(function Stage3D(
     for (const it of parsed.blocks) {
       const wx = (it.x ?? 0) * CELL_STEP
       const wz = (it.y ?? 0) * CELL_STEP
-      const wh = Math.max(0.45, (it.h ?? 1) * HEIGHT_UNIT) + 0.35
+      const wy = (it.z ?? 0) * HEIGHT_UNIT
+      const wh = wy + (it.flat ? 0.2 : Math.max(0.45, (it.h ?? 1) * HEIGHT_UNIT) + 0.35)
       includePoint(wx - 0.85, 0, wz - 0.85)
       includePoint(wx + 0.85, wh, wz + 0.85)
+    }
+    for (const sb of parsed.stackBases) {
+      const wx = (sb.x ?? 0) * CELL_STEP
+      const wz = (sb.y ?? 0) * CELL_STEP
+      includePoint(wx - 1.5, 0, wz - 1.5)
+      includePoint(wx + 1.5, Math.max(1, sb.capacity || 3) * HEIGHT_UNIT + 0.6, wz + 1.5)
     }
     for (const c of parsed.callouts) {
       const wx = (c.x ?? 0) * CELL_STEP

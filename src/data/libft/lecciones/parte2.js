@@ -5,6 +5,7 @@ import {
   nodeRow,
   pointer,
   rangeWindow,
+  stackFrames,
 } from '../../../components/iso/scenes.js'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -329,8 +330,8 @@ al principio ni al final.`,
         ],
         caption: 'start empieza en 0 buscando el primer carácter ajeno a set.',
         scene: () => [
-          ...charRow('--a-b--', { terminator: true, toneOf: (_c, i) => (i === 0 ? 'accent' : 'base') }),
-          pointer('ps', 0, 0, 'start = 0', { dy: 62, tone: 'accent' }),
+          ...charRow('--a-b--', { terminator: true, rimOf: (_c, i) => String(i), toneOf: (_c, i) => (i === 0 ? 'accent' : 'base') }),
+          pointer('ps', 0, 0, 'start = 0', { dy: 64, tone: 'accent' }),
           badge('b', 0, 0, 'set:', '"-"', { tone: 'accent' }),
         ],
       },
@@ -345,8 +346,8 @@ al principio ni al final.`,
         ],
         caption: 'Prefijo recortado hasta start = 2.',
         scene: () => [
-          ...charRow('--a-b--', { terminator: true, toneOf: (_c, i) => (i < 2 ? 'err' : i === 2 ? 'ok' : 'base') }),
-          pointer('ps', 2, 0, 'start = 2', { dy: 62, tone: 'ok' }),
+          ...charRow('--a-b--', { terminator: true, rimOf: (_c, i) => String(i), toneOf: (_c, i) => (i < 2 ? 'err' : i === 2 ? 'ok' : 'base') }),
+          pointer('ps', 2, 0, 'start = 2', { dy: 64, tone: 'ok' }),
           badge('b', 0, 0, 'prefijo:', 'recorta [0..1]', { tone: 'err' }),
         ],
       },
@@ -362,10 +363,10 @@ al principio ni al final.`,
         ],
         caption: 'Ventana limpia [start..end-1] = "a-b".',
         scene: () => [
-          ...charRow('--a-b--', { terminator: true, toneOf: (_c, i) => (i >= 2 && i < 5 ? 'ok' : 'err') }),
+          ...charRow('--a-b--', { terminator: true, rimOf: (_c, i) => String(i), toneOf: (_c, i) => (i >= 2 && i < 5 ? 'ok' : 'err') }),
           rangeWindow('wt', 2, 4, 0, '', { tone: 'ok' }),
-          pointer('ps', 2, 0, 'start=2', { dy: 62, tone: 'ok' }),
-          pointer('pe', 5, 0, 'end=5', { dy: 62, tone: 'accent' }),
+          pointer('ps', 2, 0, 'start=2', { dy: 64, tone: 'ok' }),
+          pointer('pe', 5, 0, 'end=5', { dy: 64, tone: 'accent' }),
           badge('b', 0, 0, 'núcleo:', '"a-b" (end-start=3)', { tone: 'ok' }),
         ],
       },
@@ -1358,9 +1359,14 @@ Envía el número entero 'n' al file descriptor dado.`,
         ],
         caption: 'La pila de llamadas descompone el número de derecha a izquierda.',
         scene: () => [
-          ...nodeRow(['42', '4'], { prefix: 'st', toneOf: (_t, i) => (i === 1 ? 'accent' : 'info') }).slice(0, 2),
-          arc('rec', { x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 1 }, '/ 10', { tone: 'accent' }),
-          badge('b', 0, 0, 'stack:', '42 → 4', { tone: 'info' }),
+          ...stackFrames(
+            [
+              { key: 'p0', label: 'putnbr(42)', note: "espera → '2'", tone: 'base' },
+              { key: 'p1', label: 'putnbr(4)', note: '4 <= 9 · base', tone: 'accent', hatch: true },
+            ],
+            { title: 'PILA DE LLAMADAS', capacity: 3, capacityLabel: 'baja con / 10' }
+          ),
+          badge('b', 0, 0, 'fd:', '"-" (esperando dígitos)', { tone: 'info' }),
         ],
       },
       {
@@ -1371,9 +1377,14 @@ Envía el número entero 'n' al file descriptor dado.`,
         datos: [{ label: 'fd recibe', valor: "'4'", activo: true }],
         caption: 'El dígito más alto sale primero al tocar fondo.',
         scene: () => [
-          ...charRow(['-', '4', '?'], { terminator: false, toneOf: (_c, i) => (i <= 1 ? 'ok' : 'ghost') }),
-          pointer('p', 1, 0, "putchar('4')", { dy: 62, tone: 'ok' }),
-          badge('b', 0, 0, 'base 4:', "escribe '4'", { tone: 'ok' }),
+          ...stackFrames(
+            [
+              { key: 'p0', label: 'putnbr(42)', note: "pendiente: '2'", tone: 'base' },
+              { key: 'p1', label: 'putnbr(4)', note: "escribe '4' ✓", tone: 'ok', hatch: false },
+            ],
+            { title: 'PILA DE LLAMADAS', capacity: 3, capacityLabel: 'toca fondo' }
+          ),
+          badge('b', 0, 0, 'fd:', '"-4"', { tone: 'ok' }),
         ],
       },
       {
@@ -1384,10 +1395,13 @@ Envía el número entero 'n' al file descriptor dado.`,
         datos: [{ label: 'fd recibe', valor: "'2'", activo: true }],
         caption: 'Las unidades salen después de las decenas.',
         scene: () => [
-          ...charRow(['-', '4', '2'], { terminator: false, toneOf: () => 'ok' }),
-          arc('up', { x: 1, y: 0, z: 1 }, { x: 2, y: 0, z: 1 }, 'luego %10', { tone: 'ok' }),
-          pointer('p', 2, 0, "putchar('2')", { dy: 62, tone: 'ok' }),
-          badge('b', 0, 0, '42 % 10:', "escribe '2'", { tone: 'ok' }),
+          ...stackFrames(
+            [
+              { key: 'p0', label: 'putnbr(42)', note: "42%10 → '2' ✓", tone: 'ok', hatch: false },
+            ],
+            { title: 'PILA DE LLAMADAS', capacity: 3, capacityLabel: 'desenrolla ↑' }
+          ),
+          badge('b', 0, 0, 'fd:', '"-42" ✓', { tone: 'ok' }),
         ],
       },
       {

@@ -1,704 +1,816 @@
-import { useState, useMemo, lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  GraduationCap, ArrowRight, CheckCircle2, Circle, Sparkles, Box,
-  Binary, Network, Layers, Terminal, ToggleLeft, HelpCircle, Trophy,
-  Play, BookOpen, Lightbulb, Zap, Code2, Check, X, Brain, Compass, ShieldAlert, Cpu
+  GraduationCap,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Folder,
+  FolderOpen,
+  FileText,
+  ChevronRight,
+  ChevronDown,
+  BookOpen,
+  Brain,
+  Trophy,
+  Sparkles,
+  Lightbulb,
+  Check,
+  X,
+  Compass,
+  Code2,
+  Menu,
+  ExternalLink,
 } from 'lucide-react'
 import clsx from 'clsx'
 import confetti from 'canvas-confetti'
 import { useEjercicio } from '@/hooks/useEjercicio'
 import { catalogo } from '@/data/catalogo'
 import CuandoSeVe from '@/components/common/CuandoSeVe'
-
-// Los cuatro traen three.js: 512 KB que se descargaban al abrir la página
-// aunque los visores estén por debajo del pliegue. Ahora llegan cuando el
-// alumno se acerca a ellos.
-const Memory3DVisualizer = lazy(() => import('@/components/three/Memory3DVisualizer'))
-const BitSwitches3D = lazy(() => import('@/components/three/BitSwitches3D'))
-const LinkedList3D = lazy(() => import('@/components/three/LinkedList3D'))
-/* Los dos pilares que no tenían nada que tocar. No son visores 3D: reutilizan
-   `IsometricStage`, el mismo escenario de las 56 lecciones, así que pesan
-   kilobytes y no megas. */
-const ArgvExplorer = lazy(() => import('@/components/iso/ArgvExplorer'))
-const AsciiExplorer = lazy(() => import('@/components/iso/AsciiExplorer'))
-const FlagExplorer = lazy(() => import('@/components/iso/FlagExplorer'))
-const StackFrames3DVisualizer = lazy(() => import('@/components/three/StackFrames3DVisualizer'))
-
-function Cargando3D() {
-  return (
-    <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-zinc-200 text-sm text-zinc-400">
-      Preparando el modelo 3D…
-    </div>
-  )
-}
-
-/** Un visor 3D que no se descarga hasta que se va a ver. */
-function Visor({ children }) {
-  return (
-    <CuandoSeVe aviso={<Cargando3D />}>
-      <Suspense fallback={<Cargando3D />}>{children}</Suspense>
-    </CuandoSeVe>
-  )
-}
+import LessonView from '@/components/lesson/LessonView'
 import RecorridoOficial from '@/components/trace/RecorridoOficial'
 import AlgorithmThinkingGuide from '@/components/exercise/AlgorithmThinkingGuide'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import { personaDe } from '@/data/exercisePersonas'
-import { PATTERN_ARCHETYPES } from '@/data/exerciseThinkingRegistry'
+import {
+  FUNDAMENTOS_MODULOS,
+  FUNDAMENTOS_LECCIONES,
+  TODAS_LAS_LECCIONES_IDS,
+  leccionFundamentoDe,
+  moduloDeLeccion,
+  vecinosFundamento,
+  todasLasLeccionesFundamentos,
+} from '@/data/fundamentos'
+import { useFundamentosStore } from '@/store/fundamentosStore'
 
-/**
- * El ejercicio del examen que mejor enseña cada pilar.
- *
- * Solo para los que no tenían nada. Donde ya hay un visor que funciona
- * —memoria, bits, stack, listas— no se toca: cambiarlo por esto sería tirar
- * algo que explica bien para poner otra cosa que también explica bien.
- *
- *   ascii-numbers → `rot_13` desplaza cada letra 13 posiciones: el bucle
- *                   enseña el carácter y su número a la vez.
- *   argc-argv     → `do_op` recibe TRES argumentos, así que se ve que argv no
- *                   es «el argumento» sino una fila de ellos.
- *   flags-state   → `str_capitalizer` lleva una bandera `capitalize` que se
- *                   enciende y se apaga mientras recorre la frase.
- */
-const EJERCICIO_DEL_PILAR = {
-  'ascii-numbers': 'rot_13',
-  'argc-argv': 'do_op',
-  'flags-state': 'str_capitalizer',
-}
+/* ─────────────────────────────────────────────────────────────────────────────
+   Laboratorios interactivos diferidos (Three.js + exploradores ISO).
+   Se conservan íntegros los 7 laboratorios existentes y se cargan solo al
+   entrar en la lección que los usa.
+   ──────────────────────────────────────────────────────────────────────────── */
+const Memory3DVisualizer = lazy(() => import('@/components/three/Memory3DVisualizer'))
+const BitSwitches3D = lazy(() => import('@/components/three/BitSwitches3D'))
+const LinkedList3D = lazy(() => import('@/components/three/LinkedList3D'))
+const StackFrames3DVisualizer = lazy(() => import('@/components/three/StackFrames3DVisualizer'))
+const ArgvExplorer = lazy(() => import('@/components/iso/ArgvExplorer'))
+const AsciiExplorer = lazy(() => import('@/components/iso/AsciiExplorer'))
+const FlagExplorer = lazy(() => import('@/components/iso/FlagExplorer'))
 
-function PilarConEjercicio({ id }) {
-  // Diferido: esta página tiraba de `@/data/index`, que importa los 56
-  // ejercicios de forma estática, así que abrir Fundamentos descargaba 498 KB
-  // de datos para enseñar tres recorridos.
-  const { ejercicio } = useEjercicio(id)
-  if (!ejercicio) return null
-  const persona = personaDe(id)
+function CargandoLab() {
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <MnemonicAvatar exerciseId={id} emoji={ejercicio.emoji} alt={id} size="sm" />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <h3 className="text-sm font-bold text-zinc-800">Míralo en un ejercicio del examen</h3>
-            <Link to={`/ejercicio/${id}`} className="text-xs font-semibold text-blue-600 hover:underline">
-              {id} →
-            </Link>
-          </div>
-          {persona?.regla && (
-            <p className="text-[11px] font-mono text-zinc-500">{persona.regla}</p>
-          )}
-        </div>
-      </div>
-      <RecorridoOficial exercise={ejercicio} />
+    <div className="flex h-[320px] items-center justify-center rounded-xl border border-dashed border-line text-sm text-ink-faint bg-sunk">
+      Preparando laboratorio interactivo…
     </div>
   )
 }
 
-// ─── 8 Pilares Fundamentales ───────────────────────────────────────────────────
-const FUNDAMENTALS_MODULES = [
-  {
-    id: 'memory-pointers',
-    title: '1. Memoria RAM y Punteros',
-    subtitle: 'La base física de todo programa en C',
-    icon: Box,
-    color: 'from-blue-500 to-indigo-600',
-    tagColor: 'bg-blue-50 text-blue-700 border-blue-200',
-    summary: 'La memoria es una hilera de casillas numeradas (direcciones). Una variable guarda un valor; un puntero guarda el número de casilla.',
-    analogy: 'Imagina casilleros de correos: cada uno tiene un número de casillero (0x1000) y dentro hay una carta (valor 42). Un puntero es un papelito que dice "mira el casillero 0x1000".',
-    keys: [
-      { code: 'int x = 42;', desc: 'Crea un casillero para x con el valor 42' },
-      { code: 'int *ptr = &x;', desc: '&x obtiene la dirección física del casillero; ptr la guarda' },
-      { code: '*ptr = 100;', desc: 'Desreferenciar (*): abre el casillero que apunta ptr y cambia su valor a 100' },
-    ],
-    interactive3D: 'memory',
-    quiz: {
-      question: 'Si tenemos "int a = 5; int *p = &a;", ¿qué hace la instrucción "*p = *p + 1;"?',
-      options: [
-        'Aumenta la dirección de memoria de "a" en 1',
-        'Cambia el valor guardado dentro de "a" de 5 a 6',
-        'Crea una copia de "a" en el montón',
-      ],
-      correct: 1,
-      explanation: 'El asterisco (*) significa "ve al casillero y accede al valor que contiene". Por tanto, suma 1 al contenido de a (5 + 1 = 6).'
-    }
-  },
-  {
-    id: 'strings-null',
-    title: '2. Strings y el Carácter Nulo (\\0)',
-    subtitle: 'Cómo C sabe cuándo termina un texto',
-    icon: Terminal,
-    color: 'from-purple-500 to-pink-600',
-    tagColor: 'bg-purple-50 text-purple-700 border-purple-200',
-    summary: 'En C no existen los "strings mágicos". Un string es solo un array de chars continuos que termina obligatoriamente con el byte 0 (\'\\0\').',
-    analogy: 'Es como un tren de vagones con letras. El último vagón es un vagón vacío con la luz apagada (\\0). El revisor camina vagón por vagón hasta que ve la luz apagada.',
-    keys: [
-      { code: 'while (*str != \'\\0\')', desc: 'Avanza mientras el char actual no sea el fin de cadena' },
-      { code: 'while (*str)', desc: 'Equivalente y más limpio: en C, \'\\0\' es 0 (falso), cualquier otra letra es verdadero' },
-      { code: 'str++', desc: 'Mueve el puntero a la siguiente casilla de memoria (siguiente letra)' },
-    ],
-    interactive3D: 'memory',
-    quiz: {
-      question: '¿Por qué al reservar memoria para copiar "hola" con malloc necesitamos 5 bytes y no 4?',
-      options: [
-        'Por un requisito de alineación de 64 bits en C',
-        'Porque "hola" tiene 4 letras más 1 byte obligatorio para el \'\\0\' final',
-        'Para guardar el tamaño del string al inicio',
-      ],
-      correct: 1,
-      explanation: 'Sin el \'\\0\', funciones como write o printf no sabrán dónde detenerse y seguirán leyendo basura de la memoria.'
-    }
-  },
-  {
-    id: 'bits-bytes',
-    title: '3. El Byte y los 8 Interruptores',
-    subtitle: 'Operaciones binarias a nivel de hardware',
-    icon: Binary,
-    color: 'from-emerald-500 to-teal-600',
-    tagColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    summary: 'Un char / uint8_t es un bloque de 8 interruptores (bits). Cada posición vale 2^n: 128, 64, 32, 16, 8, 4, 2, 1.',
-    analogy: 'Un panel con 8 interruptores de luz. Encender el primero y el tercero (10100000) representa el número 128 + 32 = 160.',
-    keys: [
-      { code: 'val << 1', desc: 'Desplaza bits a la izquierda (equivale a multiplicar por 2)' },
-      { code: 'val >> 1', desc: 'Desplaza bits a la derecha (equivale a dividir entre 2)' },
-      { code: 'val & 1', desc: 'Comprueba si el último bit es 1 (saber si el número es impar)' },
-      { code: '(c >> 4) | (c << 4)', desc: 'swap_bits: intercambia los 4 bits altos con los 4 bits bajos' },
-    ],
-    interactive3D: 'bits',
-    quiz: {
-      question: '¿Qué resultado produce la operación binaria "(1 << 3)"?',
-      options: [
-        '3 (en decimal)',
-        '8 (porque 2^3 = 8, encendiendo el 4º bit)',
-        '13 (en decimal)',
-      ],
-      correct: 1,
-      explanation: 'El bit 1 en posición 0 se mueve 3 posiciones a la izquierda: 1 -> 2 -> 4 -> 8.'
-    }
-  },
-  {
-    id: 'linked-lists',
-    title: '4. Listas Enlazadas (structs & *next)',
-    subtitle: 'Estructuras de datos dinámicas no consecutivas',
-    icon: Network,
-    color: 'from-amber-500 to-orange-600',
-    tagColor: 'bg-amber-50 text-amber-700 border-amber-200',
-    summary: 'A diferencia de los arrays, los elementos de una lista no están juntos en memoria. Cada nodo contiene su dato y una dirección (next) que apunta al siguiente.',
-    analogy: 'Una búsqueda del tesoro: en cada pista encuentras una moneda (data) y una nota que te dice dónde está la siguiente pista (next). La última nota dice "FIN" (NULL).',
-    keys: [
-      { code: 'struct s_list { void *data; struct s_list *next; };', desc: 'Declaración canónica del nodo en la escuela 42' },
-      { code: 'while (curr != NULL)', desc: 'Recorrer la lista hasta que el puntero apunte al vacío' },
-      { code: 'curr = curr->next;', desc: 'Avanzar al siguiente nodo de la cadena' },
-    ],
-    interactive3D: 'list',
-    quiz: {
-      question: '¿Qué ocurre si hacemos "curr = curr->next" cuando curr es NULL?',
-      options: [
-        'El programa vuelve al primer nodo',
-        'Retorna 0 de forma segura',
-        'Segmentation Fault (Crash: desreferenciación de puntero nulo)',
-      ],
-      correct: 2,
-      explanation: 'Acceder a campos de una dirección NULL (0x0) está prohibido por el sistema operativo y provoca un Segfault inmediato.'
-    }
-  },
-  {
-    id: 'ascii-numbers',
-    title: '5. El Código ASCII: Las Letras SON Números',
-    subtitle: 'Manipulación de caracteres sin tablas mágicas',
-    icon: Zap,
-    color: 'from-sky-500 to-blue-600',
-    tagColor: 'bg-sky-50 text-sky-700 border-sky-200',
-    summary: 'En C, el tipo char es simplemente un entero pequeño de 8 bits. \'A\' es el número 65, \'a\' es el número 97 y \'0\' es el número 48.',
-    analogy: 'Para convertir un dígito char \'7\' en su valor int 7, solo restas el offset: \'7\' - \'0\' = 55 - 48 = 7.',
-    keys: [
-      { code: 'c >= \'a\' && c <= \'z\'', desc: 'Detecta si un carácter es letra minúscula' },
-      { code: 'c - 32', desc: 'Convierte minúscula a mayúscula (porque \'a\'(97) - 32 = \'A\'(65))' },
-      { code: 'c - \'0\'', desc: 'Convierte un char numérico en su entero real para ft_atoi' },
-    ],
-    interactive3D: 'ascii',
-    quiz: {
-      question: '¿Cuál es el valor resultante de la expresión: \'c\' - \'a\'?',
-      options: [
-        '2 (la distancia en el alfabeto entre a y c)',
-        '99',
-        'Un carácter de error',
-      ],
-      correct: 0,
-      explanation: '\'c\' es 99 y \'a\' es 97. 99 - 97 = 2. Esta distancia es clave para ejercicios como rot_13 o repeat_alpha.'
-    }
-  },
-  {
-    id: 'stack-heap',
-    title: '6. Stack vs Heap (Memoria Estática vs Malloc)',
-    subtitle: 'El ciclo de vida de las variables',
-    icon: Layers,
-    color: 'from-red-500 to-rose-600',
-    tagColor: 'bg-red-50 text-red-700 border-red-200',
-    summary: 'El Stack guarda variables locales automáticamente y las destruye al salir de la función. El Heap es memoria dinámica reservada con malloc() que vive hasta que la liberes con free().',
-    analogy: 'Stack = Mesa de trabajo rápida: cuando terminas una tarea, la limpias entera. Heap = Almacén permanente: pides un casillero (malloc), guardas cosas, y cuando ya no lo usas debes devolver la llave (free).',
-    keys: [
-      { code: 'int tab[10];', desc: 'Stack: reservado automáticamente, muere al salir de la función' },
-      { code: 'int *tab = malloc(sizeof(int) * 10);', desc: 'Heap: sobrevive entre funciones hasta que hagas free()' },
-      { code: 'free(tab); tab = NULL;', desc: 'Liberar memoria para evitar fugas (memory leaks)' },
-    ],
-    interactive3D: 'stack',
-    quiz: {
-      question: '¿Por qué no podemos retornar la dirección de una variable local "int x = 5; return &x;"?',
-      options: [
-        'Porque el compilador no permite el símbolo & en el return',
-        'Porque "x" vive en el Stack y se destruye en cuanto termina la función (dangling pointer)',
-        'Porque los punteros siempre deben ser de tipo char*',
-      ],
-      correct: 1,
-      explanation: 'Al salir de la función, la pila (stack frame) se desasigna. Retornar &x apunta a memoria que ya no es válida y causará errores impredecibles.'
-    }
-  },
-  {
-    id: 'argc-argv',
-    title: '7. El Esqueleto de un Programa (argc, argv & main)',
-    subtitle: 'Cómo recibe parámetros un ejecutable',
-    icon: Code2,
-    color: 'from-amber-600 to-yellow-600',
-    tagColor: 'bg-amber-50 text-amber-700 border-amber-200',
-    summary: 'En el examen de 42, casi todos los ejercicios de nivel 1 al 3 son programas con main. argc cuenta los argumentos y argv es el array de strings.',
-    analogy: 'argc es el número de cajas recibidas. argv[0] es el nombre del programa; argv[1] es el primer parámetro que escribió el usuario.',
-    keys: [
-      { code: 'if (argc == 2)', desc: 'Comprueba si el usuario pasó exactamente un argumento' },
-      { code: 'write(1, "\\n", 1);', desc: 'En 42: si argc no es el esperado, siempre se imprime solo un salto de línea' },
-      { code: 'return (0);', desc: 'Indica al sistema operativo que el programa terminó con éxito' },
-    ],
-    interactive3D: 'argv',
-    quiz: {
-      question: 'Si ejecutas en la terminal "./a.out hello world", ¿cuánto vale "argc" y qué contiene "argv[1]"?',
-      options: [
-        'argc = 2, argv[1] = "hello world"',
-        'argc = 3, argv[1] = "hello"',
-        'argc = 3, argv[1] = "./a.out"',
-      ],
-      correct: 1,
-      explanation: 'argv[0] = "./a.out", argv[1] = "hello", argv[2] = "world". Total = 3 argumentos.'
-    }
-  },
-  {
-    id: 'flags-state',
-    title: '8. Banderas (Flags) y Control de Estados',
-    subtitle: 'El truco mental para filtrar y limpiar texto',
-    icon: ToggleLeft,
-    color: 'from-teal-600 to-cyan-600',
-    tagColor: 'bg-teal-50 text-teal-700 border-teal-200',
-    summary: 'Una bandera (int flag = 0) es un interruptor mental que recuerda lo que pasó antes mientras recorres un string.',
-    analogy: 'Un semáforo: en epur_str / expand_str, enciendes la luz "flag = 1" cuando encuentras un espacio, pero no lo imprimes hasta que veas la siguiente letra.',
-    keys: [
-      { code: 'int seen[256] = {0};', desc: 'Array de banderas para recordar qué letras ya imprimimos en "inter" o "union"' },
-      { code: 'if (!seen[(unsigned char)str[i]])', desc: 'Solo imprime si la bandera de esa letra estaba apagada' },
-      { code: 'seen[(unsigned char)str[i]] = 1;', desc: 'Marca la letra como vista para no repetirla jamás' },
-    ],
-    interactive3D: 'flags',
-    quiz: {
-      question: 'En los ejercicios "inter" o "union", ¿para qué sirve crear un array "int seen[256] = {0}"?',
-      options: [
-        'Para ordenar los caracteres alfabéticamente',
-        'Para saber en tiempo O(1) si un carácter ya fue impreso y evitar duplicados',
-        'Para almacenar el string resultante',
-      ],
-      correct: 1,
-      explanation: 'Cada carácter ASCII (0 a 255) tiene su propia casilla. Si vista[c] == 0, se imprime y se pone a 1 para que nunca se repita.'
-    }
-  },
-]
+function Visor({ children }) {
+  return (
+    <CuandoSeVe aviso={<CargandoLab />}>
+      <Suspense fallback={<CargandoLab />}>{children}</Suspense>
+    </CuandoSeVe>
+  )
+}
+
+const LAB_TITLES = {
+  'memory-pointers': 'Laboratorio 3D: Memoria RAM, direcciones (&x) y desreferenciación (*ptr)',
+  'memory-string': 'Laboratorio 3D: Cadenas en memoria y el byte nulo \\0',
+  stack: 'Laboratorio 3D: Stack Frames, variables locales y Heap',
+  list: 'Laboratorio 3D: El tren de nodos t_list y punteros next',
+  bits: 'Laboratorio 3D: Los 8 interruptores físicos de un byte',
+  ascii: 'Explorador interactivo: Las letras con su número ASCII delante',
+  flags: 'Explorador interactivo: La misma bandera en tres ejercicios del examen',
+  argv: 'Explorador interactivo: De la línea de órdenes a argc y argv',
+}
+
+function LaboratorioInteractivo({ lab }) {
+  if (!lab) return null
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-soft space-y-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent-ink border border-accent-line">
+            <Sparkles size={15} />
+          </span>
+          <div>
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
+              Laboratorio interactivo
+            </p>
+            <h3 className="text-sm font-bold text-ink">{LAB_TITLES[lab]}</h3>
+          </div>
+        </div>
+        <span className="rounded-full border border-line bg-sunk px-2.5 py-0.5 text-[11px] font-medium text-ink-soft">
+          Experimenta con tus propios valores
+        </span>
+      </div>
+
+      {lab === 'memory-pointers' && (
+        <Visor>
+          <Memory3DVisualizer initialType="pointers" initialText="42 Madrid" />
+        </Visor>
+      )}
+      {lab === 'memory-string' && (
+        <Visor>
+          <Memory3DVisualizer initialType="string" initialText="42 Madrid" />
+        </Visor>
+      )}
+      {lab === 'bits' && (
+        <Visor>
+          <BitSwitches3D initialValue={42} />
+        </Visor>
+      )}
+      {lab === 'stack' && (
+        <Visor>
+          <StackFrames3DVisualizer />
+        </Visor>
+      )}
+      {lab === 'list' && (
+        <Visor>
+          <LinkedList3D initialValues={[42, 13, 7, 99]} />
+        </Visor>
+      )}
+      {lab === 'ascii' && (
+        <Visor>
+          <AsciiExplorer />
+        </Visor>
+      )}
+      {lab === 'flags' && (
+        <Visor>
+          <FlagExplorer />
+        </Visor>
+      )}
+      {lab === 'argv' && (
+        <Visor>
+          <ArgvExplorer />
+        </Visor>
+      )}
+    </section>
+  )
+}
+
+function PilarConEjercicio({ id }) {
+  const { ejercicio } = useEjercicio(id)
+  if (!ejercicio) return null
+  const persona = personaDe(id)
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-soft space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <MnemonicAvatar exerciseId={id} emoji={ejercicio.emoji} alt={id} size="sm" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <h3 className="text-sm font-bold text-ink">
+                Míralo ejecutado en un ejercicio real de 42
+              </h3>
+              <Link
+                to={`/ejercicio/${id}`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline"
+              >
+                {id}
+                <ExternalLink size={11} />
+              </Link>
+            </div>
+            {persona?.regla && (
+              <p className="text-[11px] font-mono text-ink-faint truncate">{persona.regla}</p>
+            )}
+          </div>
+        </div>
+      </div>
+      <RecorridoOficial exercise={ejercicio} />
+    </section>
+  )
+}
+
+/* ── Árbol lateral de capítulos y lecciones (estilo Curso interactivo) ──────── */
+function CourseTree({
+  activeId,
+  completadas,
+  quizzes,
+  openFolders,
+  onToggleFolder,
+  onSelectLesson,
+  totalDone,
+  totalLessons,
+}) {
+  const pct = totalLessons ? Math.round((totalDone / totalLessons) * 100) : 0
+
+  return (
+    <nav aria-label="Temario del curso de fundamentos" className="flex flex-col h-full">
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-line">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
+          <FolderOpen size={14} className="text-accent" />
+          <span>Curso</span>
+        </div>
+        <span className="text-[11px] font-mono text-ink-faint">{totalLessons} lecciones</span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-2 space-y-1">
+        {FUNDAMENTOS_MODULOS.map((mod) => {
+          const isOpen = Boolean(openFolders[mod.id])
+          const modDone = mod.lecciones.filter(
+            (lid) => completadas[lid] || quizzes[lid]?.correct
+          ).length
+          const hasActive = mod.lecciones.includes(activeId)
+
+          return (
+            <div key={mod.id} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => onToggleFolder(mod.id)}
+                aria-expanded={isOpen}
+                className={clsx(
+                  'w-full flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs transition-colors',
+                  hasActive
+                    ? 'text-ink font-bold bg-sunk'
+                    : 'text-ink-soft font-semibold hover:bg-sunk hover:text-ink'
+                )}
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  {isOpen ? (
+                    <ChevronDown size={13} className="shrink-0 text-ink-faint" />
+                  ) : (
+                    <ChevronRight size={13} className="shrink-0 text-ink-faint" />
+                  )}
+                  {isOpen ? (
+                    <FolderOpen
+                      size={14}
+                      className={clsx('shrink-0', hasActive ? 'text-accent' : 'text-ink-faint')}
+                    />
+                  ) : (
+                    <Folder size={14} className="shrink-0 text-ink-faint" />
+                  )}
+                  <span className="truncate">
+                    {mod.numero}. {mod.titulo}
+                  </span>
+                </span>
+                <span
+                  className={clsx(
+                    'shrink-0 font-mono text-[10.5px] tabular-nums',
+                    modDone === mod.lecciones.length ? 'text-ok font-bold' : 'text-ink-faint'
+                  )}
+                >
+                  {modDone}/{mod.lecciones.length}
+                </span>
+              </button>
+
+              {isOpen && (
+                <div className="ml-3.5 pl-2.5 border-l border-line space-y-0.5 py-0.5">
+                  {mod.lecciones.map((lid) => {
+                    const lec = FUNDAMENTOS_LECCIONES[lid]
+                    if (!lec) return null
+                    const isSelected = lid === activeId
+                    const isDone = Boolean(completadas[lid] || quizzes[lid]?.correct)
+
+                    return (
+                      <button
+                        key={lid}
+                        type="button"
+                        onClick={() => onSelectLesson(lid)}
+                        aria-current={isSelected ? 'page' : undefined}
+                        className={clsx(
+                          'w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] transition-all',
+                          isSelected
+                            ? 'bg-accent-soft text-accent-ink font-semibold border border-accent-line shadow-xs'
+                            : 'text-ink-soft hover:bg-sunk hover:text-ink border border-transparent'
+                        )}
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          {isDone ? (
+                            <CheckCircle2 size={13} className="shrink-0 text-ok" />
+                          ) : (
+                            <FileText
+                              size={13}
+                              className={clsx(
+                                'shrink-0',
+                                isSelected ? 'text-accent-ink' : 'text-ink-faint'
+                              )}
+                            />
+                          )}
+                          <span className="truncate">{lec.titulo}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Barra inferior de progreso del curso */}
+      <div className="border-t border-line px-3 py-3 bg-sunk rounded-b-2xl space-y-1.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-semibold text-ink-soft">Progreso</span>
+          <span className="font-mono font-bold text-ink tabular-nums">
+            {totalDone} / {totalLessons}
+          </span>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-line overflow-hidden">
+          <div
+            className="h-full rounded-full bg-accent transition-all duration-300"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+    </nav>
+  )
+}
 
 export default function Fundamentos() {
-  const [activeTab, setActiveTab] = useState('academia') // 'academia' | 'metodo' | 'quizzes'
-
-  /* HABÍA UNA PESTAÑA «LABORATORIO 3D» Y MONTABA LOS MISMOS CUATRO VISORES
-     ----------------------------------------------------------------------
-     Los cuatro componentes 3D ya aparecen dentro del pilar que explican, con
-     los datos de ese pilar. La pestaña los repetía con valores inventados
-     —initialValue={42}, initialValues={[42, 13, 7, 99]}, "42 C School"—, sin
-     concepto detrás y sin nada que los relacionara con lo que el alumno está
-     estudiando. El visor es bueno; verlo suelto no enseña nada.
-
-     Así que el 3D se queda donde significa algo y desaparece donde no. Esto
-     es lo que había de «3D sin sentido»: no los visores, su segunda copia. */
-  const [selectedModuleId, setSelectedModuleId] = useState(FUNDAMENTALS_MODULES[0].id)
-  const [quizAnswers, setQuizAnswers] = useState({})
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [activeTab, setActiveTab] = useState('curso') // 'curso' | 'metodo' | 'quizzes'
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [selectedExerciseExample, setSelectedExerciseExample] = useState('first_word')
 
-  const selectedModule = useMemo(() => {
-    return FUNDAMENTALS_MODULES.find((m) => m.id === selectedModuleId) || FUNDAMENTALS_MODULES[0]
-  }, [selectedModuleId])
+  const ultimaLeccion = useFundamentosStore((s) => s.ultimaLeccion)
+  const completadas = useFundamentosStore((s) => s.completadas)
+  const quizzes = useFundamentosStore((s) => s.quizzes)
+  const setUltimaLeccion = useFundamentosStore((s) => s.setUltimaLeccion)
+  const marcarCompletada = useFundamentosStore((s) => s.marcarCompletada)
+  const toggleCompletada = useFundamentosStore((s) => s.toggleCompletada)
+  const registrarQuiz = useFundamentosStore((s) => s.registrarQuiz)
+
+  const temaParam = searchParams.get('tema')
+  const activeLessonId = useMemo(() => {
+    if (temaParam && FUNDAMENTOS_LECCIONES[temaParam]) return temaParam
+    if (ultimaLeccion && FUNDAMENTOS_LECCIONES[ultimaLeccion]) return ultimaLeccion
+    return TODAS_LAS_LECCIONES_IDS[0]
+  }, [temaParam, ultimaLeccion])
+
+  const activeLesson = useMemo(() => leccionFundamentoDe(activeLessonId), [activeLessonId])
+  const infoModulo = useMemo(() => moduloDeLeccion(activeLessonId), [activeLessonId])
+  const vecinos = useMemo(() => vecinosFundamento(activeLessonId), [activeLessonId])
+
+  const [openFolders, setOpenFolders] = useState(() => {
+    const init = {}
+    FUNDAMENTOS_MODULOS.forEach((m, i) => {
+      init[m.id] = i === 0 || m.lecciones.includes(activeLessonId)
+    })
+    return init
+  })
+
+  // Asegura que el capítulo de la lección activa esté abierto en el árbol
+  useEffect(() => {
+    if (infoModulo?.modulo?.id) {
+      setOpenFolders((prev) =>
+        prev[infoModulo.modulo.id] ? prev : { ...prev, [infoModulo.modulo.id]: true }
+      )
+    }
+  }, [infoModulo])
 
   const { ejercicio: targetExercise } = useEjercicio(selectedExerciseExample)
 
-  const handleQuizAnswer = (moduleId, optionIndex, correctIndex) => {
-    const isCorrect = optionIndex === correctIndex
-    setQuizAnswers((prev) => ({
-      ...prev,
-      [moduleId]: { selected: optionIndex, correct: isCorrect }
-    }))
+  const totalDone = useMemo(
+    () =>
+      TODAS_LAS_LECCIONES_IDS.filter((id) => completadas[id] || quizzes[id]?.correct).length,
+    [completadas, quizzes]
+  )
 
+  const handleSelectLesson = (id) => {
+    setUltimaLeccion(id)
+    setSearchParams({ tema: id }, { replace: true })
+    setActiveTab('curso')
+    setMobileDrawerOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleToggleFolder = (modId) => {
+    setOpenFolders((prev) => ({ ...prev, [modId]: !prev[modId] }))
+  }
+
+  const handleQuizAnswer = (lessonId, optionIndex, correctIndex) => {
+    const isCorrect = optionIndex === correctIndex
+    registrarQuiz(lessonId, optionIndex, isCorrect)
     if (isCorrect) {
       confetti({
-        particleCount: 40,
-        spread: 60,
-        origin: { y: 0.8 },
+        particleCount: 42,
+        spread: 62,
+        origin: { y: 0.78 },
       })
     }
   }
 
+  const isCurrentDone = Boolean(completadas[activeLesson.id] || quizzes[activeLesson.id]?.correct)
+  const prevLesson = vecinos.prev ? FUNDAMENTOS_LECCIONES[vecinos.prev] : null
+  const nextLesson = vecinos.next ? FUNDAMENTOS_LECCIONES[vecinos.next] : null
+
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-6">
-      {/* Header Didáctico */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-zinc-200 pb-6">
-        <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-zinc-900 text-white flex items-center justify-center shadow-md shrink-0">
-            <GraduationCap size={26} className="text-emerald-400" />
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+      {/* ── Cabecera compacta + Selector de Modos (respeta paleta original) ─── */}
+      <header className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-line pb-4">
+        <div className="flex items-center gap-3">
+          <div className="h-11 w-11 rounded-2xl bg-accent-soft border border-accent-line text-accent-ink flex items-center justify-center shadow-soft shrink-0">
+            <GraduationCap size={24} />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink">
                 Academia de Fundamentos
               </h1>
-              <span className="rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 border border-emerald-200">
-                Aprende sin memorizar
+              <span className="rounded-full bg-accent-soft text-accent-ink border border-accent-line text-[11px] font-bold px-2.5 py-0.5">
+                {totalDone}/{TODAS_LAS_LECCIONES_IDS.length} dominadas
               </span>
             </div>
-            <p className="text-sm text-zinc-500 mt-1 max-w-xl">
-              Domina la memoria, punteros, bits y lógica de C mediante modelos 3D interactivos, arquetipos algorítmicos y analogías visuales intuitivas.
+            <p className="text-xs sm:text-[13px] text-ink-soft mt-0.5 max-w-2xl">
+              Aprende a programar y dominar 42 visualizando cada concepto en 2D y 3D: pila de llamadas, memoria RAM, dos punteros, grafos, listas y bits.
             </p>
           </div>
         </div>
 
         {/* Selector de Modos */}
-        <div className="flex items-center gap-1 rounded-xl bg-zinc-100 p-1 text-xs font-medium self-stretch sm:self-auto overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Modos de Fundamentos"
+          className="flex items-center gap-1 rounded-xl border border-line bg-sunk p-1 text-xs font-medium self-stretch md:self-auto overflow-x-auto"
+        >
           <button
-            onClick={() => setActiveTab('academia')}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'curso'}
+            onClick={() => setActiveTab('curso')}
             className={clsx(
-              'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
-              activeTab === 'academia'
-                ? 'bg-white text-zinc-900 shadow-xs font-semibold'
-                : 'text-zinc-500 hover:text-zinc-800'
+              'flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
+              activeTab === 'curso'
+                ? 'bg-surface text-ink shadow-xs font-semibold border border-line'
+                : 'text-ink-soft hover:text-ink border border-transparent'
             )}
           >
-            <BookOpen size={14} />
-            <span>Los 8 Pilares</span>
+            <BookOpen size={14} className={activeTab === 'curso' ? 'text-accent' : ''} />
+            <span>Curso interactivo</span>
           </button>
+
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'metodo'}
             onClick={() => setActiveTab('metodo')}
             className={clsx(
-              'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
+              'flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
               activeTab === 'metodo'
-                ? 'bg-white text-zinc-900 shadow-xs font-semibold'
-                : 'text-zinc-500 hover:text-zinc-800'
+                ? 'bg-surface text-ink shadow-xs font-semibold border border-line'
+                : 'text-ink-soft hover:text-ink border border-transparent'
             )}
           >
-            <Brain size={14} className="text-indigo-600" />
-            <span>Razonamiento &amp; Arquetipos</span>
+            <Brain size={14} className={activeTab === 'metodo' ? 'text-accent' : ''} />
+            <span>Arquetipos 42</span>
           </button>
+
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'quizzes'}
             onClick={() => setActiveTab('quizzes')}
             className={clsx(
-              'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
+              'flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap',
               activeTab === 'quizzes'
-                ? 'bg-white text-zinc-900 shadow-xs font-semibold'
-                : 'text-zinc-500 hover:text-zinc-800'
+                ? 'bg-surface text-ink shadow-xs font-semibold border border-line'
+                : 'text-ink-soft hover:text-ink border border-transparent'
             )}
           >
-            <Trophy size={14} />
-            <span>Desafíos &amp; Quizzes</span>
+            <Trophy size={14} className={activeTab === 'quizzes' ? 'text-accent' : ''} />
+            <span>Desafíos ({TODAS_LAS_LECCIONES_IDS.length})</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* ─── TAB 1: ACADEMIA (LOS 8 PILARES) ─────────────────────────────────── */}
-      {activeTab === 'academia' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Navegador lateral de módulos (carril horizontal táctil en móvil, lista en escritorio) */}
-          <div className="lg:col-span-4 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1 mb-1 lg:mb-2">
-              Ruta del Aprendiz al Maestro
-            </p>
-            <div className="flex lg:flex-col gap-2 lg:gap-1.5 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 -mx-1 px-1 snap-x">
-              {FUNDAMENTALS_MODULES.map((mod) => {
-                const Icon = mod.icon
-                const isSelected = selectedModuleId === mod.id
-                const isPassed = quizAnswers[mod.id]?.correct
-
-                return (
-                  <button
-                    key={mod.id}
-                    onClick={() => setSelectedModuleId(mod.id)}
-                    className={clsx(
-                      'shrink-0 lg:shrink w-[210px] sm:w-[230px] lg:w-full snap-start flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl text-left border transition-all duration-150 active:scale-[0.98]',
-                      isSelected
-                        ? 'bg-white border-zinc-900 shadow-xs ring-1 ring-zinc-900/5'
-                        : 'bg-white/70 border-zinc-200/80 hover:bg-white hover:border-zinc-300'
-                    )}
-                  >
-                    <div
-                      className={clsx(
-                        'w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0',
-                        isSelected ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'
-                      )}
-                    >
-                      <Icon size={16} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className={clsx('text-xs font-bold truncate', isSelected ? 'text-zinc-900' : 'text-zinc-700')}>
-                          {mod.title}
-                        </span>
-                        {isPassed && (
-                          <CheckCircle2 size={14} className="text-emerald-500 shrink-0 ml-1" />
-                        )}
-                      </div>
-                      <p className="text-[11px] text-zinc-400 truncate mt-0.5">{mod.subtitle}</p>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
+      {/* ─── TAB 1: CURSO INTERACTIVO (ESTUDIO DE 16 LECCIONES 2D/3D) ─────── */}
+      {activeTab === 'curso' && (
+        <div className="space-y-4">
+          {/* Botón móvil para abrir el temario */}
+          <div className="lg:hidden flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 shadow-soft">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="inline-flex items-center gap-2 text-xs font-bold text-ink"
+            >
+              <Menu size={16} className="text-accent" />
+              <span>
+                {infoModulo.modulo.numero}. {infoModulo.modulo.titulo} · {activeLesson.titulo}
+              </span>
+            </button>
+            <span className="text-[11px] font-mono text-ink-faint shrink-0">
+              {totalDone}/{TODAS_LAS_LECCIONES_IDS.length}
+            </span>
           </div>
 
-          {/* Panel Principal del Módulo Seleccionado */}
-          <div className="lg:col-span-8 space-y-6">
-            <motion.div
-              key={selectedModule.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-              {/* Tarjeta de Encabezado y Metáfora */}
-              <div className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${selectedModule.tagColor}`}>
-                    {selectedModule.subtitle}
-                  </span>
-                  <span className="text-xs text-zinc-400 font-mono">Pilar #{selectedModule.title.split('.')[0]}</span>
-                </div>
+          {/* Drawer móvil del árbol de capítulos */}
+          <AnimatePresence>
+            {mobileDrawerOpen && (
+              <div
+                className="fixed inset-0 z-50 lg:hidden flex bg-black/45 backdrop-blur-xs"
+                onClick={() => setMobileDrawerOpen(false)}
+              >
+                <motion.div
+                  initial={{ x: -280 }}
+                  animate={{ x: 0 }}
+                  exit={{ x: -280 }}
+                  transition={{ duration: 0.18 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-[290px] max-w-[85vw] h-full bg-surface border-r border-line shadow-2xl flex flex-col"
+                >
+                  <div className="flex items-center justify-between px-3.5 py-3 border-b border-line">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                      Temario del curso
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="rounded-lg p-1 text-ink-soft hover:bg-sunk"
+                      aria-label="Cerrar temario"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <CourseTree
+                      activeId={activeLesson.id}
+                      completadas={completadas}
+                      quizzes={quizzes}
+                      openFolders={openFolders}
+                      onToggleFolder={handleToggleFolder}
+                      onSelectLesson={handleSelectLesson}
+                      totalDone={totalDone}
+                      totalLessons={TODAS_LAS_LECCIONES_IDS.length}
+                    />
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
 
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-zinc-900">
-                    {selectedModule.title}
+          {/* Rejilla principal del estudio: Árbol lateral + Espacio de lección */}
+          <div className="grid grid-cols-1 lg:grid-cols-[264px_minmax(0,1fr)] gap-5 items-start">
+            {/* Sidebar escritorio estilo curso */}
+            <aside className="hidden lg:block sticky top-20 rounded-2xl border border-line bg-surface shadow-soft max-h-[calc(100vh-6rem)] overflow-hidden">
+              <CourseTree
+                activeId={activeLesson.id}
+                completadas={completadas}
+                quizzes={quizzes}
+                openFolders={openFolders}
+                onToggleFolder={handleToggleFolder}
+                onSelectLesson={handleSelectLesson}
+                totalDone={totalDone}
+                totalLessons={TODAS_LAS_LECCIONES_IDS.length}
+              />
+            </aside>
+
+            {/* Columna principal de la lección activa */}
+            <main className="min-w-0 space-y-5">
+              {/* Cabecera de lección (Capítulo · Lección X de Y) */}
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-ink text-paper px-2 py-0.5 font-mono text-[10.5px] font-bold">
+                      {infoModulo.modulo.numero}
+                    </span>
+                    <span className="text-xs font-bold text-ink-soft">
+                      {infoModulo.modulo.titulo}
+                    </span>
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-ink-faint">
+                      · Lección {infoModulo.indiceEnModulo} de {infoModulo.totalEnModulo}
+                    </span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
+                    {activeLesson.titulo}
                   </h2>
-                  <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
-                    {selectedModule.summary}
-                  </p>
+                  <p className="text-xs sm:text-sm text-ink-soft mt-1">{activeLesson.subtitulo}</p>
                 </div>
 
-                {/* Analogía para principiantes */}
-                <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 flex gap-3">
-                  <span className="text-2xl shrink-0">💡</span>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
-                      Analogía Intuitiva
-                    </p>
-                    <p className="text-sm text-amber-900 mt-1 leading-relaxed">
-                      {selectedModule.analogy}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Patrones de Código Clave */}
-                <div className="space-y-2 pt-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    Sintaxis y Patrones Clave en C
-                  </p>
-                  <div className="space-y-2">
-                    {selectedModule.keys.map((k, i) => (
-                      <div
-                        key={i}
-                        className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl bg-zinc-900 text-zinc-100 p-3 font-mono text-xs overflow-x-auto"
-                      >
-                        <code className="text-emerald-400 font-bold whitespace-nowrap">{k.code}</code>
-                        <span className="hidden sm:inline text-zinc-500">→</span>
-                        <span className="text-zinc-300 font-sans text-xs">{k.desc}</span>
-                      </div>
-                    ))}
-                  </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleCompletada(activeLesson.id)}
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors',
+                      isCurrentDone
+                        ? 'border-ok bg-ok-soft text-ok'
+                        : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                    )}
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>{isCurrentDone ? 'Completada' : 'Marcar vista'}</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Integración visual 3D según el concepto */}
-              {selectedModule.interactive3D === 'memory' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-indigo-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">Interactúa con la Memoria en 3D</h3>
-                  </div>
-                  {/* `pointers` y no `string`: los pilares 1 y 2 usaban el
-                      mismo visor abierto en la misma vista, así que enseñaban
-                      lo mismo dos veces. El 1 va de `&x` y `*ptr`; el 2, del
-                      `'\0'`. El componente ya sabía hacer las dos. */}
-                  <Visor>
-                    <Memory3DVisualizer
-                      initialType={selectedModule.id === 'memory-pointers' ? 'pointers' : 'string'}
-                      initialText="42 Madrid"
-                    />
-                  </Visor>
-                </div>
-              )}
+              {/* Escenario interactivo 2D / 3D paso a paso con código sincronizado */}
+              <LessonView
+                key={activeLesson.id}
+                lesson={activeLesson.leccion}
+                floorGrid
+                hideHeader
+                finishLabel={
+                  nextLesson ? `Siguiente: ${nextLesson.titulo}` : 'Marcar curso completado'
+                }
+                onFinish={() => {
+                  marcarCompletada(activeLesson.id)
+                  if (nextLesson) handleSelectLesson(nextLesson.id)
+                }}
+              />
 
-              {selectedModule.interactive3D === 'bits' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-emerald-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">Prueba los 8 Interruptores en 3D</h3>
+              {/* Analogía + Patrones Clave en C + Conexión directa con 42 */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                <div className="xl:col-span-7 rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-soft space-y-4">
+                  <div className="flex items-start gap-3 rounded-xl border border-accent-line bg-accent-soft p-3.5">
+                    <Lightbulb size={18} className="shrink-0 text-accent-ink mt-0.5" />
+                    <div>
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-accent-ink">
+                        Analogía mental
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-ink mt-1 leading-relaxed">
+                        {activeLesson.analogia}
+                      </p>
+                    </div>
                   </div>
-                  <Visor><BitSwitches3D initialValue={42} /></Visor>
-                </div>
-              )}
-
-              {selectedModule.interactive3D === 'stack' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-purple-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">Visualizador de Stack Frames y Punteros en 3D</h3>
-                  </div>
-                  <Visor><StackFrames3DVisualizer /></Visor>
-                </div>
-              )}
-
-              {selectedModule.interactive3D === 'flags' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-teal-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">La misma bandera, tres ejercicios</h3>
-                  </div>
-                  <Visor><FlagExplorer /></Visor>
-                </div>
-              )}
-
-              {selectedModule.interactive3D === 'argv' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-amber-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">De la línea de órdenes a argv</h3>
-                  </div>
-                  <Visor><ArgvExplorer /></Visor>
-                </div>
-              )}
-
-              {selectedModule.interactive3D === 'ascii' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-sky-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">Las letras, con su número delante</h3>
-                  </div>
-                  <Visor><AsciiExplorer /></Visor>
-                </div>
-              )}
-
-              {selectedModule.interactive3D === 'list' && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-blue-600" />
-                    <h3 className="text-sm font-bold text-zinc-800">El Tren de Nodos en 3D</h3>
-                  </div>
-                  <Visor><LinkedList3D initialValues={[42, 13, 7, 99]} /></Visor>
-                </div>
-              )}
-
-              {/* Mini-Quiz del Pilar */}
-              {selectedModule.quiz && (
-                <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Trophy size={16} className="text-amber-500" />
-                    <h3 className="text-sm font-bold text-zinc-800">Comprueba tu Comprensión</h3>
-                  </div>
-
-                  <p className="text-sm font-medium text-zinc-900">
-                    {selectedModule.quiz.question}
-                  </p>
 
                   <div className="space-y-2">
-                    {selectedModule.quiz.options.map((opt, optIdx) => {
-                      const answer = quizAnswers[selectedModule.id]
-                      const isSelected = answer?.selected === optIdx
-                      const isCorrect = selectedModule.quiz.correct === optIdx
-                      const showResult = answer !== undefined
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint flex items-center gap-1.5">
+                      <Code2 size={13} />
+                      <span>Sintaxis y patrones clave en C</span>
+                    </p>
+                    <div className="space-y-2">
+                      {activeLesson.keys.map((k, i) => (
+                        <div
+                          key={i}
+                          className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 rounded-xl border border-line bg-sunk px-3 py-2.5 text-xs overflow-x-auto"
+                        >
+                          <code className="font-mono font-bold text-accent-ink whitespace-nowrap">
+                            {k.code}
+                          </code>
+                          <span className="hidden sm:inline text-ink-faint">→</span>
+                          <span className="text-ink-soft text-xs leading-snug">{k.desc}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="xl:col-span-5 rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-soft flex flex-col justify-between gap-4">
+                  <div className="space-y-2.5">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
+                      Resumen del concepto
+                    </p>
+                    <p className="text-xs sm:text-[13px] text-ink-soft leading-relaxed">
+                      {activeLesson.resumen}
+                    </p>
+                  </div>
+
+                  {activeLesson.relacionados42?.length > 0 && (
+                    <div className="space-y-2 pt-3 border-t border-line">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
+                        Practícalo en ejercicios reales de 42
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeLesson.relacionados42.map((rel) => (
+                          <Link
+                            key={rel.to + rel.label}
+                            to={rel.to}
+                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-sunk px-2.5 py-1.5 font-mono text-[11.5px] font-semibold text-ink hover:border-accent-line hover:bg-accent-soft hover:text-accent-ink transition-colors"
+                          >
+                            <span>{rel.label}</span>
+                            <ArrowRight size={11} />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Laboratorio interactivo (conserva los 7 laboratorios 3D/ISO existentes) */}
+              <LaboratorioInteractivo lab={activeLesson.lab} />
+
+              {/* Recorrido oficial en ejercicio real de 42 (rot_13, str_capitalizer, do_op) */}
+              {activeLesson.recorridoEjemplo && (
+                <PilarConEjercicio id={activeLesson.recorridoEjemplo} />
+              )}
+
+              {/* Mini-Quiz de comprobación */}
+              {activeLesson.quiz && (
+                <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-soft space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Trophy size={16} className="text-accent" />
+                      <h3 className="text-sm font-bold text-ink">Comprueba tu comprensión</h3>
+                    </div>
+                    {quizzes[activeLesson.id]?.correct && (
+                      <span className="rounded-full bg-ok-soft text-ok border border-ok px-2.5 py-0.5 text-[11px] font-bold">
+                        ¡Dominado!
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-sm font-semibold text-ink">{activeLesson.quiz.question}</p>
+
+                  <div className="space-y-2">
+                    {activeLesson.quiz.options.map((opt, optIdx) => {
+                      const ans = quizzes[activeLesson.id]
+                      const isSelected = ans?.selected === optIdx
+                      const isCorrect = activeLesson.quiz.correct === optIdx
+                      const showResult = ans !== undefined
 
                       return (
                         <button
                           key={optIdx}
-                          onClick={() => handleQuizAnswer(selectedModule.id, optIdx, selectedModule.quiz.correct)}
+                          type="button"
+                          onClick={() =>
+                            handleQuizAnswer(activeLesson.id, optIdx, activeLesson.quiz.correct)
+                          }
                           className={clsx(
-                            'w-full flex items-center justify-between p-3 rounded-xl border text-left text-xs sm:text-sm transition-all',
+                            'w-full flex items-center justify-between p-3 rounded-xl border text-left text-xs sm:text-[13px] transition-all',
                             showResult && isCorrect
-                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold'
+                              ? 'bg-ok-soft border-ok text-ink font-semibold'
                               : showResult && isSelected && !isCorrect
-                              ? 'bg-red-50 border-red-300 text-red-900'
+                              ? 'bg-err-soft border-err text-ink'
                               : isSelected
-                              ? 'bg-zinc-100 border-zinc-900 font-semibold'
-                              : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                              ? 'bg-accent-soft border-accent-line text-accent-ink font-semibold'
+                              : 'bg-paper border-line text-ink-soft hover:border-line-strong hover:text-ink'
                           )}
                         >
                           <span>{opt}</span>
-                          {showResult && isCorrect && <Check size={16} className="text-emerald-600 shrink-0 ml-2" />}
-                          {showResult && isSelected && !isCorrect && <X size={16} className="text-red-500 shrink-0 ml-2" />}
+                          {showResult && isCorrect && (
+                            <Check size={16} className="text-ok shrink-0 ml-2" />
+                          )}
+                          {showResult && isSelected && !isCorrect && (
+                            <X size={16} className="text-err shrink-0 ml-2" />
+                          )}
                         </button>
                       )
                     })}
                   </div>
 
-                  {quizAnswers[selectedModule.id] && (
-                    <div className={clsx(
-                      'p-3 rounded-xl text-xs leading-relaxed',
-                      quizAnswers[selectedModule.id].correct
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border border-amber-200'
-                    )}>
-                      <strong>Explicación:</strong> {selectedModule.quiz.explanation}
+                  {quizzes[activeLesson.id] && (
+                    <div
+                      className={clsx(
+                        'p-3 rounded-xl text-xs leading-relaxed border',
+                        quizzes[activeLesson.id].correct
+                          ? 'bg-ok-soft text-ink border-ok'
+                          : 'bg-warn-soft text-ink border-warn'
+                      )}
+                    >
+                      <strong>Explicación:</strong> {activeLesson.quiz.explanation}
                     </div>
                   )}
-                </div>
+                </section>
               )}
-            </motion.div>
+
+              {/* Navegación Anterior / Siguiente lección */}
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
+                {prevLesson ? (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectLesson(prevLesson.id)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink-soft hover:border-line-strong hover:text-ink transition-colors"
+                  >
+                    <ArrowLeft size={14} />
+                    <span className="truncate max-w-[180px] sm:max-w-xs">{prevLesson.titulo}</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                {nextLesson && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      marcarCompletada(activeLesson.id)
+                      handleSelectLesson(nextLesson.id)
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-accent text-white px-4 py-2.5 text-xs font-bold shadow-soft hover:opacity-95 transition-opacity"
+                  >
+                    <span className="truncate max-w-[180px] sm:max-w-xs">
+                      Siguiente: {nextLesson.titulo}
+                    </span>
+                    <ArrowRight size={14} />
+                  </button>
+                )}
+              </div>
+            </main>
           </div>
-
-          {/* Tres pilares —ASCII, argc/argv y banderas— no tenían cacharro
-              propio, y además de dárselo conservan esto: el recorrido completo
-              de un ejercicio de verdad. Los dos se complementan y no se pisan.
-              El cacharro deja probar TU caso —tu línea de órdenes, tu texto— y
-              el recorrido enseña el caso real, ejecutado, con sus variables en
-              cada paso. Es el mismo componente que usa la ficha, con el mismo
-              código.
-
-              A lo ancho de las doce columnas, no dentro de las ocho del
-              detalle: el recorrido trae su propia rejilla de dos columnas y
-              encajado en 653 px el dibujo se quedaba del tamaño de un sello
-              mientras media pantalla estaba en blanco. */}
-          {EJERCICIO_DEL_PILAR[selectedModule.id] && (
-            <div className="lg:col-span-12">
-              <PilarConEjercicio id={EJERCICIO_DEL_PILAR[selectedModule.id]} />
-            </div>
-          )}
         </div>
       )}
 
-      {/* ─── TAB 2: MÉTODO DE PENSAMIENTO LÓGICO Y ARQUETIPOS ────────────────── */}
+      {/* ─── TAB 2: RAZONAMIENTO Y ARQUETIPOS 42 (CONSERVADO ÍNTEGRO) ─────── */}
       {activeTab === 'metodo' && (
-        <div className="space-y-6">
-          {/* Selector de Ejercicio de Ejemplo para el Desglose */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs space-y-3">
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-zinc-900 flex items-center gap-2">
-                  <Compass size={18} className="text-indigo-600" />
-                  Laboratorio de Arquetipos Algorítmicos
+                <h2 className="text-lg font-extrabold text-ink flex items-center gap-2">
+                  <Compass size={18} className="text-accent" />
+                  Laboratorio de Arquetipos Algorítmicos (56 ejercicios)
                 </h2>
-                <p className="text-xs text-zinc-500 mt-0.5">
-                  Selecciona cualquier ejercicio canónico del examen para ver cómo se descompone su lógica de resolución:
+                <p className="text-xs text-ink-soft mt-0.5">
+                  Selecciona cualquier ejercicio canónico del examen Rank 02 para descomponer su lógica, invariantes y trampas habituales:
                 </p>
               </div>
 
               <select
                 value={selectedExerciseExample}
                 onChange={(e) => setSelectedExerciseExample(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 font-semibold text-xs text-zinc-800 outline-none focus:border-indigo-500"
+                className="px-3 py-2 rounded-xl border border-line bg-sunk font-semibold text-xs text-ink outline-none focus:border-accent"
               >
                 {catalogo.map((ex) => (
                   <option key={ex.id} value={ex.id}>
@@ -713,55 +825,86 @@ export default function Fundamentos() {
         </div>
       )}
 
-      {/* ─── TAB 4: QUIZZES Y DESAFÍOS ─────────────────────────────────────── */}
+      {/* ─── TAB 3: DESAFÍOS Y QUIZZES (LAS 16 LECCIONES) ─────────────────── */}
       {activeTab === 'quizzes' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-            <h3 className="text-lg font-black text-zinc-900">Desafíos Rápidos de Razonamiento</h3>
-            <p className="text-xs text-zinc-500 mt-1">
-              Pon a prueba tus fundamentos respondiendo cada pregunta. Si aciertas, se celebrará con confeti y quedará marcado como dominado.
-            </p>
+          <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-ink">
+                Desafíos rápidos de fundamentos ({TODAS_LAS_LECCIONES_IDS.length} preguntas)
+              </h2>
+              <p className="text-xs text-ink-soft mt-0.5">
+                Comprueba tu intuición en memoria, recursión, dos punteros, estructuras, grafos y bits. Cada acierto marca la lección como dominada.
+              </p>
+            </div>
+            <div className="shrink-0 rounded-xl border border-accent-line bg-accent-soft px-3.5 py-2 text-center">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-accent-ink">
+                Acertados
+              </p>
+              <p className="font-mono text-lg font-extrabold text-accent-ink tabular-nums">
+                {TODAS_LAS_LECCIONES_IDS.filter((id) => quizzes[id]?.correct).length} /{' '}
+                {TODAS_LAS_LECCIONES_IDS.length}
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {FUNDAMENTALS_MODULES.map((mod) => (
-              <div key={mod.id} className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-zinc-400">{mod.title}</span>
-                  {quizAnswers[mod.id]?.correct && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
-                      ¡Acertado!
-                    </span>
+            {todasLasLeccionesFundamentos.map((item) => {
+              const modInfo = moduloDeLeccion(item.id)
+              const ans = quizzes[item.id]
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-soft space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectLesson(item.id)}
+                      className="text-xs font-bold text-ink-soft hover:text-accent-ink transition-colors text-left"
+                    >
+                      {modInfo.modulo.numero}. {item.titulo} →
+                    </button>
+                    {ans?.correct && (
+                      <span className="px-2 py-0.5 rounded-full bg-ok-soft text-ok border border-ok text-[10px] font-bold shrink-0">
+                        ¡Acertado!
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-semibold text-ink">{item.quiz.question}</p>
+                  <div className="space-y-1.5">
+                    {item.quiz.options.map((opt, i) => {
+                      const isSelected = ans?.selected === i
+                      const isCorrect = item.quiz.correct === i
+                      const answered = ans !== undefined
+
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => handleQuizAnswer(item.id, i, item.quiz.correct)}
+                          className={clsx(
+                            'w-full p-2.5 rounded-lg border text-left text-xs transition-all',
+                            answered && isCorrect
+                              ? 'bg-ok-soft border-ok text-ink font-semibold'
+                              : answered && isSelected && !isCorrect
+                              ? 'bg-err-soft border-err text-ink'
+                              : 'bg-paper border-line text-ink-soft hover:bg-sunk hover:text-ink'
+                          )}
+                        >
+                          {opt}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {ans && (
+                    <p className="text-[11.5px] text-ink-soft pt-1 leading-relaxed">
+                      <strong>Nota:</strong> {item.quiz.explanation}
+                    </p>
                   )}
                 </div>
-                <p className="text-sm font-medium text-zinc-800">{mod.quiz.question}</p>
-                <div className="space-y-1.5">
-                  {mod.quiz.options.map((opt, i) => {
-                    const ans = quizAnswers[mod.id]
-                    const isSelected = ans?.selected === i
-                    const isCorrect = mod.quiz.correct === i
-                    const answered = ans !== undefined
-
-                    return (
-                      <button
-                        key={i}
-                        onClick={() => handleQuizAnswer(mod.id, i, mod.quiz.correct)}
-                        className={clsx(
-                          'w-full p-2.5 rounded-lg border text-left text-xs transition-all',
-                          answered && isCorrect
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold'
-                            : answered && isSelected && !isCorrect
-                            ? 'bg-red-50 border-red-300 text-red-900'
-                            : 'bg-zinc-50 border-zinc-200 hover:bg-zinc-100'
-                        )}
-                      >
-                        {opt}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

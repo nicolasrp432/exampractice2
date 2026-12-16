@@ -3,40 +3,44 @@ import { arc, badge, callout, charRow, pointer } from '../../components/iso/scen
 export const verificar = (recorrido) =>
   JSON.stringify(recorrido.args) === '["hello"]' && recorrido.stdout.trim() === 'olleh'
 
+const rimIdx = (_c, k) => String(k)
+
 const esc = (modo) => () => {
   const items = []
   if (modo === 'entrada') {
-    items.push(...charRow('hello', { y: 0, prefix: 'r' }))
+    items.push(...charRow('hello', { y: 0, prefix: 'r', rimOf: rimIdx }))
     items.push(pointer('p_cur', 0, 0, 'str[0]', { dy: 64, tone: 'info' }))
     items.push(badge('h', 2, 0, 'in-place:', 'sin malloc', { dy: -62, tone: 'info' }))
     return items
   }
   if (modo === 'medir') {
-    items.push(...charRow('hello', { y: 0, prefix: 'r', toneOf: () => 'base' }))
+    items.push(...charRow('hello', { y: 0, prefix: 'r', rimOf: rimIdx, toneOf: () => 'base' }))
     items.push(pointer('p_cur', 5, 0, 'len = 5', { dy: 64, tone: 'warn' }))
     items.push(badge('h', 2, 0, 'longitud:', '5 chars + \\0', { dy: -62, tone: 'warn' }))
     return items
   }
   if (modo === 'mitad') {
-    items.push(...charRow('hello', { y: 0, prefix: 'r', toneOf: (_c, k) => (k === 0 || k === 4 ? 'accent' : 'base') }))
+    items.push(...charRow('hello', { y: 0, prefix: 'r', rimOf: rimIdx, toneOf: (_c, k) => (k === 0 || k === 4 ? 'accent' : 'base') }))
     items.push(arc('sw0', { x: 0, y: 0, z: 1 }, { x: 4, y: 0, z: 1 }, 'len/2 = 2 vueltas', { tone: 'accent', lift: 52, bidi: true }))
     items.push(pointer('p_cur', 0, 0, 'i = 0', { dy: 64, tone: 'accent' }))
+    items.push(pointer('p_end', 4, 0, 'len-1 = 4', { dy: 64, tone: 'accent' }))
     return items
   }
   if (modo === 'trio') {
-    items.push(...charRow('hello', { y: 0, prefix: 'r', toneOf: (_c, k) => (k === 0 ? 'warn' : k === 4 ? 'accent' : 'base') }))
+    items.push(...charRow('hello', { y: 0, prefix: 'r', rimOf: rimIdx, toneOf: (_c, k) => (k === 0 ? 'warn' : k === 4 ? 'accent' : 'base') }))
     items.push({ key: 'tmp', x: 2, y: 3, h: 1, label: 'h', sub: 'tmp', tone: 'warn', hatch: true })
     items.push(arc('atmp', { x: 0, y: 0, z: 1 }, { x: 2, y: 3, z: 1 }, 'tmp = h', { tone: 'warn', lift: 40 }))
     items.push(pointer('p_cur', 0, 0, 'i = 0', { dy: 64, tone: 'warn' }))
     return items
   }
   if (modo === 'pareja') {
-    items.push(...charRow('oellh', { y: 0, prefix: 'r', toneOf: (_c, k) => (k === 0 || k === 4 ? 'ok' : k === 1 || k === 3 ? 'accent' : 'base') }))
+    items.push(...charRow('oellh', { y: 0, prefix: 'r', rimOf: rimIdx, toneOf: (_c, k) => (k === 0 || k === 4 ? 'ok' : k === 1 || k === 3 ? 'accent' : 'base') }))
     items.push(arc('sw1', { x: 1, y: 0, z: 1 }, { x: 3, y: 0, z: 1 }, 'e ↔ l', { tone: 'accent', lift: 48, bidi: true }))
     items.push(pointer('p_cur', 1, 0, 'i = 1', { dy: 64, tone: 'accent' }))
+    items.push(pointer('p_end', 3, 0, '3', { dy: 64, tone: 'accent' }))
     return items
   }
-  items.push(...charRow('olleh', { y: 0, prefix: 'r', toneOf: (_c, k) => (k === 2 ? 'warn' : 'ok') }))
+  items.push(...charRow('olleh', { y: 0, prefix: 'r', rimOf: rimIdx, toneOf: (_c, k) => (k === 2 ? 'warn' : 'ok') }))
   items.push(callout('mid', 2, 0, 'centro quieto', { dx: 0, dy: -56, tone: 'warn' }))
   items.push(pointer('p_cur', 2, 0, '"olleh" ✓', { dy: 64, tone: 'ok' }))
   return items

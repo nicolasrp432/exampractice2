@@ -10,27 +10,45 @@
    número, y era el que peor lo enseñaba: dos cajas con un `0xa2` dentro.
 
    `verificar` comprueba los extremos contra la traza. Lo ejecuta el test. */
-import { arc } from '../../components/iso/scenes.js'
+import { arc, graphEdge, memorySlab } from '../../components/iso/scenes.js'
 
 const DIR_A = '0xa2'
 const DIR_B = '0xa3'
 
 const memoria = (valores, { punteros = false, tmp = null, cambia = -1, flecha = null } = {}) => {
-  const items = [
-    { key: 'ca', x: 0, y: 0, h: 2, label: String(valores[0]), sub: `&a = ${DIR_A}`, tone: cambia === 0 ? 'accent' : 'base', hatch: cambia === 0 },
-    { key: 'cb', x: 2, y: 0, h: 2, label: String(valores[1]), sub: `&b = ${DIR_B}`, tone: cambia === 1 ? 'accent' : 'base', hatch: cambia === 1 },
+  const slots = [
+    { key: 'ca', addr: DIR_A, val: valores[0], tone: cambia === 0 ? 'accent' : 'base', hatch: cambia === 0, tag: 'a', tagTone: cambia === 0 ? 'accent' : 'base' },
+    { key: 'm_gap1', addr: '0xa2+4', val: null },
+    { key: 'cb', addr: DIR_B, val: valores[1], tone: cambia === 1 ? 'accent' : 'base', hatch: cambia === 1, tag: 'b', tagTone: cambia === 1 ? 'accent' : 'base' },
+    { key: 'm_gap2', addr: '0xa4', val: null },
+    {
+      key: 'tmp',
+      addr: '0xa5',
+      val: tmp !== null ? tmp : null,
+      tone: tmp !== null ? 'warn' : 'ghost',
+      hatch: tmp !== null && cambia === -1,
+      tag: tmp !== null ? 'tmp' : undefined,
+      tagTone: 'warn',
+    },
   ]
-  if (tmp !== null) {
-    items.push({ key: 'tmp', x: 4, y: 0, h: 2, label: String(tmp), sub: 'tmp', tone: 'warn', hatch: cambia === -1 })
-  }
+  const items = [...memorySlab(slots, { y: 0, prefix: 'ram' })]
+
   if (punteros) {
     items.push(
-      { key: 'pa', x: 0, y: 2, h: 1, label: DIR_A, sub: 'a (ft_swap)', tone: 'ghost' },
-      { key: 'pb', x: 2, y: 2, h: 1, label: DIR_B, sub: 'b (ft_swap)', tone: 'ghost' }
+      ...memorySlab(
+        [
+          { key: 'pa', addr: 'ptr a', val: DIR_A, tone: 'info', tag: '*a', tagTone: 'info' },
+          { key: 'p_gap', addr: '…', val: null },
+          { key: 'pb', addr: 'ptr b', val: DIR_B, tone: 'info', tag: '*b', tagTone: 'info' },
+        ],
+        { y: 3, prefix: 'ptr' }
+      ),
+      graphEdge('ea', { x: 0, y: 3, z: 1 }, { x: 0, y: 0, z: 1 }, '', { tone: 'info' }),
+      graphEdge('eb', { x: 2, y: 3, z: 1 }, { x: 2, y: 0, z: 1 }, '', { tone: 'info' })
     )
   }
   if (flecha) {
-    items.push(arc('sw_arc', { x: flecha.from, y: 0, z: 2.2 }, { x: flecha.to, y: 0, z: 2.2 }, flecha.text, { tone: flecha.tone || 'accent', lift: 52 }))
+    items.push(arc('sw_arc', { x: flecha.from, y: 0, z: 1.2 }, { x: flecha.to, y: 0, z: 1.2 }, flecha.text, { tone: flecha.tone || 'accent', lift: 54 }))
   }
   return items
 }

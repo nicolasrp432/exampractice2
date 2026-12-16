@@ -170,11 +170,44 @@ function Pips({ n, center, dimmed, maxPips = 9, tone = 'base' }) {
  * Cuerpo del prisma con elevación de muelle y halo vivo en el bloque activo.
  */
 function BlockBody({ item, dimmed, hatchId, physics, index, reduced }) {
-  const { x = 0, y = 0, z = 0, h = 1, tone = 'base', hatch = false } = item
-  const { topFace, leftFace, rightFace } = facesOf(x, y, z, h)
-
+  const { x = 0, y = 0, z = 0, h = 1, tone = 'base', hatch = false, flat = false } = item
   const pal = TONE_PALETTE[tone] || TONE_PALETTE.base
   const ghost = tone === 'ghost'
+
+  if (flat) {
+    const c = project(x, y, z)
+    const w = TILE_W * 0.84
+    const d = TILE_H * 0.84
+    const padPts = `${c.sx.toFixed(1)},${(c.sy - d).toFixed(1)} ${(c.sx + w).toFixed(1)},${c.sy.toFixed(1)} ${c.sx.toFixed(1)},${(c.sy + d).toFixed(1)} ${(c.sx - w).toFixed(1)},${c.sy.toFixed(1)}`
+    const strokeCol = dimmed
+      ? 'var(--iso-dim-stroke)'
+      : tone === 'accent' || tone === 'err' || tone === 'ok' || tone === 'warn' || tone === 'info'
+      ? pal.top
+      : 'var(--accent-line)'
+    const fillCol = dimmed
+      ? 'var(--iso-dim-top)'
+      : tone === 'accent'
+      ? 'var(--accent-soft)'
+      : 'var(--surface-sunk)'
+    return (
+      <motion.g
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: dimmed ? 0.45 : 0.92 }}
+        transition={{ duration: 0.22 }}
+      >
+        <polygon
+          points={padPts}
+          fill={fillCol}
+          stroke={strokeCol}
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+          strokeDasharray={ghost ? '4 3' : undefined}
+        />
+      </motion.g>
+    )
+  }
+
+  const { topFace, leftFace, rightFace } = facesOf(x, y, z, h)
   const isAccent = !dimmed && (tone === 'accent' || hatch)
 
   const fillTop = dimmed ? 'var(--iso-dim-top)' : pal.top
@@ -272,16 +305,16 @@ export function recortado(label) {
 }
 
 function BlockDecor({ item, dimmed, physics, reduced }) {
-  const { x = 0, y = 0, z = 0, h = 1, label, sub, tone = 'base', pips = 0 } = item
+  const { x = 0, y = 0, z = 0, h = 1, label, sub, tone = 'base', pips = 0, flat = false, hideLabel = false } = item
   const pie = subCellOf(item)
-  const { center } = facesOf(x, y, z, h)
+  const center = flat ? project(x, y, z) : facesOf(x, y, z, h).center
   const pal = TONE_PALETTE[tone] || TONE_PALETTE.base
   const ghost = tone === 'ghost'
 
-  const textFill = dimmed ? 'var(--ink-faint)' : pal.text
+  const textFill = dimmed ? 'var(--ink-faint)' : flat ? 'var(--ink-faint)' : pal.text
   const subFill = dimmed ? 'var(--ink-faint)' : pal.sub
-  const hasLabel = label !== undefined && label !== null && label !== ''
-  const liftY = activeLiftOf(item, dimmed, physics)
+  const hasLabel = !hideLabel && label !== undefined && label !== null && label !== ''
+  const liftY = flat ? 0 : activeLiftOf(item, dimmed, physics)
 
   const spring = reduced
     ? { duration: 0.01 }
@@ -618,22 +651,207 @@ function Grid({ cols, rows }) {
   return <g stroke="var(--iso-grid)" strokeWidth="1" opacity="0.9">{lines}</g>
 }
 
+/* ── Arista recta dirigida / ponderada (grafos, árboles, punteros) ────────*/
+
+function edgeGeometry(item) {
+  const p1 = project(item.from.x ?? 0, item.from.y ?? 0, item.from.z ?? 1)
+  const p2 = project(item.to.x ?? 0, item.to.y ?? 0, item.to.z ?? 1)
+  const dx = p2.sx - p1.sx
+  const dy = p2.sy - p1.sy
+  const len = Math.hypot(dx, dy) || 1
+  const inset = Math.min(len * 0.24, 24)
+  const x1 = p1.sx + (dx / len) * inset
+  const y1 = p1.sy + (dy / len) * inset
+  const x2 = p2.sx - (dx / len) * inset
+  const y2 = p2.sy - (dy / len) * inset
+  const midX = (x1 + x2) / 2
+  const midY = (y1 + y2) / 2
+  const pillW = item.text ? Math.max(28, String(item.text).length * 7.4 + 16) : 0
+  return { x1, y1, x2, y2, midX, midY, pillW }
+}
+
+function EdgeConnector({ item, dimmed, reduced, markerPrefix }) {
+  const { tone = 'base', text = '', bidi = false, dashed = false } = item
+  const { x1, y1, x2, y2, midX, midY, pillW } = edgeGeometry(item)
+  const pal = TONE_PALETTE[tone] || TONE_PALETTE.base
+  const stroke = dimmed ? 'var(--iso-dim-stroke)' : tone === 'base' ? 'var(--ink)' : pal.pillBg
+  const markerEnd = `url(#${markerPrefix}-${tone})`
+  const markerStart = bidi ? `url(#${markerPrefix}-start-${tone})` : undefined
+  const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`
+
+  return (
+    <motion.g
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: dimmed ? 0.35 : 1 }}
+      transition={{ duration: 0.22 }}
+    >
+      <path d={d} fill="none" stroke="var(--paper)" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+      <motion.path
+        d={d}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeDasharray={dashed ? '5 4' : undefined}
+        markerEnd={markerEnd}
+        markerStart={markerStart}
+        initial={reduced ? false : { pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: reduced ? 0.01 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+      />
+      {text && (
+        <g>
+          <rect
+            x={midX - pillW / 2}
+            y={midY - 11}
+            width={pillW}
+            height="22"
+            rx="7"
+            fill={tone === 'base' ? 'var(--surface-sunk)' : stroke}
+            stroke={tone === 'base' ? 'var(--line-strong)' : 'var(--paper)'}
+            strokeWidth="1.5"
+          />
+          <text
+            x={midX}
+            y={midY + 0.5}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="11"
+            fontWeight="700"
+            fill={tone === 'base' ? 'var(--ink)' : '#fff'}
+            style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace', pointerEvents: 'none' }}
+          >
+            {text}
+          </text>
+        </g>
+      )}
+    </motion.g>
+  )
+}
+
+/* ── Pedestal de Pila de Llamadas + jaula de capacidad (Recursión / Pilas) ─*/
+
+function stackBaseBounds(item) {
+  const { x = 0, y = 0, capacity = 0, capacityLabel = '' } = item
+  const pad = 1.15
+  const c0 = project(x - pad, y - pad, 0)
+  const c1 = project(x + pad, y - pad, 0)
+  const c2 = project(x + pad, y + pad, 0)
+  const c3 = project(x - pad, y + pad, 0)
+  const topH = Math.max(1, capacity)
+  const t0 = project(x, y, topH)
+  const pts = [c0, c1, c2, c3, { sx: c2.sx, sy: c2.sy + 26 }, { sx: t0.sx, sy: t0.sy - TILE_H - 18 }]
+  if (capacityLabel) {
+    const lw = Math.max(88, capacityLabel.length * 7 + 20)
+    pts.push({ sx: t0.sx - TILE_W - lw - 24, sy: t0.sy - 20 })
+  }
+  return pts
+}
+
+function StackBase2D({ item, hatchAccentId }) {
+  const { x = 0, y = 0, title = 'PILA DE LLAMADAS', capacity = 0, capacityLabel = '' } = item
+  const pad = 1.12
+  const c0 = project(x - pad, y - pad, 0)
+  const c1 = project(x + pad, y - pad, 0)
+  const c2 = project(x + pad, y + pad, 0)
+  const c3 = project(x - pad, y + pad, 0)
+  const skirtH = 22
+
+  const deckPts = `${c0.sx.toFixed(1)},${c0.sy.toFixed(1)} ${c1.sx.toFixed(1)},${c1.sy.toFixed(1)} ${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c3.sx.toFixed(1)},${c3.sy.toFixed(1)}`
+  const leftSkirt = `${c3.sx.toFixed(1)},${c3.sy.toFixed(1)} ${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c2.sx.toFixed(1)},${(c2.sy + skirtH).toFixed(1)} ${c3.sx.toFixed(1)},${(c3.sy + skirtH).toFixed(1)}`
+  const rightSkirt = `${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c1.sx.toFixed(1)},${c1.sy.toFixed(1)} ${c1.sx.toFixed(1)},${(c1.sy + skirtH).toFixed(1)} ${c2.sx.toFixed(1)},${(c2.sy + skirtH).toFixed(1)}`
+
+  // Etiqueta del frente izquierdo inclinada a lo largo del borde isométrico
+  const titleX = (c3.sx + c2.sx) / 2
+  const titleY = (c3.sy + c2.sy) / 2 + skirtH * 0.56
+  const angle = Math.atan2(c2.sy - c3.sy, c2.sx - c3.sx) * (180 / Math.PI)
+
+  // Jaula punteada de capacidad de llamadas
+  let cage = null
+  if (capacity > 0) {
+    const bot = project(x, y, 0)
+    const top = project(x, y, capacity)
+    const w = TILE_W * 1.06
+    const d = TILE_H * 1.06
+    const topCage = `${top.sx},${top.sy - d} ${top.sx + w},${top.sy} ${top.sx},${top.sy + d} ${top.sx - w},${top.sy}`
+    const capW = capacityLabel ? Math.max(84, capacityLabel.length * 6.8 + 18) : 0
+    const capX = top.sx - w - capW / 2 - 26
+    const capY = top.sy - 6
+    cage = (
+      <g style={{ pointerEvents: 'none' }}>
+        <polygon points={topCage} fill="none" stroke="var(--ink)" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.55" />
+        <line x1={top.sx - w} y1={top.sy} x2={bot.sx - w} y2={bot.sy} stroke="var(--ink)" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.45" />
+        <line x1={top.sx + w} y1={top.sy} x2={bot.sx + w} y2={bot.sy} stroke="var(--ink)" strokeWidth="1.2" strokeDasharray="4 3" opacity="0.45" />
+        <line x1={top.sx} y1={top.sy - d} x2={bot.sx} y2={bot.sy - d} stroke="var(--ink)" strokeWidth="1.1" strokeDasharray="4 3" opacity="0.3" />
+        {capacityLabel && (
+          <g>
+            <line x1={top.sx - w} y1={top.sy} x2={capX + capW / 2} y2={capY} stroke="var(--ink)" strokeWidth="1.2" opacity="0.65" />
+            <rect x={capX - capW / 2} y={capY - 12} width={capW} height="24" rx="7" fill="var(--ink)" />
+            <text
+              x={capX}
+              y={capY + 0.5}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fontSize="10.5"
+              fontWeight="700"
+              fill="#fff"
+              style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace' }}
+            >
+              {capacityLabel}
+            </text>
+          </g>
+        )}
+      </g>
+    )
+  }
+
+  return (
+    <g style={{ pointerEvents: 'none' }}>
+      <polygon points={leftSkirt} fill="var(--ink)" stroke="var(--ink)" strokeWidth="1.4" strokeLinejoin="round" />
+      <polygon points={rightSkirt} fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.4" strokeLinejoin="round" />
+      <polygon points={rightSkirt} fill={`url(#${hatchAccentId})`} opacity="0.6" />
+      <polygon points={deckPts} fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round" />
+      <polygon points={deckPts} fill={`url(#${hatchAccentId})`} opacity="0.22" />
+      {title && (
+        <text
+          x={titleX}
+          y={titleY}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          transform={`rotate(${angle.toFixed(1)}, ${titleX.toFixed(1)}, ${titleY.toFixed(1)})`}
+          fontSize="10"
+          fontWeight="700"
+          letterSpacing="0.8"
+          fill="#fff"
+          style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace' }}
+        >
+          {title}
+        </text>
+      )}
+      {cage}
+    </g>
+  )
+}
+
 /* ── Bandejas arquitectónicas de memoria en 2D (espejo visual del modo 3D) ──*/
 
-function MemoryTrays2D({ blocks }) {
+function MemoryTrays2D({ blocks, hatchAccentId }) {
   const rows = useMemo(() => {
     const map = new Map()
     for (const b of blocks) {
-      if ((b.z ?? 0) !== 0) continue
+      if ((b.z ?? 0) !== 0 || b.noTray) continue
       const y = b.y ?? 0
       const rk = Math.round(y * 10)
-      if (!map.has(rk)) map.set(rk, { y, minX: b.x ?? 0, maxX: b.x ?? 0, count: 0 })
+      if (!map.has(rk)) map.set(rk, { y, minX: b.x ?? 0, maxX: b.x ?? 0, count: 0, rims: [] })
       const r = map.get(rk)
       r.minX = Math.min(r.minX, b.x ?? 0)
       r.maxX = Math.max(r.maxX, b.x ?? 0)
       r.count += 1
+      if (b.rim !== undefined && b.rim !== null && b.rim !== '') {
+        r.rims.push({ x: b.x ?? 0, text: String(b.rim) })
+      }
     }
-    return [...map.values()].filter((r) => r.count >= 2)
+    return [...map.values()].filter((r) => r.count >= 2 || r.rims.length > 0)
   }, [blocks])
 
   if (!rows.length) return null
@@ -648,21 +866,42 @@ function MemoryTrays2D({ blocks }) {
         const c2 = project(r.maxX + padX, r.y + padY, 0)
         const c3 = project(r.minX - padX, r.y + padY, 0)
         const deckPts = `${c0.sx.toFixed(1)},${c0.sy.toFixed(1)} ${c1.sx.toFixed(1)},${c1.sy.toFixed(1)} ${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c3.sx.toFixed(1)},${c3.sy.toFixed(1)}`
-        const skirtH = 8
+        const skirtH = r.rims.length > 0 ? 17 : 9
         const leftSkirt = `${c3.sx.toFixed(1)},${c3.sy.toFixed(1)} ${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c2.sx.toFixed(1)},${(c2.sy + skirtH).toFixed(1)} ${c3.sx.toFixed(1)},${(c3.sy + skirtH).toFixed(1)}`
         const rightSkirt = `${c2.sx.toFixed(1)},${c2.sy.toFixed(1)} ${c1.sx.toFixed(1)},${c1.sy.toFixed(1)} ${c1.sx.toFixed(1)},${(c1.sy + skirtH).toFixed(1)} ${c2.sx.toFixed(1)},${(c2.sy + skirtH).toFixed(1)}`
+        const angle = Math.atan2(c2.sy - c3.sy, c2.sx - c3.sx) * (180 / Math.PI)
         return (
           <g key={`tray-${idx}`}>
-            <polygon points={leftSkirt} fill="var(--ink)" opacity="0.72" strokeLinejoin="round" />
-            <polygon points={rightSkirt} fill="var(--ink)" opacity="0.52" strokeLinejoin="round" />
+            <polygon points={leftSkirt} fill="var(--ink)" opacity="0.88" stroke="var(--ink)" strokeWidth="1.2" strokeLinejoin="round" />
+            <polygon points={rightSkirt} fill="var(--surface)" stroke="var(--ink)" strokeWidth="1.2" strokeLinejoin="round" />
+            <polygon points={rightSkirt} fill={`url(#${hatchAccentId})`} opacity="0.55" />
             <polygon
               points={deckPts}
               fill="var(--surface)"
-              stroke="var(--line-strong)"
-              strokeWidth="1.2"
+              stroke="var(--ink)"
+              strokeWidth="1.25"
               strokeLinejoin="round"
-              opacity="0.92"
+              opacity="0.95"
             />
+            {r.rims.map((rm, ri) => {
+              const p = project(rm.x, r.y + padY, 0)
+              return (
+                <text
+                  key={ri}
+                  x={p.sx}
+                  y={p.sy + skirtH * 0.56}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  transform={`rotate(${angle.toFixed(1)}, ${p.sx.toFixed(1)}, ${(p.sy + skirtH * 0.56).toFixed(1)})`}
+                  fontSize="9.5"
+                  fontWeight="700"
+                  fill="#fff"
+                  style={{ fontFamily: 'JetBrains Mono, ui-monospace, monospace' }}
+                >
+                  {rm.text}
+                </text>
+              )
+            })}
           </g>
         )
       })}
@@ -694,6 +933,7 @@ export default function IsometricStage({
 }) {
   const uid = useId().replace(/:/g, '')
   const hatchId = `hatch-${uid}`
+  const hatchAccentId = `hatch-acc-${uid}`
   const floorId = `floor-${uid}`
   const markerPrefix = `arr-${uid}`
   const reduced = useReducedMotion()
@@ -738,9 +978,17 @@ export default function IsometricStage({
   const blocks = useMemo(
     () =>
       items
-        .filter((it) => it.type !== 'callout' && it.type !== 'arc' && it.type !== 'badge' && it.type !== 'window')
+        .filter((it) => !it.type)
         .map((it, i) => ({ ...it, _k: it.key ?? `b${i}` }))
         .sort((a, b) => (a.x + a.y + (a.z || 0)) - (b.x + b.y + (b.z || 0))),
+    [items]
+  )
+  const stackBases = useMemo(
+    () => items.filter((it) => it.type === 'stackBase').map((it, i) => ({ ...it, _k: it.key ?? `sb${i}` })),
+    [items]
+  )
+  const edges = useMemo(
+    () => items.filter((it) => it.type === 'edge').map((it, i) => ({ ...it, _k: it.key ?? `e${i}` })),
     [items]
   )
   const windows = useMemo(
@@ -770,6 +1018,20 @@ export default function IsometricStage({
     const maxLift = physics.lift ?? 6
     for (const it of items) {
       if (it.type === 'badge') continue
+      if (it.type === 'stackBase') {
+        for (const p of stackBaseBounds(it)) touch(p.sx, p.sy)
+        continue
+      }
+      if (it.type === 'edge') {
+        const g = edgeGeometry(it)
+        touch(g.x1, g.y1)
+        touch(g.x2, g.y2)
+        if (it.text) {
+          touch(g.midX - g.pillW / 2 - 4, g.midY - 14)
+          touch(g.midX + g.pillW / 2 + 4, g.midY + 14)
+        }
+        continue
+      }
       if (it.type === 'window') {
         const wg = windowGeometry(it)
         for (const c of wg.corners) touch(c.sx, c.sy)
@@ -1149,6 +1411,9 @@ export default function IsometricStage({
             <pattern id={hatchId} width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
               <line x1="0" y1="0" x2="0" y2="7" stroke="#fff" strokeWidth="2.4" opacity="0.35" />
             </pattern>
+            <pattern id={hatchAccentId} width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--accent)" strokeWidth="2" opacity="0.7" />
+            </pattern>
             <pattern id={floorId} width={TILE_W * 2} height={TILE_H * 2} patternUnits="userSpaceOnUse">
               <path
                 d={`M 0 ${TILE_H} L ${TILE_W} 0 L ${TILE_W * 2} ${TILE_H} L ${TILE_W} ${TILE_H * 2} Z`}
@@ -1201,8 +1466,13 @@ export default function IsometricStage({
           )}
           {grid && gridCols > 0 && gridRows > 0 && <Grid cols={gridCols} rows={gridRows} />}
 
+          {/* 0.2 · pedestales de pila de llamadas */}
+          {stackBases.map((it) => (
+            <StackBase2D key={`sb-${it._k}`} item={it} hatchAccentId={hatchAccentId} />
+          ))}
+
           {/* 0.25 · bandejas arquitectónicas bajo filas de celdas */}
-          <MemoryTrays2D blocks={blocks} />
+          <MemoryTrays2D blocks={blocks} hatchAccentId={hatchAccentId} />
 
           {/* 0.5 · ventanas de rango sobre el suelo */}
           {windows.map((it) => (
@@ -1235,6 +1505,16 @@ export default function IsometricStage({
               dimmed={isDim(it._k)}
               physics={physics}
               reduced={reduced}
+            />
+          ))}
+          {/* 2.5 · aristas rectas dirigidas / ponderadas (grafos, árboles, punteros) */}
+          {edges.map((it) => (
+            <EdgeConnector
+              key={`edge-${it._k}`}
+              item={it}
+              dimmed={isDim(it._k)}
+              reduced={reduced}
+              markerPrefix={markerPrefix}
             />
           ))}
           {/* 3 · arcos animados de transformación */}

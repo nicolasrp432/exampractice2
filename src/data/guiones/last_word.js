@@ -7,39 +7,41 @@ export const verificar = (recorrido) =>
 const VIS = '…THE KNIFE   '
 // En VIS: 0:'…', 1-3:'THE', 4:' ', 5-9:'KNIFE', 10-12:'   '
 
+const rimLw = (_c, k) => (k === 0 ? '…' : String(k + 3))
+
 const esc = (modo) => () => {
   const items = []
   if (modo === 'entrada') {
-    items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 10 ? 'err' : 'base') }))
+    items.push(...charRow(VIS, { y: 0, prefix: 'lw', rimOf: rimLw, toneOf: (_c, k) => (k >= 10 ? 'err' : 'base') }))
     items.push(rangeWindow('rw_tail', 10, 12, 0, '', { tone: 'err' }))
     items.push(badge('h', 6, 0, 'cola:', '3 espacios al final', { dy: -62, tone: 'err' }))
     return items
   }
   if (modo === 'final') {
-    items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k === 12 ? 'accent' : 'base') }))
+    items.push(...charRow(VIS, { y: 0, prefix: 'lw', rimOf: rimLw, toneOf: (_c, k) => (k === 12 ? 'accent' : 'base') }))
     items.push(pointer('pend', 12, 0, 'end = 15', { dy: 64, tone: 'accent' }))
     return items
   }
   if (modo === 'cola') {
-    items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 10 ? 'err' : k === 9 ? 'accent' : 'base') }))
+    items.push(...charRow(VIS, { y: 0, prefix: 'lw', rimOf: rimLw, toneOf: (_c, k) => (k >= 10 ? 'err' : k === 9 ? 'accent' : 'base') }))
     items.push(arc('back', { x: 12, y: 0, z: 1 }, { x: 9, y: 0, z: 1 }, 'end-- salta cola', { tone: 'warn', lift: 48 }))
     items.push(pointer('pend', 9, 0, 'end = 12', { dy: 64, tone: 'accent' }))
     return items
   }
   if (modo === 'principio') {
-    items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 10 ? 'ghost' : k === 9 ? 'accent' : 'base') }))
+    items.push(...charRow(VIS, { y: 0, prefix: 'lw', rimOf: rimLw, toneOf: (_c, k) => (k >= 10 ? 'ghost' : k === 9 ? 'accent' : 'base') }))
     items.push(pointer('pend', 9, 0, 'start = end', { dy: 64, tone: 'warn' }))
     return items
   }
   if (modo === 'atras') {
-    items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 5 && k <= 9 ? 'ok' : k >= 10 ? 'ghost' : 'base') }))
+    items.push(...charRow(VIS, { y: 0, prefix: 'lw', rimOf: rimLw, toneOf: (_c, k) => (k >= 5 && k <= 9 ? 'ok' : k >= 10 ? 'ghost' : 'base') }))
     items.push(rangeWindow('rw_word', 5, 9, 0, '', { tone: 'ok' }))
     items.push(arc('span', { x: 9, y: 0, z: 1 }, { x: 5, y: 0, z: 1 }, 'start--', { tone: 'ok', lift: 46 }))
     items.push(pointer('ps', 5, 0, 'start', { dy: 64, tone: 'ok' }))
     items.push(pointer('pend', 9, 0, 'end', { dy: 64, tone: 'accent' }))
     return items
   }
-  items.push(...charRow(VIS, { y: 0, prefix: 'lw', toneOf: (_c, k) => (k >= 5 && k <= 9 ? 'ok' : 'ghost') }))
+  items.push(...charRow(VIS, { y: 0, prefix: 'lw', rimOf: rimLw, toneOf: (_c, k) => (k >= 5 && k <= 9 ? 'ok' : 'ghost') }))
   items.push(rangeWindow('rw_word', 5, 9, 0, '', { tone: 'ok' }))
   items.push(...charRow('KNIFE', { y: 3, prefix: 'out', terminator: false, toneOf: () => 'ok' }))
   items.push(arc('emit', { x: 7, y: 0, z: 1 }, { x: 2, y: 3, z: 1 }, 'start..end', { tone: 'ok', lift: 42 }))

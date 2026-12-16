@@ -2,38 +2,29 @@
    que la lista ENCOGÍA: `a b c`, luego `b c`, luego `NULL`. Es justo el error
    que este ejercicio tiene que corregir. Ver `_lib/lista.js`. */
 
-import { arc, badge, pointer } from '../../components/iso/scenes.js'
+import { badge, graphEdge, graphNode, pointer } from '../../components/iso/scenes.js'
 import { escenaRecorrido } from './_lib/lista.js'
 
 const recorrido = escenaRecorrido('begin_list')
 
 const construir = (cuantos) => (_paso, rec) => {
   const args = (rec?.args || ['a', 'b', 'c']).map(String)
-  const items = args.map((v, k) => ({
-    key: `n${k}`,
-    x: k * 2,
-    y: 0,
-    h: 1,
-    label: k < cuantos ? v : '?',
-    sub: k < cuantos ? (k === cuantos - 1 ? 'next → NULL' : 'next →') : 'pendiente',
-    tone: k === cuantos - 1 ? 'accent' : k < cuantos ? 'ok' : 'ghost',
-    hatch: k === cuantos - 1,
-  }))
-  items.push({
-    key: 'fin',
-    x: args.length * 2,
-    y: 0,
-    h: 1,
-    label: 'NULL',
-    sub: 'final',
-    tone: 'ghost',
-  })
-  if (cuantos >= 2) {
+  const items = args.map((v, k) =>
+    graphNode(`n${k}`, k * 2.6, k % 2 === 0 ? 0 : 1, k < cuantos ? v : '?', {
+      tone: k === cuantos - 1 ? 'accent' : k < cuantos ? 'ok' : 'ghost',
+      hatch: k === cuantos - 1,
+    })
+  )
+  items.push(graphNode('fin', args.length * 2.6, args.length % 2 === 0 ? 0 : 1, 'NULL', { tone: 'ghost' }))
+  for (let k = 0; k < cuantos - 1; k++) {
     items.push(
-      arc('lst_step', { x: (cuantos - 2) * 2, y: 0, z: 1 }, { x: (cuantos - 1) * 2, y: 0, z: 1 }, 'tail->next', {
-        tone: 'accent',
-        lift: 54,
-      })
+      graphEdge(
+        `e${k}`,
+        { x: k * 2.6, y: k % 2 === 0 ? 0 : 1 },
+        { x: (k + 1) * 2.6, y: (k + 1) % 2 === 0 ? 0 : 1 },
+        'next',
+        { tone: k === cuantos - 2 ? 'accent' : 'ok' }
+      )
     )
   }
   items.push(pointer('cur', 0, 0, 'head', { dy: 64, tone: 'info' }))
