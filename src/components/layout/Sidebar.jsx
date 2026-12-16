@@ -232,8 +232,14 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
                 initial={{ x: '-100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '-100%' }}
+                drag="x"
+                dragConstraints={{ left: -300, right: 0 }}
+                dragElastic={0.1}
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -70 || info.velocity.x < -300) onCloseMobile()
+                }}
                 transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-                className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white border-r border-zinc-200 z-50 shadow-2xl overflow-hidden"
+                className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-line z-50 shadow-2xl overflow-hidden touch-pan-y"
               >
                 {renderContent(true)}
               </motion.aside>

@@ -138,7 +138,7 @@ export default function TraceScene({
   const salida = paso?.output ?? (player.isLast ? stdout : null)
 
   return (
-    <div ref={rootRef} className="space-y-3">
+    <div ref={rootRef} className="w-full min-w-0 max-w-full space-y-3">
       {/* Mandos fluidos con velocidad, bucle, scrubber y pantalla completa */}
       <StageTransportBar
         player={player}
@@ -152,20 +152,18 @@ export default function TraceScene({
         }
       />
 
-      <div className={clsx('grid items-start gap-3', !isCompact && 'grid-cols-[1.25fr_minmax(0,1fr)]')}>
-        <div className={clsx('space-y-3', !isCompact && 'sticky top-0')}>
-          <div className="overflow-hidden rounded-xl border border-line bg-paper">
-            <div className="p-2">
-              <IsometricStage
-                items={items}
-                height={isCompact ? 260 : 350}
-                motionProfile={persona.physics}
-                compact={isCompact}
-                onSwipeNext={player.next}
-                onSwipePrev={player.prev}
-                onExpand={() => setExpanded(true)}
-              />
-            </div>
+      <div className={clsx('grid w-full min-w-0 items-start gap-3', !isCompact && 'grid-cols-[1.25fr_minmax(0,1fr)]')}>
+        <div className={clsx('min-w-0 w-full space-y-3', !isCompact && 'sticky top-0')}>
+          <div className="w-full min-w-0 overflow-hidden rounded-xl border border-line bg-paper">
+            <IsometricStage
+              items={items}
+              height={isCompact ? 250 : 350}
+              motionProfile={persona.physics}
+              compact={isCompact}
+              onSwipeNext={player.next}
+              onSwipePrev={player.prev}
+              onExpand={() => setExpanded(true)}
+            />
             {frase && (
               <div
                 className={clsx(
@@ -211,7 +209,7 @@ export default function TraceScene({
           )}
         </div>
 
-        <div className="space-y-3">
+        <div className="min-w-0 w-full space-y-3">
           <DataPanel datos={datos} />
           <PlanPanel desglose={desglose} notas={notas} linea={paso?.line} fn={paso?.functionName} />
           <CodePanel code={source} activeLines={paso?.line ? [paso.line] : []} maxHeight={isCompact ? 220 : 340} />

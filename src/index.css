@@ -47,15 +47,40 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
+  overscroll-behavior-y: none;
 }
 
 body {
   margin: 0;
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  background-color: var(--paper);
+  color: var(--ink);
+  overflow-x: clip;
+  max-width: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Carriles horizontales táctiles sin barras feas (iOS / Android) */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 /* Código: sin ligaduras.

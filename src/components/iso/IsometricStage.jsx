@@ -1120,11 +1120,12 @@ export default function IsometricStage({
     }
   }, [items, badges, physics.lift])
 
-  // En pantallas estrechas (móvil o barra lateral de PracticeMode), evitamos que
-  // una escena muy ancha encoja las etiquetas por debajo del umbral legible.
-  const minReadableScale = compact ? 0.62 : 0.68
-  const minSvgWidth = Math.round(viewBox.ancho * minReadableScale)
-  const needsPan = containerW > 0 && minSvgWidth > containerW + 20
+  // Por defecto el diagrama se ajusta 100 % al ancho del contenedor (cero scroll
+  // horizontal no deseado en móvil). Solo se habilita desplazamiento horizontal
+  // cuando el usuario hace zoom manual (> 1.05×).
+  const isZoomedPan = !is3D && zoom2D > 1.05
+  const minSvgWidth = containerW > 0 ? Math.round(containerW * zoom2D) : Math.round(viewBox.ancho * zoom2D)
+  const needsPan = isZoomedPan && containerW > 0 && minSvgWidth > containerW + 16
 
   // Cámara SVG interpolada suavemente entre pasos (con soporte de zoom 2D).
   const initialCajaRef = useRef(viewBox.caja)
@@ -1245,123 +1246,129 @@ export default function IsometricStage({
   }
 
   return (
-    <figure className={`relative m-0 w-full ${className}`}>
-      {/* ── Barra flotante de cámara + conmutador 2D / 3D (inspirada en la referencia) ── */}
+    <figure className={`relative m-0 w-full min-w-0 max-w-full overflow-hidden ${className}`}>
+      {/* ── Barra superior dedicada de cámara + conmutador 2D / 3D (cero solapes con el canvas ni badges HUD) ── */}
       {toolbar && (
-        <div className="absolute right-2 top-2 z-20 flex flex-wrap items-center justify-end gap-1">
-          <div className="flex items-center rounded-xl border border-line/90 bg-surface/92 p-0.5 shadow-sm backdrop-blur-sm">
-            <button
-              type="button"
-              onClick={handleZoomOut}
-              title="Alejar zoom"
-              aria-label="Alejar zoom"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
-            >
-              <Minus size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              title="Acercar zoom"
-              aria-label="Acercar zoom"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
-            >
-              <Plus size={13} />
-            </button>
-            {is3D && (
-              <>
-                <span className="mx-0.5 h-4 w-px bg-line" />
-                <button
-                  type="button"
-                  onClick={() => stage3DRef.current?.rotateLeft()}
-                  title="Rotar escena 3D a la izquierda"
-                  aria-label="Rotar a la izquierda"
-                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
-                >
-                  <RotateCcw size={12.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stage3DRef.current?.rotateRight()}
-                  title="Rotar escena 3D a la derecha"
-                  aria-label="Rotar a la derecha"
-                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
-                >
-                  <RotateCw size={12.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stage3DRef.current?.toggleTopView()}
-                  title="Alternar vista aérea / isométrica"
-                  aria-label="Vista aérea o isométrica"
-                  className="hidden sm:flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
-                >
-                  <Compass size={13} />
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={handleReset}
-              title="Centrar y restablecer vista"
-              aria-label="Centrar vista"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
-            >
-              <LocateFixed size={13} />
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/70 bg-sunk/60 px-2 py-1.5">
+          <span className="hidden xs:inline-flex items-center gap-1.5 text-[10.5px] font-medium text-ink-faint pl-1 truncate">
+            {is3D ? '3D · Arrastra para rotar' : '2D isométrico'}
+          </span>
 
-          {/* Selector 2D | 3D */}
-          {webglOk && (
-            <div
-              role="group"
-              aria-label="Modo de renderizado del escenario"
-              className="flex items-center rounded-xl border border-line/90 bg-surface/92 p-0.5 shadow-sm backdrop-blur-sm"
-            >
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+            <div className="flex items-center rounded-lg border border-line bg-surface p-0.5 shadow-2xs">
               <button
                 type="button"
-                onClick={() => setStoredMode('2d')}
-                aria-pressed={!is3D}
-                title="Vista 2D isométrica clásica"
-                className={clsx(
-                  'flex h-7 items-center gap-1 rounded-lg px-2 font-mono text-[11px] font-bold transition-all',
-                  !is3D
-                    ? 'bg-ink text-paper shadow-xs'
-                    : 'text-ink-soft hover:bg-sunk hover:text-ink'
-                )}
+                onClick={handleZoomOut}
+                title="Alejar zoom"
+                aria-label="Alejar zoom"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
               >
-                <Square size={11.5} />
-                <span>2D</span>
+                <Minus size={13} />
               </button>
               <button
                 type="button"
-                onClick={() => setStoredMode('3d')}
-                aria-pressed={is3D}
-                title="Vista 3D interactiva (arrastra para rotar)"
-                className={clsx(
-                  'flex h-7 items-center gap-1 rounded-lg px-2 font-mono text-[11px] font-bold transition-all',
-                  is3D
-                    ? 'bg-accent text-white shadow-xs'
-                    : 'text-ink-soft hover:bg-sunk hover:text-ink'
-                )}
+                onClick={handleZoomIn}
+                title="Acercar zoom"
+                aria-label="Acercar zoom"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
               >
-                <Box size={12} />
-                <span>3D</span>
+                <Plus size={13} />
+              </button>
+              {is3D && (
+                <>
+                  <span className="mx-0.5 hidden sm:inline-block h-4 w-px bg-line" />
+                  <button
+                    type="button"
+                    onClick={() => stage3DRef.current?.rotateLeft()}
+                    title="Rotar escena 3D a la izquierda"
+                    aria-label="Rotar a la izquierda"
+                    className="hidden sm:flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+                  >
+                    <RotateCcw size={12.5} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stage3DRef.current?.rotateRight()}
+                    title="Rotar escena 3D a la derecha"
+                    aria-label="Rotar a la derecha"
+                    className="hidden sm:flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+                  >
+                    <RotateCw size={12.5} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stage3DRef.current?.toggleTopView()}
+                    title="Alternar vista aérea / isométrica"
+                    aria-label="Vista aérea o isométrica"
+                    className="hidden sm:flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+                  >
+                    <Compass size={13} />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={handleReset}
+                title="Centrar y restablecer vista"
+                aria-label="Centrar vista"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-sunk hover:text-ink"
+              >
+                <LocateFixed size={13} />
               </button>
             </div>
-          )}
 
-          {onExpand && (
-            <button
-              type="button"
-              onClick={onExpand}
-              title={expanded ? 'Salir de pantalla completa' : 'Ampliar escenario'}
-              aria-label={expanded ? 'Salir de pantalla completa' : 'Ampliar escenario'}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/90 bg-surface/92 text-ink-soft shadow-sm backdrop-blur-sm transition-colors hover:border-accent-line hover:text-accent-ink"
-            >
-              {expanded ? <Minimize2 size={13.5} /> : <Maximize2 size={13.5} />}
-            </button>
-          )}
+            {/* Selector 2D | 3D */}
+            {webglOk && (
+              <div
+                role="group"
+                aria-label="Modo de renderizado del escenario"
+                className="flex items-center rounded-lg border border-line bg-surface p-0.5 shadow-2xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => setStoredMode('2d')}
+                  aria-pressed={!is3D}
+                  title="Vista 2D isométrica clásica"
+                  className={clsx(
+                    'flex h-7 items-center gap-1 rounded-md px-2 font-mono text-[11px] font-bold transition-all',
+                    !is3D
+                      ? 'bg-ink text-paper shadow-2xs'
+                      : 'text-ink-soft hover:bg-sunk hover:text-ink'
+                  )}
+                >
+                  <Square size={11.5} />
+                  <span>2D</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStoredMode('3d')}
+                  aria-pressed={is3D}
+                  title="Vista 3D interactiva (arrastra para rotar)"
+                  className={clsx(
+                    'flex h-7 items-center gap-1 rounded-md px-2 font-mono text-[11px] font-bold transition-all',
+                    is3D
+                      ? 'bg-accent text-white shadow-2xs'
+                      : 'text-ink-soft hover:bg-sunk hover:text-ink'
+                  )}
+                >
+                  <Box size={12} />
+                  <span>3D</span>
+                </button>
+              </div>
+            )}
+
+            {onExpand && (
+              <button
+                type="button"
+                onClick={onExpand}
+                title={expanded ? 'Salir de pantalla completa' : 'Ampliar escenario'}
+                aria-label={expanded ? 'Salir de pantalla completa' : 'Ampliar escenario'}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft shadow-2xs transition-colors hover:border-accent-line hover:text-accent-ink"
+              >
+                {expanded ? <Minimize2 size={13.5} /> : <Maximize2 size={13.5} />}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -1391,7 +1398,7 @@ export default function IsometricStage({
         ref={scrollerRef}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={needsPan ? 'relative w-full overflow-x-auto pb-1 touch-pan-x' : 'relative w-full'}
+        className={needsPan ? 'relative w-full max-w-full overflow-x-auto pb-1 touch-pan-x scrollbar-none' : 'relative w-full max-w-full overflow-hidden'}
       >
         <svg
           ref={svgRef}
@@ -1400,7 +1407,7 @@ export default function IsometricStage({
           aria-label={caption || title}
           style={{
             width: needsPan ? `${minSvgWidth}px` : '100%',
-            maxWidth: needsPan ? 'none' : anchoMax,
+            maxWidth: needsPan ? 'none' : '100%',
             height: 'auto',
             maxHeight: needsPan ? Math.max(height, 260) : height,
             margin: '0 auto',
@@ -1556,11 +1563,11 @@ export default function IsometricStage({
 
       {!is3D && needsPan && (
         <p className="mt-0.5 text-center text-[10px] font-medium text-ink-faint">
-          ↔ Desliza el diagrama para ver toda la fila
+          ↔ Desliza el diagrama ampliado · Pulsa ⌖ para ajustar
         </p>
       )}
       {caption && (
-        <figcaption className="mt-1.5 text-center text-[11px] text-ink-faint">{caption}</figcaption>
+        <figcaption className="px-2 pb-1.5 pt-1 text-center text-[11px] text-ink-faint">{caption}</figcaption>
       )}
     </figure>
   )

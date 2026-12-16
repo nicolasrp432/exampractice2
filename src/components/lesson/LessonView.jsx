@@ -34,7 +34,7 @@ import { CodePanel, DataPanel } from './panels'
 function StepRail({ steps, index, onPick, compact }) {
   if (compact) {
     return (
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex w-full min-w-0 gap-1.5 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory">
         {steps.map((s, i) => {
           const done = i < index
           const on = i === index
@@ -45,7 +45,7 @@ function StepRail({ steps, index, onPick, compact }) {
               onClick={() => onPick(i)}
               aria-current={on ? 'step' : undefined}
               className={clsx(
-                'shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors',
+                'shrink-0 snap-start inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-[11px] font-medium transition-colors',
                 on
                   ? 'border-accent bg-accent text-white font-semibold shadow-xs'
                   : done
@@ -359,10 +359,10 @@ export default function LessonView({
   }
 
   return (
-    <div ref={rootRef} className="space-y-3">
+    <div ref={rootRef} className="w-full min-w-0 max-w-full space-y-3">
       {/* ── Cabecera de personalidad + regla en 3 segundos ── */}
       {!hideHeader && (exercise?.palacio || persona.regla || headerExtra) && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft overflow-hidden">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             {exercise?.esLibft ? (
               <div
@@ -413,11 +413,11 @@ export default function LessonView({
       )}
 
       {/* ── Cuerpo principal: Escenario 2D/3D (izq) + Explicación y Estado (der) ── */}
-      <div className={clsx('grid items-start gap-3', !isCompact && 'grid-cols-[minmax(0,1.48fr)_minmax(310px,1fr)]')}>
+      <div className={clsx('grid w-full min-w-0 items-start gap-3', !isCompact && 'grid-cols-[minmax(0,1.48fr)_minmax(310px,1fr)]')}>
         {/* Columna izquierda: Escenario + Transporte + Stepper numerado */}
-        <div className="space-y-3 min-w-0">
-          <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-2.5 sm:p-3 shadow-soft">
-            <div className="flex flex-1 items-center justify-center overflow-hidden rounded-lg border border-line/60 bg-paper">
+        <div className="space-y-3 min-w-0 w-full">
+          <div className="flex flex-col gap-2.5 w-full min-w-0 rounded-xl border border-line bg-surface p-2 sm:p-3 shadow-soft">
+            <div className="w-full min-w-0 overflow-hidden rounded-lg border border-line/60 bg-paper">
               <IsometricStage
                 items={items}
                 focus={step.focus}
@@ -425,7 +425,7 @@ export default function LessonView({
                 gridCols={0}
                 gridRows={0}
                 floorGrid={floorGrid}
-                height={isCompact ? 270 : 385}
+                height={isCompact ? 250 : 385}
                 motionProfile={persona.physics}
                 compact={isCompact}
                 title={`${lesson.titulo}: ${step.titulo}`}

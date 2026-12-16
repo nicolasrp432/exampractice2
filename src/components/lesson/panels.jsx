@@ -92,8 +92,8 @@ export function CodePanel({ code, activeLines, titulo = 'Código', extra = null,
   }, [activeLines])
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-2">
+    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-code-bg">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 px-3 py-2">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-code-faint">
           {titulo}
         </span>
@@ -150,12 +150,12 @@ export function CodePanel({ code, activeLines, titulo = 'Código', extra = null,
 export function DataPanel({ datos, titulo = 'Estado en vivo' }) {
   if (!datos?.length) return null
   return (
-    <div className="rounded-xl border border-line bg-surface p-3.5 shadow-soft">
+    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-surface p-3.5 shadow-soft">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
           {titulo}
         </p>
-        <span className="font-mono text-[10px] text-ink-faint">
+        <span className="shrink-0 font-mono text-[10px] text-ink-faint">
           {datos.length} {datos.length === 1 ? 'dato' : 'datos'}
         </span>
       </div>
@@ -164,16 +164,17 @@ export function DataPanel({ datos, titulo = 'Estado en vivo' }) {
           <div
             key={i}
             className={clsx(
-              'flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 transition-colors duration-200',
+              'flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 min-w-0 transition-colors duration-200',
               d.activo ? 'bg-accent-soft/80 ring-1 ring-accent-line/70' : 'bg-sunk/55'
             )}
           >
-            <dt className={clsx('truncate font-mono text-[12px] font-medium', d.activo ? 'text-accent-ink' : 'text-ink-soft')}>
+            <dt className={clsx('min-w-0 flex-1 truncate font-mono text-[12px] font-medium', d.activo ? 'text-accent-ink' : 'text-ink-soft')}>
               {d.label}
             </dt>
             <dd
+              title={String(d.valor)}
               className={clsx(
-                'shrink-0 rounded-md px-2 py-0.5 font-mono text-[11.5px] font-bold tabular-nums',
+                'max-w-[60%] shrink-0 truncate rounded-md px-2 py-0.5 font-mono text-[11.5px] font-bold tabular-nums',
                 d.activo
                   ? 'bg-accent text-white shadow-xs'
                   : 'bg-surface text-ink border border-line/80'

@@ -869,84 +869,89 @@ export default function Palace3DScene({
     <div
       ref={wrapperRef}
       className={clsx(
-        'relative w-full overflow-hidden rounded-xl border border-line bg-paper select-none',
-        isFullscreen && 'h-screen rounded-none'
+        'relative w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-paper select-none flex flex-col',
+        isFullscreen ? 'h-[100dvh] rounded-none' : 'h-[350px] sm:h-[500px]'
       )}
-      style={isFullscreen ? undefined : { height }}
     >
-      <div ref={containerRef} className="w-full h-full" />
-
-      {/* Controles flotantes de cámara (arriba a la derecha, idéntica estética a Stage3D) */}
-      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 rounded-xl border border-line bg-surface/90 p-1 shadow-soft backdrop-blur-xs">
-        <button
-          type="button"
-          onClick={() => zoom(-4)}
-          title="Acercar"
-          aria-label="Acercar cámara"
-          className="rounded-lg p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
-        >
-          <ZoomIn size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={() => zoom(4)}
-          title="Alejar"
-          aria-label="Alejar cámara"
-          className="rounded-lg p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
-        >
-          <ZoomOut size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={resetCamera}
-          title="Reencuadrar sala"
-          aria-label="Reencuadrar cámara"
-          className="rounded-lg p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
-        >
-          <RotateCcw size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={() => setAutoOrbit((v) => !v)}
-          title="Auto-órbita"
-          aria-label="Alternar auto-órbita"
-          className={clsx(
-            'rounded-lg p-1.5 transition-colors',
-            autoOrbit ? 'bg-accent text-white' : 'text-ink-soft hover:bg-sunk hover:text-ink'
-          )}
-        >
-          <Compass size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          title="Pantalla completa"
-          aria-label="Pantalla completa"
-          className="rounded-lg p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
-        >
-          {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-        </button>
-      </div>
-
-      {/* Insignia guía superior izquierda */}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-lg border border-line bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-ink-soft shadow-xs backdrop-blur-xs">
-        <Sparkles size={12} className="text-accent shrink-0" />
-        <span>Arrastra para orbitar · Rueda zoom · Clic en una imagen loca</span>
-      </div>
-
-      {/* Tooltip vivo al pasar el cursor sobre cualquier tótem 3D */}
-      {hovered && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-xs rounded-xl border border-accent-line bg-surface/95 px-3 py-2 shadow-lg backdrop-blur-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-extrabold text-accent-ink">{hovered.nombre}</span>
-            <span className="text-[11px] text-ink-faint">· N{hovered.nivel}</span>
-          </div>
-          <p className="text-xs font-bold text-ink">{hovered.personaje}</p>
-          {hoveredPersona?.regla && (
-            <p className="mt-0.5 font-mono text-[10.5px] text-ink-soft truncate">{hoveredPersona.regla}</p>
-          )}
+      {/* Barra superior dedicada (cero solapes en móvil entre pista y controles) */}
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-sunk/70 px-2.5 py-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-medium text-ink-soft">
+          <Sparkles size={12} className="text-accent shrink-0" />
+          <span className="truncate">
+            <span className="sm:hidden">Arrastra y pulsa un tótem</span>
+            <span className="hidden sm:inline">Arrastra para orbitar · Rueda zoom · Clic en una imagen loca</span>
+          </span>
         </div>
-      )}
+
+        <div className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 shadow-2xs shrink-0">
+          <button
+            type="button"
+            onClick={() => zoom(-4)}
+            title="Acercar"
+            aria-label="Acercar cámara"
+            className="rounded-md p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
+          >
+            <ZoomIn size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => zoom(4)}
+            title="Alejar"
+            aria-label="Alejar cámara"
+            className="rounded-md p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
+          >
+            <ZoomOut size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={resetCamera}
+            title="Reencuadrar sala"
+            aria-label="Reencuadrar cámara"
+            className="rounded-md p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
+          >
+            <RotateCcw size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setAutoOrbit((v) => !v)}
+            title="Auto-órbita"
+            aria-label="Alternar auto-órbita"
+            className={clsx(
+              'rounded-md p-1.5 transition-colors',
+              autoOrbit ? 'bg-accent text-white' : 'text-ink-soft hover:bg-sunk hover:text-ink'
+            )}
+          >
+            <Compass size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title="Pantalla completa"
+            aria-label="Pantalla completa"
+            className="rounded-md p-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
+        </div>
+      </div>
+
+      <div className="relative flex-1 min-h-0 w-full">
+        <div ref={containerRef} className="w-full h-full" />
+
+        {/* Tooltip vivo al pasar el cursor sobre cualquier tótem 3D */}
+        {hovered && (
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 sm:right-auto z-10 sm:max-w-xs rounded-xl border border-accent-line bg-surface/95 px-3 py-2 shadow-lg backdrop-blur-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-extrabold text-accent-ink truncate">{hovered.nombre}</span>
+              <span className="text-[11px] text-ink-faint shrink-0">· N{hovered.nivel}</span>
+            </div>
+            <p className="text-xs font-bold text-ink truncate">{hovered.personaje}</p>
+            {hoveredPersona?.regla && (
+              <p className="mt-0.5 font-mono text-[10.5px] text-ink-soft truncate">{hoveredPersona.regla}</p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

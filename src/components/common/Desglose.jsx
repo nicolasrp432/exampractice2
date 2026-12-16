@@ -30,15 +30,15 @@ export default function Desglose({ lineas = [], activa = null, anclas = null }) 
         return (
           <li
             key={i}
-            className={clsx('rounded-md px-2 py-1 transition-colors duration-200', on && 'bg-accent-soft')}
+            className={clsx('min-w-0 break-words rounded-md px-2 py-1 transition-colors duration-200', on && 'bg-accent-soft')}
           >
             <code
-              className={clsx('block text-[11px]', on ? 'text-accent-ink' : 'text-ink-soft')}
+              className={clsx('block overflow-x-auto break-words text-[11px]', on ? 'text-accent-ink' : 'text-ink-soft')}
               style={MONO}
             >
               {e.codigo}
             </code>
-            <span className={clsx('text-[11px] leading-snug', on ? 'text-accent-ink' : 'text-ink-faint')}>
+            <span className={clsx('text-[11px] leading-snug break-words', on ? 'text-accent-ink' : 'text-ink-faint')}>
               {e.porque}
             </span>
             {anclas?.has(i) && (

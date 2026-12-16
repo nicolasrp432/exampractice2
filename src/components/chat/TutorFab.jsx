@@ -44,32 +44,33 @@ export default function TutorFab() {
 
   return (
     <>
-      <div className="fixed bottom-5 right-5 z-40">
+      <div
+        className="fixed right-3.5 sm:right-5 z-40"
+        style={{ bottom: 'max(0.85rem, env(safe-area-inset-bottom))' }}
+      >
         <motion.button
           type="button"
           onClick={alternar}
           whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          whileTap={{ scale: 0.94 }}
           aria-expanded={abierto}
           /* En movil el rotulo no se pinta, asi que el nombre se lo da el
              `aria-label`. Con un `sr-only` dentro, en escritorio se anunciaba
              dos veces: el rotulo visible y la copia oculta. */
           aria-label="Profesor 42 IA"
           className={clsx(
-            'flex items-center gap-2 rounded-full border p-3 text-sm font-bold shadow-xl transition-all sm:px-4 sm:py-3',
+            'flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center gap-2 rounded-full border text-sm font-bold shadow-lg transition-all sm:px-4 sm:py-2.5',
             abierto
-              ? 'border-zinc-700 bg-zinc-900 text-white'
-              : 'border-purple-400/40 bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-purple-500/25'
+              ? 'border-line-strong bg-ink text-paper'
+              : 'border-accent-line bg-accent text-white shadow-accent/25'
           )}
         >
           <span className="relative">
-            <Bot size={20} />
-            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-purple-600 bg-emerald-400" />
+            <Bot size={19} />
+            <span className="absolute -right-1 -top-1 h-2 w-2 animate-pulse rounded-full border-2 border-accent bg-emerald-400" />
           </span>
-          {/* El rotulo solo cuando hay sitio. En movil el boton medio 320 px
-              de ancho y tapaba la esquina inferior derecha de TODA pagina:
-              en la portada se comia la frase de «Proximos a repasar». Como
-              circulo de 48 px tapa lo que tapa un dedo, que es lo normal. */}
+          {/* El rotulo solo cuando hay sitio. En movil el boton queda como circulo
+              compacto de 44px para no tapar el contenido de las tarjetas. */}
           <span className="hidden sm:inline">Profesor 42 IA</span>
           {ficha && (
             <span className="hidden rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] font-normal sm:inline-block">

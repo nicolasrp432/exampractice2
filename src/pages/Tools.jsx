@@ -190,7 +190,7 @@ export default function Tools() {
         <div
           role="tablist"
           aria-label="Modos de Herramientas"
-          className="flex items-center gap-1 rounded-xl border border-line bg-sunk p-1 text-xs font-medium self-stretch md:self-auto overflow-x-auto"
+          className="flex items-center gap-1 rounded-xl border border-line bg-sunk p-1 text-xs font-medium self-stretch md:self-auto overflow-x-auto scrollbar-none"
         >
           {TABS.map((tab) => {
             const Icon = tab.icon
@@ -253,9 +253,15 @@ export default function Tools() {
                       initial={{ x: -280 }}
                       animate={{ x: 0 }}
                       exit={{ x: -280 }}
-                      transition={{ duration: 0.18 }}
+                      drag="x"
+                      dragConstraints={{ left: -280, right: 0 }}
+                      dragElastic={0.1}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -70 || info.velocity.x < -300) setMobileMenuOpen(false)
+                      }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 32 }}
                       onClick={(e) => e.stopPropagation()}
-                      className="w-[280px] max-w-[85vw] h-full bg-surface border-r border-line shadow-2xl flex flex-col"
+                      className="w-[280px] max-w-[85vw] h-full bg-surface border-r border-line shadow-2xl flex flex-col touch-pan-y"
                     >
                       <div className="flex items-center justify-between px-3.5 py-3 border-b border-line">
                         <span className="text-xs font-extrabold uppercase tracking-wider text-ink">

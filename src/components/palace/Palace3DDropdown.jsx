@@ -159,13 +159,13 @@ export default function Palace3DDropdown({
           >
             <div className="p-3 sm:p-4 space-y-3.5 bg-paper/50">
               {/* Barra superior de selección de habitación + toggle de Canvas integrado */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none snap-x">
                   <button
                     type="button"
                     onClick={() => handleRoomSwitch('all')}
                     className={clsx(
-                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all',
+                      'shrink-0 snap-start inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 sm:py-1.5 text-xs font-bold transition-all',
                       activeRoom === 'all'
                         ? 'border-accent bg-accent text-white shadow-xs'
                         : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
@@ -187,7 +187,7 @@ export default function Palace3DDropdown({
                         type="button"
                         onClick={() => handleRoomSwitch(rm.id)}
                         className={clsx(
-                          'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition-all',
+                          'shrink-0 snap-start inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-all',
                           on
                             ? 'border-accent-line bg-accent-soft text-accent-ink shadow-xs font-bold'
                             : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
@@ -244,7 +244,7 @@ export default function Palace3DDropdown({
                         Pulsa uno para enfocar en 3D y abrir su canvas
                       </span>
                     </div>
-                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none snap-x">
                       {visibleExercises.map((ex) => {
                         const isSel = ex.id === selectedExercise?.id
                         const done = ejercicios[ex.id]?.estado === 'dominado'

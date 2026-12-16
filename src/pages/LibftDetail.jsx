@@ -92,9 +92,15 @@ function LibftQuickDrawer({ open, onClose, activeId, progreso, onPick }) {
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 360 }}
+            dragElastic={0.1}
+            onDragEnd={(_, info) => {
+              if (info.offset.x > 70 || info.velocity.x > 300) onClose()
+            }}
             transition={{ type: 'spring', stiffness: 340, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-sm flex-col border-l border-line bg-surface shadow-2xl"
+            className="flex h-full w-full max-w-sm flex-col border-l border-line bg-surface shadow-2xl touch-pan-y"
           >
             <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
               <div>
@@ -340,7 +346,7 @@ export default function LibftDetail() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-6 sm:py-5">
+    <div className="mx-auto max-w-6xl w-full min-w-0 space-y-4 px-3 py-4 sm:px-6 sm:py-5 overflow-x-hidden">
       {/* Cabecera única, compacta y sin duplicaciones */}
       <div className="space-y-3 rounded-2xl border border-line bg-surface p-3.5 sm:p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -421,7 +427,7 @@ export default function LibftDetail() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto rounded-lg border border-line bg-code-bg px-3 py-1.5 lg:max-w-md shrink-0">
+          <div className="flex items-center gap-2 max-w-full min-w-0 overflow-x-auto scrollbar-none rounded-lg border border-line bg-code-bg px-3 py-1.5 lg:max-w-md shrink-0">
             <code className="whitespace-pre font-mono text-[11.5px] text-code-ink">
               {ficha.prototipo}
             </code>

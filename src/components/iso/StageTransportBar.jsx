@@ -32,7 +32,7 @@ export default function StageTransportBar({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="w-full min-w-0 space-y-1.5">
       {/* Barra de progreso animada del paso actual cuando está en Play */}
       <div className="relative h-1 w-full overflow-hidden rounded-full bg-line/80">
         <motion.div
@@ -52,9 +52,9 @@ export default function StageTransportBar({
         )}
       </div>
 
-      {/* Controles táctiles */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1">
+      {/* Controles táctiles adaptados a 360px+ sin recortarse jamás */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 min-w-0">
+        <div className="flex items-center gap-1 shrink-0">
           <motion.button
             whileTap={{ scale: 0.92 }}
             type="button"
@@ -109,8 +109,8 @@ export default function StageTransportBar({
           </motion.button>
         </div>
 
-        {/* Velocidad + Bucle + Pantalla completa */}
-        <div className="flex items-center gap-1">
+        {/* Velocidad + Bucle + Contador */}
+        <div className="flex flex-wrap items-center gap-1 min-w-0">
           {compact ? (
             <motion.button
               whileTap={{ scale: 0.92 }}
@@ -118,7 +118,7 @@ export default function StageTransportBar({
               onClick={cycleSpeed}
               title="Cambiar velocidad de animación"
               aria-label={`Velocidad ${player.speed}x`}
-              className="flex h-9 sm:h-8 min-w-[44px] items-center justify-center rounded-lg border border-line bg-sunk px-2 font-mono text-[11px] font-bold text-ink transition-colors hover:border-accent-line hover:text-accent-ink"
+              className="flex h-9 sm:h-8 min-w-[38px] items-center justify-center rounded-lg border border-line bg-sunk px-2 font-mono text-[11px] font-bold text-ink transition-colors hover:border-accent-line hover:text-accent-ink"
             >
               {player.speed}×
             </motion.button>
@@ -163,7 +163,7 @@ export default function StageTransportBar({
             <Repeat size={13} />
           </motion.button>
 
-          {onExpand && (
+          {onExpand && !compact && (
             <motion.button
               whileTap={{ scale: 0.92 }}
               type="button"
@@ -176,7 +176,7 @@ export default function StageTransportBar({
             </motion.button>
           )}
 
-          <span className="ml-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink-soft">
+          <span className="ml-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink-soft whitespace-nowrap">
             {player.index + 1}/{player.total}
           </span>
           {extraRight}

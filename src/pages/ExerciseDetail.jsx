@@ -753,7 +753,7 @@ export default function ExerciseDetail() {
      sin un contenedor que los recorte. Lo que parecía desbordar son bloques
      de código dentro de su propio scroll horizontal. */
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+    <div className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5 overflow-x-hidden">
 
       {/* ── Header del ejercicio ── */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">

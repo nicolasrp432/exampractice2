@@ -277,7 +277,7 @@ export default function MemoryPalace() {
   ];
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto min-h-screen">
+    <div className="px-3 py-4 sm:p-6 md:p-8 max-w-7xl w-full min-w-0 mx-auto min-h-screen overflow-x-hidden">
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
         <div>
@@ -286,7 +286,7 @@ export default function MemoryPalace() {
         </div>
 
         {/* TOGGLE */}
-        <div className="flex items-center p-1 bg-zinc-100 rounded-xl self-start md:self-auto border border-zinc-200">
+        <div className="flex items-center p-1 bg-sunk rounded-xl self-stretch sm:self-start md:self-auto border border-line overflow-x-auto scrollbar-none">
           {tabs.map(tab => (
             <button
               key={tab.id}

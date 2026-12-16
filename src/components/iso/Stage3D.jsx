@@ -511,20 +511,43 @@ const Stage3D = forwardRef(function Stage3D(
     eng.calloutsMap = new Map()
     eng.arcOrbs = []
 
-    // Interacción: arrastrar para orbitar + rueda para zoom
+    // Interacción: arrastrar para orbitar + pinch táctil con 2 dedos + rueda para zoom
     let dragging = false
     let lastX = 0
     let lastY = 0
+    const activePtrs = new Map()
+    let lastPinchDist = 0
     const canvas = renderer.domElement
 
     const onPointerDown = (ev) => {
-      dragging = true
-      lastX = ev.clientX
-      lastY = ev.clientY
-      canvas.style.cursor = 'grabbing'
+      activePtrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+      if (activePtrs.size === 1) {
+        dragging = true
+        lastX = ev.clientX
+        lastY = ev.clientY
+        canvas.style.cursor = 'grabbing'
+      } else if (activePtrs.size === 2) {
+        dragging = false
+        const [a, b] = [...activePtrs.values()]
+        lastPinchDist = Math.hypot(a.x - b.x, a.y - b.y)
+      }
       canvas.setPointerCapture?.(ev.pointerId)
     }
     const onPointerMove = (ev) => {
+      if (activePtrs.has(ev.pointerId)) {
+        activePtrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+      }
+      if (activePtrs.size === 2) {
+        const [a, b] = [...activePtrs.values()]
+        const dist = Math.hypot(a.x - b.x, a.y - b.y)
+        if (lastPinchDist > 0 && dist > 0) {
+          const factor = lastPinchDist / dist
+          eng.userZoomMul = Math.max(0.55, Math.min(2.1, eng.userZoomMul * factor))
+          eng.targetDistance = eng.baseDistance * eng.userZoomMul
+        }
+        lastPinchDist = dist
+        return
+      }
       if (!dragging) return
       const dx = ev.clientX - lastX
       const dy = ev.clientY - lastY
@@ -535,8 +558,12 @@ const Stage3D = forwardRef(function Stage3D(
       eng.isTopView = eng.targetPolar < 0.35
     }
     const onPointerUp = (ev) => {
-      dragging = false
-      canvas.style.cursor = 'grab'
+      activePtrs.delete(ev.pointerId)
+      if (activePtrs.size < 2) lastPinchDist = 0
+      if (activePtrs.size === 0) {
+        dragging = false
+        canvas.style.cursor = 'grab'
+      }
       canvas.releasePointerCapture?.(ev.pointerId)
     }
     const onWheel = (ev) => {
@@ -550,6 +577,7 @@ const Stage3D = forwardRef(function Stage3D(
     canvas.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
     canvas.addEventListener('wheel', onWheel, { passive: false })
 
     // ResizeObserver
@@ -631,6 +659,7 @@ const Stage3D = forwardRef(function Stage3D(
       canvas.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
       canvas.removeEventListener('wheel', onWheel)
       disposeObject3D(scene)
       renderer.dispose()
@@ -1280,16 +1309,16 @@ const Stage3D = forwardRef(function Stage3D(
       eng.targetLookAt.set(center.x, Math.max(0.35, center.y * 0.72), center.z)
       const radius = Math.max(size.x * 0.62, size.z * 0.85, size.y * 1.1, 2.4)
       const fovRad = ((eng.camera?.fov || 34) * Math.PI) / 180
-      const aspect = eng.camera?.aspect || 1.6
+      const aspect = eng.camera?.aspect || 1.4
       const fitH = radius / Math.sin(fovRad / 2)
-      const fitW = (size.x * 0.58) / (Math.tan(fovRad / 2) * Math.max(0.85, aspect))
-      eng.baseDistance = Math.max(6.2, Math.min(28, Math.max(fitH * 0.68, fitW * 1.18) + 1.8))
+      const fitW = (size.x * 0.62) / (Math.tan(fovRad / 2) * Math.max(0.62, aspect))
+      eng.baseDistance = Math.max(6.2, Math.min(34, Math.max(fitH * 0.68, fitW * 1.22) + 1.8))
       eng.targetDistance = eng.baseDistance * eng.userZoomMul
     }
   }, [parsed, focusSet, theme])
 
   return (
-    <div className="relative w-full overflow-hidden rounded-lg" style={{ height: compact ? Math.max(250, height) : Math.max(320, height) }}>
+    <div className="relative w-full min-w-0 max-w-full overflow-hidden" style={{ height: compact ? Math.max(240, height) : Math.max(320, height) }}>
       {/* Lienzo WebGL 3D */}
       <div
         ref={containerRef}
@@ -1297,15 +1326,15 @@ const Stage3D = forwardRef(function Stage3D(
         aria-label="Escenario 3D interactivo (arrastra para rotar)"
       />
 
-      {/* Banda HUD superior izquierda para badges (cero colisiones con 3D) */}
+      {/* Banda HUD superior izquierda para badges (cero colisiones con la barra superior externa) */}
       {parsed.badges.length > 0 && (
-        <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex max-w-[65%] flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute left-2 top-2 z-10 flex max-w-[92%] flex-wrap gap-1">
           {parsed.badges.map((b) => {
             const fullText = b.value !== '' ? `${b.label} ${b.value}` : b.label
             return (
               <span
                 key={b._k}
-                className={`inline-flex items-center rounded-lg border px-2 py-1 font-mono text-[11px] font-bold shadow-sm ${BADGE_CLASS[b.tone] || BADGE_CLASS.warn}`}
+                className={`inline-flex max-w-full truncate items-center rounded-lg border px-2 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-bold shadow-sm ${BADGE_CLASS[b.tone] || BADGE_CLASS.warn}`}
               >
                 {fullText}
               </span>
