@@ -23,17 +23,17 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Superficies */
-  --paper:        #f7f4ee;  /* fondo de la aplicación */
-  --surface:      #fffdf8;  /* tarjetas */
-  --surface-sunk: #f1ede5;  /* huecos, campos, pistas */
-  --line:         #e2ded4;  /* bordes */
-  --line-strong:  #cfc9bc;
+  /* Superficies — blanco limpio de alto contraste */
+  --paper:        #f8f9fb;  /* fondo de la aplicación */
+  --surface:      #ffffff;  /* tarjetas y escenarios */
+  --surface-sunk: #f1f3f6;  /* huecos, campos, pistas */
+  --line:         #dde1e8;  /* bordes nítidos */
+  --line-strong:  #c5cbd6;
 
   /* Tinta */
-  --ink:       #2a2b2f;
-  --ink-soft:  #6b6a66;
-  --ink-faint: #9b998f;
+  --ink:       #181a20;
+  --ink-soft:  #4b505c;
+  --ink-faint: #767c89;
 
   /* Acento */
   --accent:       #d9614a;
@@ -68,15 +68,15 @@
   --code-constante: #c08fb3;
 
   /* Diagramas isométricos */
-  --iso-face-top:   #fffdf8;
-  --iso-face-left:  #e8e3d8;
-  --iso-face-right: #d8d2c4;
-  --iso-stroke:     #2a2b2f;
-  --iso-grid:       #e0dbd0;
-  --iso-dim-top:    #f0ece4;
-  --iso-dim-left:   #e4e0d6;
-  --iso-dim-right:  #d9d4c8;
-  --iso-dim-stroke: #bdb8ac;
+  --iso-face-top:   #ffffff;
+  --iso-face-left:  #ebedf2;
+  --iso-face-right: #d9dde6;
+  --iso-stroke:     #181a20;
+  --iso-grid:       #e3e7ef;
+  --iso-dim-top:    #f4f6fa;
+  --iso-dim-left:   #e8ebf2;
+  --iso-dim-right:  #dce0ea;
+  --iso-dim-stroke: #b5bcc9;
 
   /* Tonos semánticos isométricos (visual-first: significado al instante) */
   --iso-ok-top:      #2fa363;

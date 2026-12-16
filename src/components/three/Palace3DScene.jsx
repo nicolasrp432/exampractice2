@@ -472,7 +472,7 @@ export default function Palace3DScene({
     if (!el) return
 
     const isDark = document.documentElement.dataset.theme === 'dark'
-    const bgColor = isDark ? 0x16161a : 0xf7f4ee
+    const bgColor = isDark ? 0x16161a : 0xffffff
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(bgColor)
@@ -490,8 +490,8 @@ export default function Palace3DScene({
     el.innerHTML = ''
     el.appendChild(renderer.domElement)
 
-    // Iluminación cálida editorial
-    const hemi = new THREE.HemisphereLight(0xfffdf8, isDark ? 0x1f2028 : 0xd9d2c4, 1.05)
+    // Iluminación limpia de alto contraste
+    const hemi = new THREE.HemisphereLight(0xffffff, isDark ? 0x1f2028 : 0xdce1ea, 1.1)
     scene.add(hemi)
     const dir = new THREE.DirectionalLight(0xfffaf0, 1.15)
     dir.position.set(16, 28, 18)
@@ -510,7 +510,7 @@ export default function Palace3DScene({
     scene.add(fill)
 
     // Suelo de rejilla arquitectónica infinita sutil
-    const grid = new THREE.GridHelper(64, 48, isDark ? 0x353742 : 0xd8d2c5, isDark ? 0x252630 : 0xe8e2d5)
+    const grid = new THREE.GridHelper(64, 48, isDark ? 0x353742 : 0xd5dbe6, isDark ? 0x252630 : 0xebeef5)
     grid.position.y = -0.32
     scene.add(grid)
 

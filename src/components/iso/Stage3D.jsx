@@ -24,20 +24,20 @@ const HEIGHT_UNIT = 0.58
 
 const TONE_HEX = {
   light: {
-    bg: 0xf6f1e7,
-    gridMinor: 0xe6dfd0,
-    gridMajor: 0xd7cebc,
-    trayTop: 0xfffefb,
-    trayRim: 0x1e293b,
-    edge: 0x334155,
-    base:   { top: 0xfffdf8, side: 0xeae4d8, text: '#1e293b', pill: '#1e293b', pillFg: '#ffffff' },
-    ghost:  { top: 0xf1ece2, side: 0xe2dcd0, text: '#94a3b8', pill: '#e2dcd0', pillFg: '#64748b' },
+    bg: 0xffffff,
+    gridMinor: 0xebeef4,
+    gridMajor: 0xd6dce6,
+    trayTop: 0xffffff,
+    trayRim: 0x181a20,
+    edge: 0x262b36,
+    base:   { top: 0xffffff, side: 0xe6e9f0, text: '#181a20', pill: '#181a20', pillFg: '#ffffff' },
+    ghost:  { top: 0xf4f6fa, side: 0xe4e8f0, text: '#8b93a4', pill: '#e4e8f0', pillFg: '#4b505c' },
     accent: { top: 0xd9614a, side: 0xb94732, text: '#ffffff', pill: '#d9614a', pillFg: '#ffffff' },
     ok:     { top: 0x2fa363, side: 0x217a49, text: '#ffffff', pill: '#2fa363', pillFg: '#ffffff' },
     err:    { top: 0xe05547, side: 0xb03a2e, text: '#ffffff', pill: '#e05547', pillFg: '#ffffff' },
     warn:   { top: 0xe8a027, side: 0xb87812, text: '#ffffff', pill: '#d98a16', pillFg: '#ffffff' },
     info:   { top: 0x3b6ee8, side: 0x2851b8, text: '#ffffff', pill: '#3b6ee8', pillFg: '#ffffff' },
-    dim:    { top: 0xede8de, side: 0xded8cc, text: '#a1a1aa', pill: '#e5e0d5', pillFg: '#94a3b8' },
+    dim:    { top: 0xf1f3f7, side: 0xe2e6ee, text: '#94a3b8', pill: '#e5e9f0', pillFg: '#64748b' },
   },
   dark: {
     bg: 0x13161c,
@@ -1086,7 +1086,7 @@ const Stage3D = forwardRef(function Stage3D(
       if (ed.bidi) addHead(start, unit.clone().negate())
 
       if (ed.text) {
-        const pillBg = tone === 'base' ? (theme === 'dark' ? '#1e2430' : '#f1ede5') : tPal.pill
+        const pillBg = tone === 'base' ? (theme === 'dark' ? '#1e2430' : '#f1f3f6') : tPal.pill
         const pillFg = tone === 'base' ? (theme === 'dark' ? '#f8fafc' : '#1e293b') : tPal.pillFg
         const { sprite } = makePillSprite(ed.text, pillBg, pillFg, { scale: 0.86 })
         const mid = start.clone().lerp(end, 0.5)

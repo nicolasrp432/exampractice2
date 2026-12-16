@@ -1,15 +1,14 @@
-import { badge } from '../../components/iso/scenes.js'
+import { badge, pointer } from '../../components/iso/scenes.js'
 import { numDe } from './_lib/paso.js'
 
 /* La salida del programa no pasa por la traza: el instrumentador guarda las
    variables, no lo que se escribe en el terminal. Pero está grabada en el
    recorrido (`stdout`), y es justo lo que explica este ejercicio: viendo los
-   quince primeros de un tirón se ve POR QUÉ el 15 tiene que preguntarse antes
-   que el 3 y el 5.
+   quince primeros de un tirón —y el cierre en 100— se ve POR QUÉ el 15 tiene
+   que preguntarse antes que el 3 y el 5, y por qué la condición es `i <= 100`.
 
-   `verificar` comprueba contra ese `stdout` que esta lista no se ha quedado
-   vieja; lo ejecuta el test de los guiones. Sin eso, un cambio en la solución
-   dejaría aquí un dibujo que ya no es el del programa. */
+   `verificar` comprueba contra ese `stdout` que esta lista y el cierre en 100
+   siguen coincidiendo con la salida real del programa. */
 
 /** Los quince primeros de `stdout`, en orden. */
 const SALIDA = ['1', '2', 'fizz', '4', 'buzz', 'fizz', '7', '8', 'fizz', 'buzz', '11', 'fizz', '13', '14', 'fizzbuzz']
@@ -18,41 +17,63 @@ const SALIDA = ['1', '2', 'fizz', '4', 'buzz', 'fizz', '7', '8', 'fizz', 'buzz',
 const enCurso = (paso) => numDe(paso, 'i', 'n')
 
 /**
- * La tira de salida, con lo ya escrito en firme y lo que falta en gris.
- *
- * EN UNA SOLA FILA, y lo probé en dos de ocho: salía peor. En la proyección
- * isométrica la fila de delante tapa a la de atrás, y aquí las etiquetas son
- * largas —«fizzbuzz» no cabe en una losa—, así que medio «fizz», el 7 y el 8
- * quedaban detrás. La rejilla de `flood_fill` sí se lee en cinco filas porque
- * sus etiquetas son de UN carácter. En una fila se va en diagonal y las losas
- * salen más pequeñas, pero se leen las dieciséis.
+ * La tira completa de FizzBuzz (1..15 + cierre en 100), con el número `i`
+ * impreso en el borde oscuro de cada casilla (`rim`) para ver a golpe de vista
+ * por qué 3→fizz, 5→buzz, 15→fizzbuzz y 100→buzz.
  */
-const tira = (paso) => {
-  const n = enCurso(paso)
+const tira = (overrideN = null, { completo = false } = {}) => (paso) => {
+  const n = completo ? 100 : (overrideN ?? enCurso(paso) ?? 1)
   const items = SALIDA.map((texto, k) => {
     const val = k + 1
-    const activo = Boolean(n && val === n)
-    const pasado = Boolean(n && val < n)
+    const activo = !completo && val === n
+    const pasado = completo || val < n
     const esEspecial = texto === 'fizzbuzz' ? 'ok' : texto === 'fizz' ? 'warn' : texto === 'buzz' ? 'info' : 'base'
     return {
       key: `s${k}`,
       x: k, y: 0, h: 1,
       label: texto,
-      tone: activo ? 'accent' : pasado ? esEspecial : 'ghost',
+      rim: String(val),
+      tone: activo ? (texto === 'fizzbuzz' ? 'ok' : 'accent') : pasado ? esEspecial : 'ghost',
       hatch: activo,
     }
   })
-  items.push({ key: 'mas', x: SALIDA.length, y: 0, h: 1, label: '…100', tone: 'ghost' })
-  if (n) {
-    const txt = n % 15 === 0 ? 'i % 15 == 0 → fizzbuzz' : n % 3 === 0 ? 'i % 3 == 0 → fizz' : n % 5 === 0 ? 'i % 5 == 0 → buzz' : `escribe "${n}"`
-    items.push(badge('hfb', 0, 0, `i = ${n}:`, txt, { tone: n % 15 === 0 ? 'ok' : n % 3 === 0 ? 'warn' : n % 5 === 0 ? 'info' : 'accent' }))
+
+  // Última casilla: el cierre en i = 100 (múltiplo de 5 → buzz)
+  items.push({
+    key: 'mas',
+    x: SALIDA.length,
+    y: 0,
+    h: 1,
+    label: completo ? 'buzz' : '…100',
+    rim: '100',
+    tone: completo ? 'ok' : 'ghost',
+    hatch: completo,
+  })
+
+  if (completo) {
+    items.push(pointer('pfb', SALIDA.length, 0, 'i = 100 ✓', { dy: 64, tone: 'ok' }))
+    items.push(badge('hfb', 0, 0, '1 .. 100:', '100 líneas escritas · return 0 ✓', { tone: 'ok' }))
+  } else if (n) {
+    const idx = Math.min(SALIDA.length - 1, Math.max(0, n - 1))
+    const txt =
+      n % 15 === 0
+        ? 'i % 15 == 0 → fizzbuzz ✓'
+        : n % 3 === 0
+        ? 'i % 3 == 0 → fizz'
+        : n % 5 === 0
+        ? 'i % 5 == 0 → buzz'
+        : `ft_putnbr(${n}) → "${n}"`
+    const tone = n % 15 === 0 ? 'ok' : n % 3 === 0 ? 'warn' : n % 5 === 0 ? 'info' : 'accent'
+    items.push(pointer('pfb', idx, 0, `i = ${n}`, { dy: 64, tone }))
+    items.push(badge('hfb', 0, 0, `i = ${n}:`, txt, { tone }))
   }
   return items
 }
 
 export const verificar = (recorrido) => {
-  const reales = String(recorrido.stdout).trim().split('\n').slice(0, SALIDA.length)
-  return reales.join() === SALIDA.join()
+  const lineas = String(recorrido.stdout).trim().split('\n')
+  const primeros = lineas.slice(0, SALIDA.length)
+  return lineas.length === 100 && primeros.join() === SALIDA.join() && lineas[99] === 'buzz'
 }
 
 export default {
@@ -66,8 +87,8 @@ export default {
       aviso: 'La condición es i <= 100, no i < 100. Con < el 100 no sale y la Moulinette falla por un solo número.',
       lineas: [12, 14, 15],
       en: { linea: 14 },
-      escena: tira,
-      pie: 'La salida del programa. En gris, lo que aún no se ha escrito.',
+      escena: tira(1),
+      pie: 'La salida del programa del 1 al 15 y el cierre en 100.',
     },
     {
       tag: 'IMPRIMIR',
@@ -76,46 +97,63 @@ export default {
       aviso: 'printf no está permitido. De ahí sale la función auxiliar: convertir un entero a caracteres es trabajo tuyo.',
       lineas: [23, 24, 25, 26],
       en: { linea: 25, vez: 1 },
-      escena: tira,
+      escena: tira(1),
       pie: 'Encendido, lo que sale en esta vuelta: el propio número.',
     },
     {
-      tag: 'ORDEN',
-      titulo: 'El 15 se pregunta primero',
-      cuerpo: 'i vale 3 y sale «fizz». Pero fíjate en el orden de los if: el 15 se comprueba antes que el 3 y el 5. Es la única decisión de diseño del ejercicio.',
-      aviso: 'Si preguntas por el 3 primero, el 15 entra por ahí y nunca llega a «fizzbuzz»: 15, 30, 45... todos saldrían como «fizz». Es el fallo clásico.',
+      tag: 'FIZZ (% 3)',
+      titulo: 'i = 3: múltiplo de 3 → escribe «fizz»',
+      cuerpo: 'Con i = 3, i % 15 == 0 es falso, así que cae al else if (i % 3 == 0) y escribe «fizz». Fíjate en el orden de los if: el 15 va siempre primero.',
+      aviso: 'Si preguntas por el 3 primero, el 15 entra por ahí y nunca llega a «fizzbuzz»: 15, 30, 45… todos saldrían como «fizz».',
       lineas: [17, 18, 19, 20],
       en: { linea: 20, vez: 1 },
-      escena: tira,
-      pie: 'Mira la posición 15 de la tira: eso es lo que el orden protege.',
+      escena: tira(3),
+      pie: 'Posición 3 encendida con «fizz».',
     },
     {
-      tag: 'MÚLTIPLOS',
-      titulo: 'El resto, como prueba de divisibilidad',
-      cuerpo: 'i % 5 == 0 pregunta si al dividir entre cinco no sobra nada. Es la forma de preguntar «¿es múltiplo?» en C: no hay operador de divisibilidad.',
+      tag: 'BUZZ (% 5)',
+      titulo: 'i = 5: múltiplo de 5 → escribe «buzz»',
+      cuerpo: 'i % 5 == 0 pregunta si al dividir entre cinco no sobra nada. Es la forma idiomática de comprobar divisibilidad en C.',
       lineas: [21, 22],
       en: { linea: 22, vez: 1 },
-      escena: tira,
+      escena: tira(5),
       pie: 'Quinta posición: «buzz», porque 5 es múltiplo de 5 y no de 3.',
     },
     {
       tag: 'RECURSIÓN',
-      titulo: 'Once se parte en uno y uno',
-      cuerpo: 'ft_putnbr(11) se llama a sí misma con 11 / 10 = 1, que ya cabe en un dígito y se escribe. Al volver escribe 11 % 10 = 1. El orden de la pila pone los dígitos en su sitio.',
+      titulo: 'i = 11: dos dígitos con ft_putnbr',
+      cuerpo: 'ft_putnbr(11) se llama a sí misma con 11 / 10 = 1, que ya cabe en un dígito y se escribe. Al volver escribe 11 % 10 = 1. El orden de la pila coloca los dígitos en su sitio.',
       aviso: 'Si escribes el resto ANTES de la llamada, el número sale al revés: 11 da igual, pero 123 saldría 321.',
       lineas: [3, 5, 6, 7],
       en: { linea: 6 },
-      escena: tira,
-      pie: 'Posición 11 de la tira: el número que se está partiendo en dígitos.',
+      escena: tira(11),
+      pie: 'Posición 11: el número de dos cifras partido por la recursión.',
     },
     {
-      tag: 'AVANCE',
-      titulo: 'Y otra vez, cien veces',
-      cuerpo: 'i++ al final del cuerpo, fuera de los if. Pase lo que pase en la decisión, el contador sube: olvidarlo dentro de una rama cuelga el programa.',
-      lineas: [28, 29, 30],
+      tag: 'FIZZBUZZ (% 15)',
+      titulo: 'i = 15: múltiplo de 3 y 5 → entra en la primera rama',
+      cuerpo: 'Como 15 es divisible entre 3 y entre 5 a la vez (15 % 15 == 0), entra en el primer if y emite «fizzbuzz» sin tocar las ramas else if.',
+      lineas: [17, 18, 28],
       en: { linea: 28, vez: 11 },
-      escena: tira,
-      pie: 'El contador ya en 12, y la tira escrita hasta ahí.',
+      datos: [
+        { label: 'i', valor: '15' },
+        { label: 'i % 15 == 0', valor: 'sí → "fizzbuzz\\n"' },
+      ],
+      escena: tira(15),
+      pie: 'Posición 15 completada: «fizzbuzz» protegido por el orden de los if.',
+    },
+    {
+      tag: 'CIERRE 100',
+      titulo: 'i = 100 imprime «buzz», sube a 101 y termina el bucle',
+      cuerpo: 'El patrón se repite hasta i = 100 (múltiplo de 5 → «buzz»). Al hacer i++, i vale 101, falla while (i <= 100) y main devuelve 0 con exactamente 100 líneas.',
+      lineas: [15, 28, 30],
+      en: { linea: 30 },
+      datos: [
+        { label: 'i final', valor: '101 (sale de i <= 100)' },
+        { label: 'líneas', valor: '100 · última = "buzz" ✓' },
+      ],
+      escena: tira(100, { completo: true }),
+      pie: 'Secuencia completa del 1 al 100 terminada con return (0).',
     },
   ],
 }

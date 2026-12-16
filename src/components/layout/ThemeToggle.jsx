@@ -15,7 +15,7 @@ export default function ThemeToggle({ className = '' }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.content = theme === 'dark' ? '#0f1012' : '#f7f4ee'
+    if (meta) meta.content = theme === 'dark' ? '#0f1012' : '#f8f9fb'
     try { localStorage.setItem(KEY, theme) } catch { /* modo privado */ }
   }, [theme])
 
