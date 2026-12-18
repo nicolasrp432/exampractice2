@@ -11,11 +11,14 @@ import {
   PanelRightOpen,
   Sparkles,
   CheckCircle2,
+  MapPin,
+  Footprints,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { catalogo } from '@/data/catalogo'
 import { useProgressStore } from '@/store/progressStore'
 import { personaDe } from '@/data/exercisePersonas'
+import { locusDe, PALACE_ROOM_ORDER } from '@/data/palaceLoci'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
 import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
@@ -23,13 +26,14 @@ import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
 const Palace3DScene = lazy(() => import('@/components/three/Palace3DScene'))
 
 const LEVEL_TO_ROOM = { 1: 'cocina', 2: 'salon', 3: 'dormitorio', 4: 'garaje' }
+const ROOM_RANK = Object.fromEntries(PALACE_ROOM_ORDER.map((r, i) => [r, i]))
 
 function CargandoPalacio3D() {
   return (
     <div className="flex h-[480px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-sunk text-center px-4">
       <Box size={28} className="text-accent animate-pulse" />
-      <p className="text-sm font-bold text-ink">Construyendo el Palacio 3D y sus 56 imágenes locas…</p>
-      <p className="text-xs text-ink-faint">Cocina · Salón · Dormitorio · Garaje en WebGL interactivo</p>
+      <p className="text-sm font-bold text-ink">Construyendo el Palacio 3D y sus 56 loci animados…</p>
+      <p className="text-xs text-ink-faint">Cocina · Salón · Dormitorio · Garaje con murales y esculturas WebGL</p>
     </div>
   )
 }
@@ -37,19 +41,23 @@ function CargandoPalacio3D() {
 export default function Palace3DDropdown({
   initialRoom = 'all', // 'all' | 'cocina' | 'salon' | 'dormitorio' | 'garaje'
   defaultOpen = false,
+  initialMode = 'orbit',
   title = 'Palacio de la Memoria 3D · 56 imágenes locas',
   subtitle = 'Recorre Cocina, Salón, Dormitorio y Garaje en 3D real y abre el canvas interactivo de cada ejercicio sin salir del espacio.',
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const [activeRoom, setActiveRoom] = useState(initialRoom)
+  const [cameraMode, setCameraMode] = useState(initialMode)
   const [showCanvas, setShowCanvas] = useState(true)
   const ejercicios = useProgressStore((s) => s.ejercicios)
 
   const defaultExId = useMemo(() => {
     if (initialRoom !== 'all') {
       const rm = PALACE_ROOM_BY_ID[initialRoom]
-      const first = catalogo.find((e) => e.nivel === rm?.nivel)
-      if (first) return first.id
+      const list = catalogo
+        .filter((e) => e.nivel === rm?.nivel)
+        .sort((a, b) => locusDe(a.id).order - locusDe(b.id).order)
+      if (list[0]) return list[0].id
     }
     return catalogo[0]?.id || 'ft_strlen'
   }, [initialRoom])
@@ -57,9 +65,20 @@ export default function Palace3DDropdown({
   const [selectedId, setSelectedId] = useState(defaultExId)
 
   const visibleExercises = useMemo(() => {
-    if (activeRoom === 'all') return catalogo
-    const rm = PALACE_ROOM_BY_ID[activeRoom]
-    return rm ? catalogo.filter((e) => e.nivel === rm.nivel) : catalogo
+    const base =
+      activeRoom === 'all'
+        ? catalogo
+        : (() => {
+            const rm = PALACE_ROOM_BY_ID[activeRoom]
+            return rm ? catalogo.filter((e) => e.nivel === rm.nivel) : catalogo
+          })()
+
+    return [...base].sort((a, b) => {
+      const la = locusDe(a.id)
+      const lb = locusDe(b.id)
+      const rd = (ROOM_RANK[la.room] ?? 99) - (ROOM_RANK[lb.room] ?? 99)
+      return rd !== 0 ? rd : la.order - lb.order
+    })
   }, [activeRoom])
 
   const selectedExercise = useMemo(
@@ -72,6 +91,11 @@ export default function Palace3DDropdown({
     [selectedExercise]
   )
 
+  const selectedLocus = useMemo(
+    () => (selectedExercise ? locusDe(selectedExercise.id) : null),
+    [selectedExercise]
+  )
+
   const selectedStatus = ejercicios[selectedExercise?.id]?.estado || 'no_iniciado'
   const selectedRoomObj = PALACE_ROOM_BY_ID[LEVEL_TO_ROOM[selectedExercise?.nivel] || 'cocina']
 
@@ -79,18 +103,27 @@ export default function Palace3DDropdown({
     setActiveRoom(roomId)
     if (roomId !== 'all') {
       const rm = PALACE_ROOM_BY_ID[roomId]
-      const first = catalogo.find((e) => e.nivel === rm?.nivel)
-      if (first && selectedExercise?.nivel !== rm?.nivel) {
-        setSelectedId(first.id)
+      const list = catalogo
+        .filter((e) => e.nivel === rm?.nivel)
+        .sort((a, b) => locusDe(a.id).order - locusDe(b.id).order)
+      if (list[0] && selectedExercise?.nivel !== rm?.nivel) {
+        setSelectedId(list[0].id)
       }
     }
   }
 
   const handlePickExercise = (exId, roomId) => {
     setSelectedId(exId)
-    setShowCanvas(true)
     if (roomId && activeRoom !== 'all' && activeRoom !== roomId) {
       setActiveRoom(roomId)
+    }
+  }
+
+  const startLociWalkthrough = () => {
+    setOpen(true)
+    setCameraMode('walkthrough')
+    if (visibleExercises[0] && !visibleExercises.some((e) => e.id === selectedId)) {
+      setSelectedId(visibleExercises[0].id)
     }
   }
 
@@ -158,9 +191,9 @@ export default function Palace3DDropdown({
             className="overflow-hidden border-t border-line"
           >
             <div className="p-3 sm:p-4 space-y-3.5 bg-paper/50">
-              {/* Barra superior de selección de habitación + toggle de Canvas integrado */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none snap-x">
+              {/* Barra superior de selección de habitación + acceso directo Recorrido Loci + toggle Canvas */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none snap-x">
                   <button
                     type="button"
                     onClick={() => handleRoomSwitch('all')}
@@ -203,19 +236,37 @@ export default function Palace3DDropdown({
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowCanvas((v) => !v)}
-                  className={clsx(
-                    'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                    showCanvas
-                      ? 'border-accent-line bg-accent-soft text-accent-ink'
-                      : 'border-line bg-surface text-ink-soft hover:text-ink'
-                  )}
-                >
-                  {showCanvas ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-                  <span>{showCanvas ? 'Ocultar canvas integrado' : 'Abrir canvas integrado'}</span>
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      cameraMode === 'walkthrough' ? setCameraMode('orbit') : startLociWalkthrough()
+                    }
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
+                      cameraMode === 'walkthrough'
+                        ? 'border-accent bg-accent text-white shadow-xs'
+                        : 'border-accent-line bg-accent-soft text-accent-ink hover:opacity-90'
+                    )}
+                  >
+                    <Footprints size={14} />
+                    <span>{cameraMode === 'walkthrough' ? 'En Recorrido Loci' : 'Recorrido Loci'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCanvas((v) => !v)}
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                      showCanvas
+                        ? 'border-accent-line bg-accent-soft text-accent-ink'
+                        : 'border-line bg-surface text-ink-soft hover:text-ink'
+                    )}
+                  >
+                    {showCanvas ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+                    <span>{showCanvas ? 'Ocultar canvas' : 'Abrir canvas'}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Rejilla integrada: Palacio 3D Real + Canvas Interactivo del Ejercicio */}
@@ -228,35 +279,41 @@ export default function Palace3DDropdown({
                       ejercicios={ejercicios}
                       onSelectExercise={handlePickExercise}
                       onSelectRoom={handleRoomSwitch}
-                      height={510}
+                      cameraMode={cameraMode}
+                      onCameraModeChange={setCameraMode}
+                      height={540}
                     />
                   </Suspense>
 
-                  {/* Carrusel rápido de tótems de la sala activa */}
+                  {/* Carrusel rápido de tótems ordenados por secuencia Loci */}
                   <div className="rounded-xl border border-line bg-surface p-2">
-                    <div className="flex items-center justify-between px-1.5 pb-1.5">
+                    <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
                       <span className="text-[10.5px] font-bold uppercase tracking-wider text-ink-faint">
                         {activeRoom === 'all'
-                          ? 'Todos los tótems del Palacio (56)'
-                          : `Tótems en ${PALACE_ROOM_BY_ID[activeRoom]?.nombre} (${visibleExercises.length})`}
+                          ? 'Ruta completa de Loci (56)'
+                          : `Ruta Loci en ${PALACE_ROOM_BY_ID[activeRoom]?.nombre} (${visibleExercises.length})`}
                       </span>
-                      <span className="text-[10.5px] text-ink-faint">
-                        Pulsa uno para enfocar en 3D y abrir su canvas
+                      <span className="text-[10.5px] text-ink-faint hidden sm:inline">
+                        Pulsa un locus para enfocarlo en 3D y abrir su canvas
                       </span>
                     </div>
                     <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none snap-x">
                       {visibleExercises.map((ex) => {
                         const isSel = ex.id === selectedExercise?.id
                         const done = ejercicios[ex.id]?.estado === 'dominado'
+                        const loc = locusDe(ex.id)
                         return (
                           <button
                             key={ex.id}
                             type="button"
-                            onClick={() => handlePickExercise(ex.id, LEVEL_TO_ROOM[ex.nivel])}
+                            onClick={() => {
+                              handlePickExercise(ex.id, LEVEL_TO_ROOM[ex.nivel])
+                              setShowCanvas(true)
+                            }}
                             className={clsx(
-                              'shrink-0 inline-flex items-center gap-1.5 rounded-lg border pl-1 pr-2 py-1 text-left transition-all',
+                              'shrink-0 snap-start inline-flex items-center gap-2 rounded-lg border pl-1.5 pr-2.5 py-1 text-left transition-all',
                               isSel
-                                ? 'border-accent bg-accent-soft text-accent-ink font-bold shadow-2xs'
+                                ? 'border-accent bg-accent-soft text-accent-ink shadow-2xs'
                                 : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink'
                             )}
                           >
@@ -265,10 +322,22 @@ export default function Palace3DDropdown({
                               emoji={ex.emoji}
                               alt={ex.nombre}
                               size="xs"
-                              className="h-5 w-5 rounded"
+                              className="h-7 w-7 rounded-md"
                             />
-                            <span className="font-mono text-[11px]">{ex.nombre}</span>
-                            {done && <CheckCircle2 size={11} className="text-ok shrink-0" />}
+                            <div className="min-w-0 leading-tight">
+                              <div className="flex items-center gap-1">
+                                <span className={clsx('font-mono text-[11px]', isSel ? 'font-extrabold' : 'font-semibold')}>
+                                  {ex.nombre}
+                                </span>
+                                {done && <CheckCircle2 size={11} className="text-ok shrink-0" />}
+                              </div>
+                              <div className="flex items-center gap-0.5 text-[10px] opacity-80 truncate max-w-[130px]">
+                                <MapPin size={9} className="shrink-0" />
+                                <span className="truncate">
+                                  #{loc.order} · {loc.locus}
+                                </span>
+                              </div>
+                            </div>
                           </button>
                         )
                       })}
@@ -295,6 +364,14 @@ export default function Palace3DDropdown({
                               {selectedRoomObj?.nombre} · N{selectedExercise.nivel}
                             </span>
                           </span>
+                          {selectedLocus && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-accent-line bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold text-accent-ink">
+                              <MapPin size={10} />
+                              <span>
+                                #{selectedLocus.order} · {selectedLocus.locus}
+                              </span>
+                            </span>
+                          )}
                           <span
                             className={clsx(
                               'rounded-full px-2 py-0.5 text-[10px] font-bold',
@@ -320,6 +397,14 @@ export default function Palace3DDropdown({
                         </p>
                       </div>
                     </div>
+
+                    {/* Escena visual mnemotécnica del Locus + regla C */}
+                    {selectedLocus?.cue && (
+                      <div className="rounded-lg border border-line bg-sunk/70 px-3 py-2 text-xs leading-relaxed text-ink-soft">
+                        <span className="font-bold text-ink">Escena en {selectedLocus.locus}: </span>
+                        {selectedLocus.cue}
+                      </div>
+                    )}
 
                     {selectedPersona?.regla && (
                       <div className="rounded-lg border border-accent-line bg-accent-soft px-2.5 py-1.5 font-mono text-[11px] font-semibold text-accent-ink">

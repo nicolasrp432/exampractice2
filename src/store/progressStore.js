@@ -1,24 +1,9 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { catalogo } from '../data/catalogo'
 import { firebaseYaCargado, nubeSiHaySesion as nube } from '../utils/firebase'
 
-const EXERCISE_IDS = [
-  // Nivel 1
-  'ft_strlen', 'ft_swap', 'ft_putstr', 'ft_strcpy', 'fizzbuzz',
-  'first_word', 'rev_print', 'rotone', 'rot_13', 'repeat_alpha',
-  'search_and_replace', 'ulstr',
-  // Nivel 2
-  'alpha_mirror', 'camel_to_snake', 'do_op', 'ft_atoi', 'ft_strcmp',
-  'ft_strcspn', 'ft_strdup', 'ft_strpbrk', 'ft_strrev', 'inter',
-  'is_power_of_2', 'last_word', 'print_bits', 'reverse_bits',
-  'swap_bits', 'union', 'wdmatch',
-  // Nivel 3
-  'paramsum', 'tab_mult', 'epur_str', 'expand_str', 'add_prime_sum',
-  'ft_range', 'ft_rrange', 'ft_list_size', 'hidenp', 'lcm',
-  'pgcd', 'print_hex', 'ft_atoi_base', 'str_capitalizer', 'rstr_capitalizer',
-  // Nivel 4
-  'fprime', 'ft_split', 'sort_list',
-]
+const EXERCISE_IDS = catalogo.map((exercise) => exercise.id)
 
 function defaultProgreso() {
   return {
@@ -185,8 +170,9 @@ export const useProgressStore = create(
       },
 
       marcarEstado: (id, estado) => {
+        const prev = get().ejercicios[id] ?? defaultProgreso()
         const updatedExercise = {
-          ...get().ejercicios[id],
+          ...prev,
           estado,
           ultimaVez: new Date().toISOString(),
         }
@@ -199,12 +185,20 @@ export const useProgressStore = create(
         saveToFirestore(id, updatedExercise)
       },
 
-      registrarIntento: (id, exito) => {
-        // Fallback a un progreso por defecto: no todos los 56 ejercicios están
-        // en EXERCISE_IDS, así evitamos un crash al registrar intentos.
+      registrarIntento: (id, exito, meta = {}) => {
         const prev = get().ejercicios[id] ?? defaultProgreso()
         const intentos = (prev.intentos ?? 0) + 1
-        const testsPasados = exito ? prev.testsTotal : prev.testsPasados
+        const fallos = (prev.fallos ?? 0) + (exito ? 0 : 1)
+        const testsTotal =
+          typeof meta?.testsTotal === 'number'
+            ? meta.testsTotal
+            : (prev.testsTotal ?? 0)
+        const testsPasados =
+          typeof meta?.testsPasados === 'number'
+            ? meta.testsPasados
+            : exito
+              ? testsTotal
+              : (prev.testsPasados ?? 0)
         const { proximaRepasion, intervaloDias } = calcularProximaRepasion(intentos, exito)
         const estado = exito
           ? intentos >= 3 ? 'dominado' : 'practicando'
@@ -213,7 +207,9 @@ export const useProgressStore = create(
         const updatedExercise = {
           ...prev,
           intentos,
+          fallos,
           testsPasados,
+          testsTotal,
           estado,
           ultimaVez: new Date().toISOString(),
           proximaRepasion,
@@ -256,8 +252,9 @@ export const useProgressStore = create(
       },
 
       actualizarNotas: (id, notas) => {
+        const prev = get().ejercicios[id] ?? defaultProgreso()
         const updatedExercise = {
-          ...get().ejercicios[id],
+          ...prev,
           notas,
         }
         set(s => ({
@@ -274,7 +271,27 @@ export const useProgressStore = create(
         const totalSesiones = get().totalSesiones + 1
         const ultimaSesion = new Date().toISOString()
 
+        const failedIds = Array.isArray(resultado?.failedExercises)
+          ? resultado.failedExercises
+          : []
+        let nextEjercicios = get().ejercicios
+
+        if (failedIds.length > 0) {
+          nextEjercicios = { ...nextEjercicios }
+          for (const id of failedIds) {
+            const prev = nextEjercicios[id] ?? defaultProgreso()
+            const updatedExercise = {
+              ...prev,
+              fallos: (prev.fallos ?? 0) + 1,
+              ultimaVez: ultimaSesion,
+            }
+            nextEjercicios[id] = updatedExercise
+            saveToFirestore(id, updatedExercise)
+          }
+        }
+
         set({
+          ejercicios: nextEjercicios,
           examenes,
           totalSesiones,
           ultimaSesion,
@@ -308,7 +325,19 @@ export const useProgressStore = create(
       partialize: (state) => {
         const { user, ...rest } = state
         return rest
-      }
+      },
+      // Garantiza que usuarios con localStorage antiguo reciban los 56 ejercicios del catálogo
+      merge: (persistedState, currentState) => {
+        if (!persistedState) return currentState
+        return {
+          ...currentState,
+          ...persistedState,
+          ejercicios: {
+            ...buildInitialEjercicios(),
+            ...(persistedState.ejercicios || {}),
+          },
+        }
+      },
     }
   )
 )
