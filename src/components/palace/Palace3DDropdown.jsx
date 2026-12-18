@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   MapPin,
   Footprints,
-  Droplets,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { catalogo } from '@/data/catalogo'
@@ -22,10 +21,11 @@ import { personaDe } from '@/data/exercisePersonas'
 import { locusDe, PALACE_ROOM_ORDER } from '@/data/palaceLoci'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
+import { hasRealDiorama } from '@/components/three/dioramas/dioramaRegistry'
 import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
 
 const Palace3DScene = lazy(() => import('@/components/three/Palace3DScene'))
-const SwapFrogDiorama3D = lazy(() => import('@/components/three/dioramas/SwapFrogDiorama3D'))
+const PalaceDioramaStage3D = lazy(() => import('@/components/three/dioramas/PalaceDioramaStage3D'))
 
 const LEVEL_TO_ROOM = { 1: 'cocina', 2: 'salon', 3: 'dormitorio', 4: 'garaje' }
 const ROOM_RANK = Object.fromEntries(PALACE_ROOM_ORDER.map((r, i) => [r, i]))
@@ -101,6 +101,7 @@ export default function Palace3DDropdown({
 
   const selectedStatus = ejercicios[selectedExercise?.id]?.estado || 'no_iniciado'
   const selectedRoomObj = PALACE_ROOM_BY_ID[LEVEL_TO_ROOM[selectedExercise?.nivel] || 'cocina']
+  const selectedHasRealDiorama = hasRealDiorama(selectedExercise?.id)
 
   const handleRoomSwitch = (roomId) => {
     setShowRealDiorama(false)
@@ -118,7 +119,7 @@ export default function Palace3DDropdown({
 
   const handlePickExercise = (exId, roomId) => {
     setSelectedId(exId)
-    if (exId !== 'ft_swap') {
+    if (!hasRealDiorama(exId)) {
       setShowRealDiorama(false)
     }
     if (roomId && activeRoom !== 'all' && activeRoom !== roomId) {
@@ -126,10 +127,16 @@ export default function Palace3DDropdown({
     }
   }
 
-  const openSwapDiorama = () => {
-    setSelectedId('ft_swap')
-    setActiveRoom('cocina')
-    setShowRealDiorama((v) => !v)
+  const toggleRealDiorama = () => {
+    if (showRealDiorama) {
+      setShowRealDiorama(false)
+      return
+    }
+    if (!selectedHasRealDiorama) {
+      setSelectedId('ft_swap')
+      setActiveRoom('cocina')
+    }
+    setShowRealDiorama(true)
   }
 
   const startLociWalkthrough = () => {
@@ -252,7 +259,7 @@ export default function Palace3DDropdown({
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   <button
                     type="button"
-                    onClick={openSwapDiorama}
+                    onClick={toggleRealDiorama}
                     className={clsx(
                       'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
                       showRealDiorama
@@ -260,8 +267,14 @@ export default function Palace3DDropdown({
                         : 'border-accent-line bg-accent-soft text-accent-ink hover:opacity-90'
                     )}
                   >
-                    <Droplets size={14} />
-                    <span>{showRealDiorama ? 'Volver al Palacio 3D' : 'Escena 3D Real · Sapo Mago'}</span>
+                    <Box size={14} />
+                    <span>
+                      {showRealDiorama
+                        ? 'Volver al Palacio 3D'
+                        : selectedHasRealDiorama
+                        ? `Escena 3D Real · ${selectedExercise.nombre}`
+                        : 'Escena 3D Real · Cocina'}
+                    </span>
                   </button>
 
                   <button
@@ -302,8 +315,12 @@ export default function Palace3DDropdown({
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
                 <div className={clsx(showCanvas ? 'xl:col-span-7' : 'xl:col-span-12', 'min-w-0 space-y-2.5')}>
                   <Suspense fallback={<CargandoPalacio3D />}>
-                    {showRealDiorama ? (
-                      <SwapFrogDiorama3D height={500} />
+                    {showRealDiorama && selectedHasRealDiorama ? (
+                      <PalaceDioramaStage3D
+                        exerciseId={selectedExercise.id}
+                        height={500}
+                        onSelectExercise={(id) => handlePickExercise(id, 'cocina')}
+                      />
                     ) : (
                       <Palace3DScene
                         activeRoom={activeRoom}
@@ -335,6 +352,7 @@ export default function Palace3DDropdown({
                         const isSel = ex.id === selectedExercise?.id
                         const done = ejercicios[ex.id]?.estado === 'dominado'
                         const loc = locusDe(ex.id)
+                        const has3D = hasRealDiorama(ex.id)
                         return (
                           <button
                             key={ex.id}
@@ -362,6 +380,15 @@ export default function Palace3DDropdown({
                                 <span className={clsx('font-mono text-[11px]', isSel ? 'font-extrabold' : 'font-semibold')}>
                                   {ex.nombre}
                                 </span>
+                                {has3D && (
+                                  <span
+                                    title="Escena 3D Real Blender disponible"
+                                    className="inline-flex items-center gap-0.5 rounded bg-accent-soft border border-accent-line px-1 py-px font-mono text-[8.5px] font-extrabold text-accent-ink shrink-0"
+                                  >
+                                    <span className="h-1 w-1 rounded-full bg-accent" />
+                                    3D
+                                  </span>
+                                )}
                                 {done && <CheckCircle2 size={11} className="text-ok shrink-0" />}
                               </div>
                               <div className="flex items-center gap-0.5 text-[10px] opacity-80 truncate max-w-[130px]">
