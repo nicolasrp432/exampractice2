@@ -1017,7 +1017,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
 
         {/* Indicador en vivo de línea de C sincronizada con el líquido 3D */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-          <div className="rounded-xl border border-accent-line/80 bg-surface/92 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
+          <div className="rounded-xl border border-accent-line/80 bg-surface/95 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
             <div className="flex items-center gap-2">
               <Sparkles size={13} className="text-accent shrink-0" />
               <code className="font-mono text-xs sm:text-sm font-extrabold text-ink">
@@ -1029,7 +1029,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
             </p>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/92 backdrop-blur-md px-2.5 py-1.5 font-mono text-[11px] shadow-sm">
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/95 backdrop-blur-md px-2.5 py-1.5 font-mono text-[11px] shadow-sm">
             <span className="whitespace-nowrap">
               <span className="text-ink-faint">*a: </span>
               <span className="font-bold text-ink">{phaseMeta.aVal}</span>

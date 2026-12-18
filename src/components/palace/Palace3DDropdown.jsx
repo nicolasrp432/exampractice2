@@ -25,7 +25,7 @@ import { hasRealDiorama } from '@/components/three/dioramas/dioramaRegistry'
 import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
 
 const Palace3DScene = lazy(() => import('@/components/three/Palace3DScene'))
-const PalaceDioramaStage3D = lazy(() => import('@/components/three/dioramas/PalaceDioramaStage3D'))
+const CocinaWorld3D = lazy(() => import('@/components/three/worlds/CocinaWorld3D'))
 
 const LEVEL_TO_ROOM = { 1: 'cocina', 2: 'salon', 3: 'dormitorio', 4: 'garaje' }
 const ROOM_RANK = Object.fromEntries(PALACE_ROOM_ORDER.map((r, i) => [r, i]))
@@ -51,7 +51,8 @@ export default function Palace3DDropdown({
   const [activeRoom, setActiveRoom] = useState(initialRoom)
   const [cameraMode, setCameraMode] = useState(initialMode)
   const [showCanvas, setShowCanvas] = useState(true)
-  const [showRealDiorama, setShowRealDiorama] = useState(false)
+  const [showCocinaWorld, setShowCocinaWorld] = useState(initialRoom === 'cocina')
+  const [cocinaFocusNonce, setCocinaFocusNonce] = useState(0)
   const ejercicios = useProgressStore((s) => s.ejercicios)
 
   const defaultExId = useMemo(() => {
@@ -101,11 +102,11 @@ export default function Palace3DDropdown({
 
   const selectedStatus = ejercicios[selectedExercise?.id]?.estado || 'no_iniciado'
   const selectedRoomObj = PALACE_ROOM_BY_ID[LEVEL_TO_ROOM[selectedExercise?.nivel] || 'cocina']
-  const selectedHasRealDiorama = hasRealDiorama(selectedExercise?.id)
+  const isCocinaWorldActive = showCocinaWorld && activeRoom === 'cocina'
 
   const handleRoomSwitch = (roomId) => {
-    setShowRealDiorama(false)
     setActiveRoom(roomId)
+    setShowCocinaWorld(roomId === 'cocina')
     if (roomId !== 'all') {
       const rm = PALACE_ROOM_BY_ID[roomId]
       const list = catalogo
@@ -119,28 +120,30 @@ export default function Palace3DDropdown({
 
   const handlePickExercise = (exId, roomId) => {
     setSelectedId(exId)
-    if (!hasRealDiorama(exId)) {
-      setShowRealDiorama(false)
-    }
     if (roomId && activeRoom !== 'all' && activeRoom !== roomId) {
       setActiveRoom(roomId)
+      setShowCocinaWorld(roomId === 'cocina')
     }
   }
 
-  const toggleRealDiorama = () => {
-    if (showRealDiorama) {
-      setShowRealDiorama(false)
+  const toggleCocinaWorld = () => {
+    if (isCocinaWorldActive) {
+      setShowCocinaWorld(false)
       return
     }
-    if (!selectedHasRealDiorama) {
-      setSelectedId('ft_swap')
-      setActiveRoom('cocina')
+    setActiveRoom('cocina')
+    if (selectedExercise?.nivel !== 1) {
+      const firstCocina = catalogo
+        .filter((e) => e.nivel === 1)
+        .sort((a, b) => locusDe(a.id).order - locusDe(b.id).order)[0]
+      if (firstCocina) setSelectedId(firstCocina.id)
     }
-    setShowRealDiorama(true)
+    setShowCocinaWorld(true)
   }
 
   const startLociWalkthrough = () => {
     setOpen(true)
+    setShowCocinaWorld(false)
     setCameraMode('walkthrough')
     if (visibleExercises[0] && !visibleExercises.some((e) => e.id === selectedId)) {
       setSelectedId(visibleExercises[0].id)
@@ -259,41 +262,42 @@ export default function Palace3DDropdown({
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   <button
                     type="button"
-                    onClick={toggleRealDiorama}
+                    onClick={toggleCocinaWorld}
                     className={clsx(
                       'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
-                      showRealDiorama
+                      isCocinaWorldActive
                         ? 'border-accent bg-accent text-white shadow-xs'
                         : 'border-accent-line bg-accent-soft text-accent-ink hover:opacity-90'
                     )}
                   >
                     <Box size={14} />
                     <span>
-                      {showRealDiorama
-                        ? 'Volver al Palacio 3D'
-                        : selectedHasRealDiorama
-                        ? `Escena 3D Real · ${selectedExercise.nombre}`
-                        : 'Escena 3D Real · Cocina'}
+                      {isCocinaWorldActive
+                        ? 'Mapa del Palacio (4 salas)'
+                        : activeRoom === 'cocina'
+                        ? 'Mundo 3D Cocina (12 escenas vivas)'
+                        : 'Mundo 3D · Cocina Completa'}
                     </span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowRealDiorama(false)
-                      if (cameraMode === 'walkthrough') setCameraMode('orbit')
-                      else startLociWalkthrough()
-                    }}
-                    className={clsx(
-                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
-                      !showRealDiorama && cameraMode === 'walkthrough'
-                        ? 'border-accent bg-accent text-white shadow-xs'
-                        : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
-                    )}
-                  >
-                    <Footprints size={14} />
-                    <span>{!showRealDiorama && cameraMode === 'walkthrough' ? 'En Recorrido Loci' : 'Recorrido Loci'}</span>
-                  </button>
+                  {!isCocinaWorldActive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (cameraMode === 'walkthrough') setCameraMode('orbit')
+                        else startLociWalkthrough()
+                      }}
+                      className={clsx(
+                        'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
+                        cameraMode === 'walkthrough'
+                          ? 'border-accent bg-accent text-white shadow-xs'
+                          : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                      )}
+                    >
+                      <Footprints size={14} />
+                      <span>{cameraMode === 'walkthrough' ? 'En Recorrido Loci' : 'Recorrido Loci'}</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -311,15 +315,16 @@ export default function Palace3DDropdown({
                 </div>
               </div>
 
-              {/* Rejilla integrada: Palacio 3D Real (o Diorama 3D PBR) + Canvas Interactivo del Ejercicio */}
+              {/* Rejilla integrada: Mundo 3D Cocina (12 escenas vivas) / Mapa del Palacio + Canvas del Ejercicio */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
                 <div className={clsx(showCanvas ? 'xl:col-span-7' : 'xl:col-span-12', 'min-w-0 space-y-2.5')}>
                   <Suspense fallback={<CargandoPalacio3D />}>
-                    {showRealDiorama && selectedHasRealDiorama ? (
-                      <PalaceDioramaStage3D
-                        exerciseId={selectedExercise.id}
-                        height={500}
+                    {isCocinaWorldActive ? (
+                      <CocinaWorld3D
+                        selectedId={selectedExercise?.id}
+                        focusNonce={cocinaFocusNonce}
                         onSelectExercise={(id) => handlePickExercise(id, 'cocina')}
+                        height={540}
                       />
                     ) : (
                       <Palace3DScene
@@ -358,7 +363,11 @@ export default function Palace3DDropdown({
                             key={ex.id}
                             type="button"
                             onClick={() => {
-                              handlePickExercise(ex.id, LEVEL_TO_ROOM[ex.nivel])
+                              const targetRoom = LEVEL_TO_ROOM[ex.nivel]
+                              handlePickExercise(ex.id, targetRoom)
+                              if (targetRoom === 'cocina') {
+                                setCocinaFocusNonce((n) => n + 1)
+                              }
                               setShowCanvas(true)
                             }}
                             className={clsx(

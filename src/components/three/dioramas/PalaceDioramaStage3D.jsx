@@ -530,7 +530,7 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
 
         {/* HUD en vivo: línea de C sincronizada + variables sin saltos de línea */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-          <div className="rounded-xl border border-accent-line/80 bg-surface/92 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
+          <div className="rounded-xl border border-accent-line/80 bg-surface/95 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
             <div className="flex items-center gap-2">
               <Sparkles size={13} className="text-accent shrink-0" />
               <code className="font-mono text-xs sm:text-sm font-extrabold text-ink">
@@ -543,7 +543,7 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
           </div>
 
           {phaseMeta.vars?.length > 0 && (
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/92 backdrop-blur-md px-2.5 py-1.5 font-mono text-[11px] shadow-sm">
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/95 backdrop-blur-md px-2.5 py-1.5 font-mono text-[11px] shadow-sm">
               {phaseMeta.vars.map((item, idx) => (
                 <span key={`${item.k}-${idx}`} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                   {idx > 0 && <span className="text-line-strong">·</span>}

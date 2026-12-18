@@ -1998,7 +1998,7 @@ export default function Palace3DScene({
         {/* HUD Spotlight Mnemotécnico inferior (vidrio esmerilado con navegación de Loci) */}
         {selectedExercise && selectedLocus && (
           <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20">
-            <div className="rounded-xl border border-accent-line/80 bg-surface/92 backdrop-blur-md shadow-lg overflow-hidden">
+            <div className="rounded-xl border border-accent-line/80 bg-surface/95 backdrop-blur-md shadow-lg overflow-hidden">
               {hudExpanded ? (
                 <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 p-2.5 sm:px-3">
                   {/* Avatar animado + texto mnemotécnico */}
