@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   Play,
   Pause,
@@ -11,19 +12,21 @@ import {
   Minimize2,
   Droplets,
   Code2,
+  Loader2,
 } from 'lucide-react'
 import clsx from 'clsx'
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Prototipo de Escena 3D Real Animada · `ft_swap` (El Sapo Mago en el Fregadero)
+   Escena Híbrida 3D Real (Blender GLB + Three.js PBR 60fps) · `ft_swap`
 
-   Render PBR en tiempo real (Three.js + RoomEnvironment PMREM + MeshPhysicalMaterial):
-   · Fregadero cerámico 3D con grifo de cobre curvado, agua reflectante y gota animada.
-   · El Sapo Mago articulado (sombrero de mago, ojos con parpadeo, cabeza y brazo
-     que siguen el vertido, varita con estrella 3D giratoria y chispas).
-   · 3 vasos físicos de vidrio translúcido (`*a`, `tmp`, `*b`) con niveles de
-     líquido animados, menisco brillante, inclinación al verter y chorro 3D
-     parabólico con partículas viajando en sincronía exacta con las 3 líneas de C.
+   · Escenario (`public/models/cocina_fregadero.glb`, ~221 KB, texturas 512px WebP)
+     y personaje protagonista (`public/models/sapo_mago.glb`, ~384 KB) esculpidos
+     en Blender 5.2.2 LTS con pivotes jerárquicos limpios.
+   · Animación algorítmica en tiempo real con Three.js PBR:
+     - Movimiento vivo del Sapo Mago (respiración, parpadeo, cabeza, brazos y varita).
+     - 3 vasos de vidrio (`*a`, `tmp`, `*b`) con líquidos cian/ámbar vibrantes,
+       chorros parabólicos 3D con 36 gotas voladoras y etiquetas en vivo.
+     - Sincronización 1:1 paso a paso con `tmp = *a; *a = *b; *b = tmp;`.
    ──────────────────────────────────────────────────────────────────────────── */
 
 const PHASES = [
@@ -87,13 +90,13 @@ const PHASE_STARTS = PHASES.reduce((acc, p, idx) => {
 }, [])
 
 const CAM_PRESETS = {
-  diorama: { label: 'Diorama', tx: 0.0, ty: 1.55, tz: 0.1, dist: 7.4, yaw: 0.24, pitch: 0.31 },
-  frog:    { label: 'Sapo Mago', tx: -1.15, ty: 1.95, tz: -0.1, dist: 4.5, yaw: 0.42, pitch: 0.22 },
-  vessels: { label: '3 Vasos', tx: 0.65, ty: 1.48, tz: 0.55, dist: 4.9, yaw: -0.18, pitch: 0.34 },
+  diorama: { label: 'Diorama', tx: 0.0, ty: 1.48, tz: 0.2, dist: 7.3, yaw: 0.22, pitch: 0.29 },
+  frog:    { label: 'Sapo Mago', tx: -1.35, ty: 1.72, tz: 0.15, dist: 4.1, yaw: 0.44, pitch: 0.20 },
+  vessels: { label: '3 Vasos', tx: 0.45, ty: 1.32, tz: 0.92, dist: 4.7, yaw: -0.14, pitch: 0.34 },
 }
 
-const COLOR_CYAN = new THREE.Color(0x16b8d4)
-const COLOR_CYAN_EMISSIVE = new THREE.Color(0x0ea5e9)
+const COLOR_CYAN = new THREE.Color(0x0ea5e9)
+const COLOR_CYAN_EMISSIVE = new THREE.Color(0x0284c7)
 const COLOR_AMBER = new THREE.Color(0xf59e0b)
 const COLOR_AMBER_EMISSIVE = new THREE.Color(0xd9614a)
 
@@ -113,81 +116,6 @@ function getPhaseInfo(cycleTime) {
     acc = end
   }
   return { index: 0, localT: 0 }
-}
-
-/** Textura procedural de madera de nogal cálido para la encimera. */
-function makeWoodTexture() {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 512
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = '#7c5335'
-  ctx.fillRect(0, 0, 512, 512)
-
-  for (let y = 0; y < 512; y += 2) {
-    const wave = Math.sin(y * 0.045) * 10 + Math.cos(y * 0.018) * 16
-    const shade = 105 + Math.sin(y * 0.12 + wave * 0.05) * 14
-    ctx.fillStyle = `rgb(${Math.round(shade * 1.15)}, ${Math.round(shade * 0.76)}, ${Math.round(shade * 0.48)})`
-    ctx.fillRect(0, y, 512, 2)
-  }
-  // Juntas suaves de tablones
-  ctx.strokeStyle = 'rgba(42, 24, 12, 0.25)'
-  ctx.lineWidth = 2
-  ;[128, 256, 384].forEach((py) => {
-    ctx.beginPath()
-    ctx.moveTo(0, py)
-    ctx.lineTo(512, py)
-    ctx.stroke()
-  })
-
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(2, 1.5)
-  return tex
-}
-
-/** Textura procedural de azulejos cerámicos cálidos tipo metro para el salpicadero. */
-function makeTileTexture(isDark) {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 512
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = isDark ? '#23202a' : '#e6ddd0'
-  ctx.fillRect(0, 0, 512, 512)
-
-  const rows = 8
-  const cols = 4
-  const rw = 512 / cols
-  const rh = 512 / rows
-
-  for (let r = 0; r < rows; r++) {
-    const offset = (r % 2) * (rw / 2)
-    for (let col = -1; col <= cols; col++) {
-      const x = col * rw + offset
-      const y = r * rh
-      const warmShift = ((r * 7 + col * 13) % 5) * 2
-      const base = isDark ? 44 + warmShift : 244 - warmShift
-      ctx.fillStyle = isDark
-        ? `rgb(${base + 4}, ${base}, ${base + 8})`
-        : `rgb(${base}, ${base - 4}, ${base - 11})`
-      ctx.beginPath()
-      ctx.roundRect(x + 3, y + 3, rw - 6, rh - 6, 5)
-      ctx.fill()
-
-      // Brillo superior sutil del azulejo
-      ctx.fillStyle = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.45)'
-      ctx.fillRect(x + 6, y + 5, rw - 12, 6)
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(2.4, 1.35)
-  return tex
 }
 
 /** Etiqueta 3D nítida sobre cada posavasos (`*a = 42`, `tmp`, `*b = 7`). */
@@ -223,38 +151,15 @@ function makeVesselLabelTexture(title, value, accentHex = '#d9614a') {
   return tex
 }
 
-/** Construye una estrella 3D extruida de 5 puntas para la varita del Sapo Mago. */
-function makeStarGeometry(outerR = 0.16, innerR = 0.072, depth = 0.045) {
-  const shape = new THREE.Shape()
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? outerR : innerR
-    const ang = (i / 10) * Math.PI * 2 - Math.PI / 2
-    const x = Math.cos(ang) * r
-    const y = Math.sin(ang) * r
-    if (i === 0) shape.moveTo(x, y)
-    else shape.lineTo(x, y)
-  }
-  shape.closePath()
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness: 0.015,
-    bevelSize: 0.012,
-    bevelSegments: 2,
-  })
-  geo.center()
-  return geo
-}
-
-/** Construye un vaso de cristal físico con líquido interior, menisco brillante y posavasos. */
+/** Construye un vaso de cristal físico con líquido interior vibrante, menisco brillante y posavasos. */
 function createGlassVessel(labelTitle, initialValue, accentHex, x, y, z) {
   const root = new THREE.Group()
   root.position.set(x, y, z)
 
-  // Posavasos de latón cepillado (permanece fijo sobre la encimera aunque el vaso levite)
+  // Posavasos de latón cepillado (fijo sobre la encimera de nogal)
   const coaster = new THREE.Mesh(
     new THREE.CylinderGeometry(0.42, 0.45, 0.05, 32),
-    new THREE.MeshStandardMaterial({ color: 0xb88644, roughness: 0.32, metalness: 0.78 })
+    new THREE.MeshStandardMaterial({ color: 0xb88644, roughness: 0.30, metalness: 0.80 })
   )
   coaster.position.y = 0.025
   coaster.receiveShadow = true
@@ -277,7 +182,6 @@ function createGlassVessel(labelTitle, initialValue, accentHex, x, y, z) {
   vesselGroup.position.y = 0.055
   root.add(vesselGroup)
 
-  // Perfil torneado realista del vaso (LatheGeometry con fondo grueso y labio suavizado)
   const pts = [
     new THREE.Vector2(0.0, 0.0),
     new THREE.Vector2(0.31, 0.0),
@@ -308,7 +212,7 @@ function createGlassVessel(labelTitle, initialValue, accentHex, x, y, z) {
   glassMesh.receiveShadow = true
   vesselGroup.add(glassMesh)
 
-  // Aro metálico dorado fino en el borde superior del vaso
+  // Aro dorado fino en el borde superior del vaso
   const rim = new THREE.Mesh(
     new THREE.TorusGeometry(0.368, 0.015, 10, 40),
     new THREE.MeshStandardMaterial({ color: 0xd9a45b, roughness: 0.26, metalness: 0.85 })
@@ -317,7 +221,7 @@ function createGlassVessel(labelTitle, initialValue, accentHex, x, y, z) {
   rim.position.y = 1.01
   vesselGroup.add(rim)
 
-  // Volumen de líquido interior vibrante y nítido (opaco brillante visible a través del cristal)
+  // Volumen de líquido interior vibrante
   const liquidPivot = new THREE.Group()
   liquidPivot.position.y = 0.12
   vesselGroup.add(liquidPivot)
@@ -365,7 +269,7 @@ function createGlassVessel(labelTitle, initialValue, accentHex, x, y, z) {
   splashRing.renderOrder = 3
   liquidPivot.add(splashRing)
 
-  // Etiqueta flotante nítida delante del posavasos (encima de la encimera, siempre visible)
+  // Etiqueta flotante nítida delante del posavasos
   let lastVal = initialValue
   const labelTex = makeVesselLabelTexture(labelTitle, initialValue, accentHex)
   const labelMat = new THREE.SpriteMaterial({ map: labelTex, transparent: true, depthTest: false })
@@ -420,541 +324,7 @@ function createGlassVessel(labelTitle, initialValue, accentHex, x, y, z) {
     setLiquid,
     updateLabel,
     getPourPoint: () => new THREE.Vector3(x, y + 1.06 + (vesselGroup.position.y - 0.055), z),
-    getBasePos: () => new THREE.Vector3(x, y, z),
   }
-}
-
-/** Construye al Sapo Mago articulado en 3D con sombrero, capa, ojos que parpadean y varita-estrella. */
-function buildWizardFrog() {
-  const frogRoot = new THREE.Group()
-
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: 0x4b9453,
-    roughness: 0.56,
-    metalness: 0.04,
-  })
-  const bellyMat = new THREE.MeshStandardMaterial({
-    color: 0xcbe3b5,
-    roughness: 0.7,
-  })
-  const cheekMat = new THREE.MeshStandardMaterial({
-    color: 0xe68a78,
-    roughness: 0.65,
-  })
-  const robeMat = new THREE.MeshStandardMaterial({
-    color: 0x5c2d91,
-    roughness: 0.62,
-    metalness: 0.08,
-  })
-  const trimMat = new THREE.MeshStandardMaterial({
-    color: 0xd9614a,
-    roughness: 0.42,
-    metalness: 0.25,
-  })
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xe8b948,
-    roughness: 0.26,
-    metalness: 0.85,
-    emissive: 0xd97706,
-    emissiveIntensity: 0.18,
-  })
-
-  // Torso orgánico con LatheGeometry (forma de pera rechoncha)
-  const torsoPts = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.46, 0.04),
-    new THREE.Vector2(0.56, 0.24),
-    new THREE.Vector2(0.52, 0.54),
-    new THREE.Vector2(0.41, 0.82),
-    new THREE.Vector2(0.28, 0.96),
-    new THREE.Vector2(0.0, 0.99),
-  ]
-  const bodyGroup = new THREE.Group()
-  frogRoot.add(bodyGroup)
-
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 32), skinMat)
-  torso.castShadow = true
-  torso.receiveShadow = true
-  bodyGroup.add(torso)
-
-  // Barriguita clara cremosa
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.43, 24, 20), bellyMat)
-  belly.scale.set(0.88, 0.94, 0.52)
-  belly.position.set(0, 0.42, 0.29)
-  bodyGroup.add(belly)
-
-  // Patas traseras dobladas y pies palmeados apoyados sobre la encimera
-  ;[-1, 1].forEach((side) => {
-    const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 16), skinMat)
-    thigh.scale.set(0.85, 0.72, 1.18)
-    thigh.position.set(side * 0.46, 0.18, 0.08)
-    thigh.rotation.y = side * 0.28
-    thigh.castShadow = true
-    bodyGroup.add(thigh)
-
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.07, 16), skinMat)
-    foot.scale.set(1.0, 1, 1.45)
-    foot.position.set(side * 0.52, 0.04, 0.36)
-    foot.rotation.y = side * -0.22
-    foot.castShadow = true
-    bodyGroup.add(foot)
-  })
-
-  // Capa / cuello de mago violeta con broche dorado
-  const collar = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.44, 28, 1, true), robeMat)
-  collar.position.set(0, 0.76, 0)
-  collar.castShadow = true
-  bodyGroup.add(collar)
-
-  const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.032, 10, 32), trimMat)
-  collarTrim.rotation.x = Math.PI / 2
-  collarTrim.position.set(0, 0.56, 0)
-  bodyGroup.add(collarTrim)
-
-  const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), goldMat)
-  clasp.position.set(0, 0.88, 0.36)
-  bodyGroup.add(clasp)
-
-  // Cabeza articulada (sigue los vasos mientras vierte)
-  const headGroup = new THREE.Group()
-  headGroup.position.set(0, 0.98, 0.05)
-  bodyGroup.add(headGroup)
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 28, 22), skinMat)
-  head.scale.set(1.16, 0.82, 0.98)
-  head.position.set(0, 0.16, 0.04)
-  head.castShadow = true
-  headGroup.add(head)
-
-  // Sonrisa amigable esculpida
-  const smileCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.27, 0.08, 0.38),
-    new THREE.Vector3(-0.11, 0.02, 0.46),
-    new THREE.Vector3(0.11, 0.02, 0.46),
-    new THREE.Vector3(0.27, 0.08, 0.38),
-  ])
-  const smile = new THREE.Mesh(
-    new THREE.TubeGeometry(smileCurve, 20, 0.016, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x244729, roughness: 0.7 })
-  )
-  headGroup.add(smile)
-
-  // Mejillas sonrosadas
-  ;[-1, 1].forEach((side) => {
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), cheekMat)
-    cheek.scale.set(1.1, 0.7, 0.5)
-    cheek.position.set(side * 0.33, 0.09, 0.33)
-    headGroup.add(cheek)
-  })
-
-  // Ojos saltones con iris ámbar, pupila brillante y párpados articulados para parpadear
-  const eyelids = []
-  const scleraMat = new THREE.MeshPhysicalMaterial({ color: 0xfffef8, roughness: 0.14, clearcoat: 0.9 })
-  const irisMat = new THREE.MeshStandardMaterial({ color: 0xd98a1a, roughness: 0.25 })
-  const pupilMat = new THREE.MeshPhysicalMaterial({ color: 0x111318, roughness: 0.06, clearcoat: 1.0 })
-  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff })
-
-  ;[-1, 1].forEach((side) => {
-    const eyeSocket = new THREE.Group()
-    eyeSocket.position.set(side * 0.25, 0.42, 0.22)
-    headGroup.add(eyeSocket)
-
-    const ridge = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 16), skinMat)
-    ridge.scale.set(1.02, 1.06, 0.95)
-    ridge.castShadow = true
-    eyeSocket.add(ridge)
-
-    const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), scleraMat)
-    eyeball.position.set(0, 0.01, 0.075)
-    eyeSocket.add(eyeball)
-
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 14), irisMat)
-    iris.scale.set(1, 1, 0.55)
-    iris.position.set(0, 0.01, 0.185)
-    eyeSocket.add(iris)
-
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), pupilMat)
-    pupil.scale.set(1, 1, 0.5)
-    pupil.position.set(0, 0.01, 0.212)
-    eyeSocket.add(pupil)
-
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), catchlightMat)
-    glint.position.set(0.032, 0.042, 0.236)
-    eyeSocket.add(glint)
-
-    // Párpado superior semiesférico que rota hacia abajo al parpadear
-    const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.156, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      skinMat
-    )
-    lid.position.set(0, 0.01, 0.075)
-    lid.rotation.x = -0.92
-    eyeSocket.add(lid)
-    eyelids.push(lid)
-  })
-
-  // Sombrero puntiagudo de mago ligeramente ladeado y curvado
-  const hatGroup = new THREE.Group()
-  hatGroup.position.set(-0.02, 0.48, -0.02)
-  hatGroup.rotation.z = 0.09
-  hatGroup.rotation.x = -0.08
-  headGroup.add(hatGroup)
-
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.06, 32), robeMat)
-  brim.scale.set(1.06, 1, 0.98)
-  brim.castShadow = true
-  hatGroup.add(brim)
-
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.38, 0.14, 28), trimMat)
-  band.position.y = 0.08
-  hatGroup.add(band)
-
-  const coneLower = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.72, 28), robeMat)
-  coneLower.position.set(0, 0.46, 0)
-  coneLower.castShadow = true
-  hatGroup.add(coneLower)
-
-  const coneTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.44, 22), robeMat)
-  coneTip.position.set(-0.12, 0.86, -0.04)
-  coneTip.rotation.z = 0.46
-  coneTip.castShadow = true
-  hatGroup.add(coneTip)
-
-  // Pequeñas estrellas doradas en el sombrero
-  const miniStarGeo = makeStarGeometry(0.055, 0.024, 0.015)
-  ;[
-    [0.2, 0.34, 0.25, 0.2],
-    [-0.18, 0.56, 0.18, -0.3],
-    [0.05, 0.24, 0.34, 0.1],
-  ].forEach(([sx, sy, sz, rot]) => {
-    const st = new THREE.Mesh(miniStarGeo, goldMat)
-    st.position.set(sx, sy, sz)
-    st.rotation.y = rot
-    hatGroup.add(st)
-  })
-
-  // Brazo izquierdo expresivo
-  const leftArmPivot = new THREE.Group()
-  leftArmPivot.position.set(-0.43, 0.72, 0.12)
-  bodyGroup.add(leftArmPivot)
-
-  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.36, 8, 14), skinMat)
-  leftArm.position.set(-0.08, -0.18, 0.12)
-  leftArm.rotation.z = 0.38
-  leftArm.rotation.x = -0.52
-  leftArm.castShadow = true
-  leftArmPivot.add(leftArm)
-
-  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), skinMat)
-  leftHand.position.set(-0.18, -0.32, 0.28)
-  leftArmPivot.add(leftHand)
-
-  // Brazo derecho articulado sosteniendo la VARITA ESTRELLA
-  const rightArmPivot = new THREE.Group()
-  rightArmPivot.position.set(0.43, 0.74, 0.14)
-  bodyGroup.add(rightArmPivot)
-
-  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.38, 8, 14), skinMat)
-  rightArm.position.set(0.12, -0.08, 0.18)
-  rightArm.rotation.z = -0.68
-  rightArm.rotation.x = -0.78
-  rightArm.castShadow = true
-  rightArmPivot.add(rightArm)
-
-  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), skinMat)
-  rightHand.position.set(0.28, -0.1, 0.36)
-  rightArmPivot.add(rightHand)
-
-  // Varita mágica de nogal + estrella 3D dorada giratoria + punto de luz mágica
-  const wandGroup = new THREE.Group()
-  wandGroup.position.set(0.3, -0.08, 0.4)
-  wandGroup.rotation.x = 0.62
-  wandGroup.rotation.z = -0.35
-  rightArmPivot.add(wandGroup)
-
-  const wandStick = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.02, 0.032, 0.92, 12),
-    new THREE.MeshStandardMaterial({ color: 0x4b2f1c, roughness: 0.45 })
-  )
-  wandStick.position.y = 0.42
-  wandStick.castShadow = true
-  wandGroup.add(wandStick)
-
-  const wandCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.06, 14), goldMat)
-  wandCollar.position.y = 0.84
-  wandGroup.add(wandCollar)
-
-  const wandStar = new THREE.Mesh(
-    makeStarGeometry(0.17, 0.075, 0.045),
-    new THREE.MeshStandardMaterial({
-      color: 0xffd54f,
-      emissive: 0xffa726,
-      emissiveIntensity: 0.85,
-      roughness: 0.18,
-      metalness: 0.65,
-    })
-  )
-  wandStar.position.y = 0.96
-  wandGroup.add(wandStar)
-
-  const wandLight = new THREE.PointLight(0xffbe55, 1.2, 5.2, 1.8)
-  wandLight.position.y = 0.98
-  wandGroup.add(wandLight)
-
-  return {
-    frogRoot,
-    bodyGroup,
-    headGroup,
-    eyelids,
-    leftArmPivot,
-    rightArmPivot,
-    wandStar,
-    wandLight,
-  }
-}
-
-/** Construye la encimera de nogal, el salpicadero, el fregadero cerámico y el grifo de cobre 3D. */
-function buildKitchenSinkStage(isDark) {
-  const stage = new THREE.Group()
-
-  const woodTex = makeWoodTexture()
-  const tileTex = makeTileTexture(isDark)
-
-  const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.54, metalness: 0.04 })
-  const cabinetMat = new THREE.MeshStandardMaterial({ color: isDark ? 0x262124 : 0x5c3e29, roughness: 0.68 })
-  const ceramicMat = new THREE.MeshPhysicalMaterial({
-    color: 0xfffdf8,
-    roughness: 0.14,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-  })
-  const copperMat = new THREE.MeshStandardMaterial({
-    color: 0xc9744d,
-    roughness: 0.25,
-    metalness: 0.86,
-  })
-  const steelMat = new THREE.MeshStandardMaterial({
-    color: 0xaab0ba,
-    roughness: 0.26,
-    metalness: 0.88,
-  })
-
-  // Base de muebles de cocina bajo la encimera
-  const baseCabinet = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.15, 3.6), cabinetMat)
-  baseCabinet.position.set(0, -0.58, -0.1)
-  baseCabinet.receiveShadow = true
-  stage.add(baseCabinet)
-
-  // Paneles decorativos frontales del mueble + tiradores de cobre
-  ;[-2.4, 2.4].forEach((px) => {
-    const door = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1, 0.82, 0.06),
-      new THREE.MeshStandardMaterial({ color: isDark ? 0x2e282d : 0x6b4830, roughness: 0.62 })
-    )
-    door.position.set(px, -0.58, 1.71)
-    stage.add(door)
-
-    const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 12), copperMat)
-    pull.rotation.z = Math.PI / 2
-    pull.position.set(px, -0.3, 1.78)
-    stage.add(pull)
-  })
-
-  // Encimera de nogal en 3 piezas alrededor del fregadero central (hueco real para el lavabo)
-  const counterTopY = 0.09
-  const leftCounter = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.18, 3.72), woodMat)
-  leftCounter.position.set(-2.55, counterTopY, -0.05)
-  leftCounter.castShadow = true
-  leftCounter.receiveShadow = true
-  stage.add(leftCounter)
-
-  const rightCounter = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.18, 3.72), woodMat)
-  rightCounter.position.set(2.6, counterTopY, -0.05)
-  rightCounter.castShadow = true
-  rightCounter.receiveShadow = true
-  stage.add(rightCounter)
-
-  const backStrip = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.18, 1.28), woodMat)
-  backStrip.position.set(0.05, counterTopY, -1.27)
-  backStrip.receiveShadow = true
-  stage.add(backStrip)
-
-  // Ledge delantera del fregadero para apoyar los 3 vasos cerca de la acción
-  const frontLedge = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.18, 1.15), woodMat)
-  frontLedge.position.set(0.05, counterTopY, 1.24)
-  frontLedge.receiveShadow = true
-  stage.add(frontLedge)
-
-  // Fregadero cerámico farmhouse esculpido con cubeta real hundida
-  const sinkGroup = new THREE.Group()
-  sinkGroup.position.set(0.05, 0.18, -0.04)
-  stage.add(sinkGroup)
-
-  const sinkBottom = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.1, 1.48), ceramicMat)
-  sinkBottom.position.y = -0.34
-  sinkBottom.receiveShadow = true
-  sinkGroup.add(sinkBottom)
-
-  // Paredes laterales de la cubeta + borde grueso
-  const sinkLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 1.56), ceramicMat)
-  sinkLeft.position.set(-1.18, -0.14, 0)
-  const sinkRight = sinkLeft.clone()
-  sinkRight.position.x = 1.18
-  const sinkBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.44, 0.14), ceramicMat)
-  sinkBack.position.set(0, -0.14, -0.72)
-  const sinkFront = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.44, 0.14), ceramicMat)
-  sinkFront.position.set(0, -0.14, 0.72)
-  sinkGroup.add(sinkLeft, sinkRight, sinkBack, sinkFront)
-
-  // Desagüe metálico brillante + espejo de agua sutil dentro del fregadero
-  const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 24), steelMat)
-  drain.position.set(0, -0.28, -0.05)
-  sinkGroup.add(drain)
-
-  const basinWater = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.2, 1.3),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x7dd3fc,
-      roughness: 0.08,
-      metalness: 0.05,
-      transmission: 0.65,
-      transparent: true,
-      opacity: 0.48,
-      ior: 1.33,
-    })
-  )
-  basinWater.rotation.x = -Math.PI / 2
-  basinWater.position.set(0, -0.22, 0)
-  sinkGroup.add(basinWater)
-
-  // Grifo de cuello de cisne en cobre cepillado (CatmullRomCurve3 + TubeGeometry)
-  const faucetBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.12, 20), copperMat)
-  faucetBase.position.set(0.05, 0.24, -1.02)
-  stage.add(faucetBase)
-
-  const spoutCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.05, 0.26, -1.02),
-    new THREE.Vector3(0.05, 1.18, -1.02),
-    new THREE.Vector3(0.05, 1.56, -0.74),
-    new THREE.Vector3(0.05, 1.54, -0.34),
-    new THREE.Vector3(0.05, 1.24, -0.22),
-  ])
-  const spout = new THREE.Mesh(new THREE.TubeGeometry(spoutCurve, 32, 0.055, 16, false), copperMat)
-  spout.castShadow = true
-  stage.add(spout)
-
-  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.08, 16), copperMat)
-  nozzle.position.set(0.05, 1.2, -0.22)
-  stage.add(nozzle)
-
-  // Mandos de agua fría y caliente
-  ;[-0.36, 0.46].forEach((hx, idx) => {
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.16, 16), copperMat)
-    stem.position.set(hx, 0.26, -1.02)
-    stage.add(stem)
-    const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 10), copperMat)
-    cross.rotation.z = Math.PI / 2
-    cross.position.set(hx, 0.35, -1.02)
-    stage.add(cross)
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.04, 0.04, 0.03, 14),
-      new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xd9614a : 0x38bdf8, roughness: 0.3 })
-    )
-    cap.position.set(hx, 0.37, -1.02)
-    stage.add(cap)
-  })
-
-  // Gota de agua animada cayendo del grifo + onda en la cubeta
-  const dripMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.038, 12, 12),
-    new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transmission: 0.85, roughness: 0.05, ior: 1.33 })
-  )
-  dripMesh.scale.set(0.85, 1.35, 0.85)
-  stage.add(dripMesh)
-
-  const dripRippleMat = new THREE.MeshBasicMaterial({
-    color: 0xe0f2fe,
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide,
-  })
-  const dripRipple = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.075, 24), dripRippleMat)
-  dripRipple.rotation.x = -Math.PI / 2
-  dripRipple.position.set(0.05, -0.03, -0.22)
-  stage.add(dripRipple)
-
-  // Pared salpicadero con azulejos cálidos + repisa de nogal con detalles de cocina
-  const backsplash = new THREE.Mesh(
-    new THREE.BoxGeometry(7.8, 3.65, 0.18),
-    new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.42 })
-  )
-  backsplash.position.set(0, 1.92, -1.96)
-  backsplash.receiveShadow = true
-  stage.add(backsplash)
-
-  // Repisa flotante con olla de cobre y maceta de hierbas
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.48), woodMat)
-  shelf.position.set(-1.9, 2.68, -1.66)
-  shelf.castShadow = true
-  shelf.receiveShadow = true
-  stage.add(shelf)
-
-  const copperPot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.32, 24), copperMat)
-  copperPot.position.set(-2.5, 2.89, -1.66)
-  copperPot.castShadow = true
-  stage.add(copperPot)
-
-  const herbPot = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.13, 0.24, 18),
-    new THREE.MeshStandardMaterial({ color: 0xd9614a, roughness: 0.72 })
-  )
-  herbPot.position.set(-1.1, 2.85, -1.66)
-  stage.add(herbPot)
-
-  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3b8c52, roughness: 0.65 })
-  for (let k = 0; k < 5; k++) {
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), foliageMat)
-    const ang = (k / 5) * Math.PI * 2
-    leaf.position.set(-1.1 + Math.cos(ang) * 0.08, 3.04 + (k % 2) * 0.06, -1.66 + Math.sin(ang) * 0.08)
-    stage.add(leaf)
-  }
-
-  // Dispensador de jabón cerámico al lado derecho del fregadero
-  const soapBottle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.15, 0.34, 20),
-    new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.3 })
-  )
-  soapBottle.position.set(1.78, 0.35, -1.2)
-  soapBottle.castShadow = true
-  stage.add(soapBottle)
-
-  const soapPump = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.14, 12), copperMat)
-  soapPump.position.set(1.78, 0.56, -1.2)
-  stage.add(soapPump)
-
-  // Ventana cálida soleada a la derecha del salpicadero (efecto luminoso de mañana)
-  const windowFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(2.15, 1.85, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0x704a2e, roughness: 0.58 })
-  )
-  windowFrame.position.set(2.15, 2.35, -1.86)
-  stage.add(windowFrame)
-
-  const windowGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.88, 1.58),
-    new THREE.MeshBasicMaterial({ color: isDark ? 0x39324d : 0xfff4d6 })
-  )
-  windowGlow.position.set(2.15, 2.35, -1.81)
-  stage.add(windowGlow)
-
-  // Cruces de la ventana
-  const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.62, 0.05), woodMat)
-  mullionV.position.set(2.15, 2.35, -1.8)
-  const mullionH = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.07, 0.05), woodMat)
-  mullionH.position.set(2.15, 2.35, -1.8)
-  stage.add(mullionV, mullionH)
-
-  return { stage, dripMesh, dripRipple, dripRippleMat, woodTex, tileTex }
 }
 
 export default function SwapFrogDiorama3D({ height = 470 }) {
@@ -966,6 +336,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
   const [activePhase, setActivePhase] = useState(0)
   const [activeCam, setActiveCam] = useState('diorama')
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [loadingModels, setLoadingModels] = useState(true)
 
   const playingRef = useRef(playing)
   const speedRef = useRef(speed)
@@ -1004,12 +375,15 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
     const el = containerRef.current
     if (!el) return
 
+    let disposed = false
+    setLoadingModels(true)
+
     const isDark = document.documentElement.dataset.theme === 'dark'
     const bgHex = isDark ? 0x16141a : 0xf5efe6
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(bgHex)
-    scene.fog = new THREE.Fog(bgHex, 13, 28)
+    scene.fog = new THREE.Fog(bgHex, 14, 30)
 
     const w = el.clientWidth || 720
     const h = el.clientHeight || height
@@ -1021,23 +395,24 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = isDark ? 1.06 : 1.04
+    renderer.toneMappingExposure = isDark ? 0.96 : 0.88
     el.innerHTML = ''
     el.appendChild(renderer.domElement)
 
-    // Entorno PBR de estudio real (reflejos realistas en vidrio, agua y cobre)
+    // Entorno PBR de estudio controlado (reflejos nítidos sin sobreexponer los colores)
     const pmrem = new THREE.PMREMGenerator(renderer)
     const roomEnv = new RoomEnvironment()
     const envTarget = pmrem.fromScene(roomEnv, 0.04)
     scene.environment = envTarget.texture
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.42
     roomEnv.dispose()
 
-    // Iluminación cálida de cocina soleada
-    const hemi = new THREE.HemisphereLight(0xfff7e8, isDark ? 0x262133 : 0xccb8a0, isDark ? 0.72 : 0.95)
+    // Iluminación cálida equilibrada con alto contraste Pixar/editorial
+    const hemi = new THREE.HemisphereLight(0xfff5e4, isDark ? 0x1e1928 : 0x8f7760, isDark ? 0.52 : 0.58)
     scene.add(hemi)
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.55)
-    keyLight.position.set(5.5, 8.5, 5.2)
+    const keyLight = new THREE.DirectionalLight(0xfff0d4, 1.38)
+    keyLight.position.set(5.2, 8.2, 5.4)
     keyLight.castShadow = true
     keyLight.shadow.mapSize.set(2048, 2048)
     keyLight.shadow.camera.near = 1
@@ -1047,34 +422,127 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
     keyLight.shadow.camera.right = s
     keyLight.shadow.camera.top = s
     keyLight.shadow.camera.bottom = -s
-    keyLight.shadow.bias = -0.0005
+    keyLight.shadow.bias = -0.0004
     scene.add(keyLight)
 
-    const rimLight = new THREE.DirectionalLight(0xa78bfa, 0.45)
-    rimLight.position.set(-6, 4.5, -4)
+    const rimLight = new THREE.DirectionalLight(0xa78bfa, 0.42)
+    rimLight.position.set(-5.8, 4.5, -3.5)
     scene.add(rimLight)
 
+    // Luz cálida entrando desde la ventana de la cocina (derecha)
+    const winLight = new THREE.PointLight(0xffdfb0, 0.72, 9, 1.7)
+    winLight.position.set(2.1, 2.3, -1.2)
+    scene.add(winLight)
+
     // Luz mágica que acompaña al chorro de líquido activo
-    const streamLight = new THREE.PointLight(0x38bdf8, 0, 4.5, 1.8)
+    const streamLight = new THREE.PointLight(0x38bdf8, 0, 4.8, 1.8)
     scene.add(streamLight)
 
-    // 1. Escenario 3D del fregadero
-    const { stage, dripMesh, dripRipple, dripRippleMat, woodTex, tileTex } = buildKitchenSinkStage(isDark)
-    scene.add(stage)
+    // Referencias a pivotes del Sapo Mago cargado desde Blender (.glb)
+    const frogRig = {
+      loaded: false,
+      root: null,
+      body: null,
+      head: null,
+      eyelids: [],
+      leftArm: null,
+      rightArm: null,
+      wandStar: null,
+      wandLight: null,
+      rest: {},
+    }
 
-    // 2. El Sapo Mago sentado junto al fregadero (izquierda)
-    const frog = buildWizardFrog()
-    frog.frogRoot.position.set(-1.95, 0.18, 0.05)
-    frog.frogRoot.rotation.y = 0.62
-    scene.add(frog.frogRoot)
+    // Carga paralela de los dos activos esculpidos en Blender 5.2.2 LTS (~605 KB totales, 512px WebP)
+    const loader = new GLTFLoader()
+    Promise.all([
+      loader.loadAsync('/models/cocina_fregadero.glb'),
+      loader.loadAsync('/models/sapo_mago.glb'),
+    ])
+      .then(([sinkGltf, frogGltf]) => {
+        if (disposed) return
 
-    // 3. Los 3 vasos físicos de cristal (`*a`, `tmp`, `*b`)
-    const vesselA = createGlassVessel('*a', '42', '#16b8d4', -0.58, 0.18, 0.96)
-    const vesselTmp = createGlassVessel('tmp', '∅', '#8b5cf6', 0.48, 0.18, 0.56)
-    const vesselB = createGlassVessel('*b', '7', '#f59e0b', 1.52, 0.18, 0.96)
+        // 1. Escenario Cocina & Fregadero (Blender)
+        const sinkScene = sinkGltf.scene
+        sinkScene.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true
+            obj.receiveShadow = true
+          }
+        })
+        scene.add(sinkScene)
+
+        // 2. El Sapo Mago (Blender) situado junto al fregadero
+        const frogScene = frogGltf.scene
+        frogScene.position.set(-1.95, 0.18, 0.12)
+        frogScene.rotation.y = 0.56
+        frogScene.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true
+            obj.receiveShadow = true
+          }
+        })
+        scene.add(frogScene)
+
+        frogRig.root = frogScene
+        frogRig.body = frogScene.getObjectByName('frog_body') || frogScene
+        frogRig.head = frogScene.getObjectByName('frog_head')
+        frogRig.leftArm = frogScene.getObjectByName('frog_arm_L')
+        frogRig.rightArm = frogScene.getObjectByName('frog_arm_R')
+        frogRig.wandStar = frogScene.getObjectByName('frog_wand_star')
+
+        const lidL = frogScene.getObjectByName('frog_eyelid_L')
+        const lidR = frogScene.getObjectByName('frog_eyelid_R')
+        frogRig.eyelids = [lidL, lidR].filter(Boolean)
+
+        frogRig.rest = {
+          bodyY: frogRig.body?.position.y ?? 0,
+          headY: frogRig.head?.rotation.y ?? 0,
+          headZ: frogRig.head?.rotation.z ?? 0,
+          lidX: frogRig.eyelids.map((l) => l.rotation.x),
+          leftArmX: frogRig.leftArm?.rotation.x ?? 0,
+          rightArmX: frogRig.rightArm?.rotation.x ?? 0,
+          rightArmZ: frogRig.rightArm?.rotation.z ?? 0,
+        }
+
+        if (frogRig.wandStar) {
+          const wl = new THREE.PointLight(0xffbe55, 1.35, 5.2, 1.8)
+          frogRig.wandStar.add(wl)
+          frogRig.wandLight = wl
+        }
+
+        frogRig.loaded = true
+        setLoadingModels(false)
+      })
+      .catch(() => {
+        if (!disposed) setLoadingModels(false)
+      })
+
+    // Gota de agua animada cayendo de la boquilla del grifo de cobre de Blender (0.05, 1.16, -0.26)
+    const dripMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 12, 12),
+      new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, roughness: 0.05, clearcoat: 1.0 })
+    )
+    dripMesh.scale.set(0.85, 1.35, 0.85)
+    scene.add(dripMesh)
+
+    const dripRippleMat = new THREE.MeshBasicMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+    })
+    const dripRipple = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.075, 24), dripRippleMat)
+    dripRipple.rotation.x = -Math.PI / 2
+    dripRipple.position.set(0.05, -0.115, -0.26)
+    scene.add(dripRipple)
+
+    // 3. Los 3 vasos físicos de cristal (`*a`, `tmp`, `*b`) apoyados sobre la encimera frontal de nogal
+    const vesselA = createGlassVessel('*a', '42', '#0ea5e9', -0.62, 0.18, 1.02)
+    const vesselTmp = createGlassVessel('tmp', '∅', '#8b5cf6', 0.45, 0.18, 0.86)
+    const vesselB = createGlassVessel('*b', '7', '#f59e0b', 1.52, 0.18, 1.02)
     scene.add(vesselA.root, vesselTmp.root, vesselB.root)
 
-    // 4. Chorro líquido parabólico 3D reutilizable + 36 gotas/chispas mágicas
+    // 4. Chorro líquido parabólico 3D + 36 gotas brillantes viajando por el arco
     const streamMat = new THREE.MeshPhysicalMaterial({
       color: COLOR_CYAN.clone(),
       emissive: COLOR_CYAN_EMISSIVE.clone(),
@@ -1090,7 +558,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
     scene.add(streamMesh)
 
     const DROPLET_COUNT = 36
-    const dropletGeo = new THREE.SphereGeometry(0.042, 10, 8)
+    const dropletGeo = new THREE.SphereGeometry(0.044, 10, 8)
     const dropletMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: COLOR_CYAN_EMISSIVE.clone(),
@@ -1104,18 +572,18 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
       return m
     })
 
-    // Partículas mágicas doradas alrededor de la varita y en celebración
+    // Chispas doradas orbitando la estrella 3D de la varita de Blender
     const SPARK_COUNT = 22
     const sparkGeo = new THREE.OctahedronGeometry(0.036, 0)
     const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.9 })
     const sparks = Array.from({ length: SPARK_COUNT }, (_, idx) => {
       const m = new THREE.Mesh(sparkGeo, sparkMat)
+      m.visible = false
       m.userData = { seed: idx * 1.37 }
       scene.add(m)
       return m
     })
 
-    // Actualiza el tubo parabólico del chorro de agua entre dos vasos
     const updatePourStream = (fromVessel, toVessel, progress, color, emissiveColor, elapsed) => {
       const active = progress > 0.04 && progress < 0.96
       if (!active) {
@@ -1136,15 +604,15 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
       const radius = 0.062 * fade + Math.sin(elapsed * 12) * 0.006
 
       streamMesh.geometry.dispose()
-      streamMesh.geometry = new THREE.TubeGeometry(curve, 28, Math.max(0.012, radius), 12, false)
+      streamMesh.geometry = new THREE.TubeGeometry(curve, 28, Math.max(0.014, radius), 12, false)
       streamMat.color.copy(color)
       streamMat.emissive.copy(emissiveColor)
-      streamMat.opacity = 0.86 * fade
+      streamMat.opacity = 0.9 * fade
       streamMesh.visible = true
 
       streamLight.position.copy(mid)
       streamLight.color.copy(emissiveColor)
-      streamLight.intensity = 1.65 * fade
+      streamLight.intensity = 1.7 * fade
 
       dropletMat.emissive.copy(emissiveColor)
       droplets.forEach((d, idx) => {
@@ -1188,7 +656,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         const [p1, p2] = [...activePointers.values()]
         const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y)
         if (lastPinchDist > 0) {
-          camGoalRef.current.dist = Math.max(3.6, Math.min(11.5, camGoalRef.current.dist - (dist - lastPinchDist) * 0.02))
+          camGoalRef.current.dist = Math.max(3.4, Math.min(11.5, camGoalRef.current.dist - (dist - lastPinchDist) * 0.02))
         }
         lastPinchDist = dist
         return
@@ -1211,7 +679,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
 
     const onWheel = (e) => {
       e.preventDefault()
-      camGoalRef.current.dist = Math.max(3.6, Math.min(11.5, camGoalRef.current.dist + e.deltaY * 0.006))
+      camGoalRef.current.dist = Math.max(3.4, Math.min(11.5, camGoalRef.current.dist + e.deltaY * 0.006))
     }
 
     const dom = renderer.domElement
@@ -1254,7 +722,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         setActivePhase(phaseIdx)
       }
 
-      // ── Interpolación suave de cámara ──
+      // ── Cámara suave ──
       const k = 0.085
       camState.tx += (camGoalRef.current.tx - camState.tx) * k
       camState.ty += (camGoalRef.current.ty - camState.ty) * k
@@ -1271,12 +739,12 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
       )
       camera.lookAt(camState.tx, camState.ty, camState.tz)
 
-      // ── Gota de agua del grifo cayendo al fregadero ──
+      // ── Gota de agua cayendo del grifo de cobre de Blender ──
       const dripT = (elapsed * 0.55) % 1
       if (dripT < 0.72) {
         const fall = smoothstep(0.12, 0.72, dripT)
         dripMesh.visible = true
-        dripMesh.position.set(0.05, 1.16 - fall * fall * 1.18, -0.22)
+        dripMesh.position.set(0.05, 1.15 - fall * fall * 1.25, -0.26)
         dripRipple.visible = false
       } else {
         dripMesh.visible = false
@@ -1295,31 +763,29 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
       let aLift = 0, aTilt = 0
       let tmpLift = 0, tmpTilt = 0
       let bLift = 0, bTilt = 0
-      let frogHeadYaw = 0.15
+      let frogHeadYaw = 0.12
       let wandWave = 0
       let celebrateBounce = 0
 
       if (phaseIdx === 0) {
-        vesselA.updateLabel('42', '#16b8d4')
+        vesselA.updateLabel('42', '#0ea5e9')
         vesselTmp.updateLabel('∅', '#8b5cf6')
         vesselB.updateLabel('7', '#f59e0b')
         updatePourStream(vesselA, vesselTmp, 0, COLOR_CYAN, COLOR_CYAN_EMISSIVE, elapsed)
-        frogHeadYaw = Math.sin(elapsed * 1.4) * 0.22
+        frogHeadYaw = Math.sin(elapsed * 1.4) * 0.18
       } else if (phaseIdx === 1) {
-        // tmp = *a (azul de *a hacia tmp)
         aLevel = 0.88 * (1 - transferP)
         tmpLevel = 0.88 * transferP
         tmpSplash = Math.sin(transferP * Math.PI)
         aLift = Math.sin(localT * Math.PI) * 0.34
         aTilt = -Math.sin(localT * Math.PI) * 0.22
-        vesselA.updateLabel(transferP > 0.75 ? '∅' : '42', '#16b8d4')
-        vesselTmp.updateLabel(transferP > 0.2 ? '42' : '∅', '#16b8d4')
+        vesselA.updateLabel(transferP > 0.75 ? '∅' : '42', '#0ea5e9')
+        vesselTmp.updateLabel(transferP > 0.2 ? '42' : '∅', '#0ea5e9')
         vesselB.updateLabel('7', '#f59e0b')
         updatePourStream(vesselA, vesselTmp, localT, COLOR_CYAN, COLOR_CYAN_EMISSIVE, elapsed)
-        frogHeadYaw = 0.08 + transferP * 0.22
-        wandWave = Math.sin(localT * Math.PI * 2) * 0.42
+        frogHeadYaw = 0.04 + transferP * 0.20
+        wandWave = Math.sin(localT * Math.PI * 2) * 0.38
       } else if (phaseIdx === 2) {
-        // *a = *b (ámbar de *b hacia *a)
         aLevel = 0.88 * transferP
         aCol = COLOR_AMBER
         aEm = COLOR_AMBER_EMISSIVE
@@ -1329,13 +795,12 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         bLift = Math.sin(localT * Math.PI) * 0.36
         bTilt = Math.sin(localT * Math.PI) * 0.24
         vesselA.updateLabel(transferP > 0.2 ? '7' : '∅', '#f59e0b')
-        vesselTmp.updateLabel('42', '#16b8d4')
+        vesselTmp.updateLabel('42', '#0ea5e9')
         vesselB.updateLabel(transferP > 0.75 ? '∅' : '7', '#f59e0b')
         updatePourStream(vesselB, vesselA, localT, COLOR_AMBER, COLOR_AMBER_EMISSIVE, elapsed)
-        frogHeadYaw = 0.36 - transferP * 0.32
-        wandWave = -Math.sin(localT * Math.PI * 2) * 0.45
+        frogHeadYaw = 0.30 - transferP * 0.28
+        wandWave = -Math.sin(localT * Math.PI * 2) * 0.42
       } else if (phaseIdx === 3) {
-        // *b = tmp (azul de tmp hacia *b)
         aLevel = 0.88
         aCol = COLOR_AMBER
         aEm = COLOR_AMBER_EMISSIVE
@@ -1348,12 +813,11 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         tmpTilt = -Math.sin(localT * Math.PI) * 0.22
         vesselA.updateLabel('7', '#f59e0b')
         vesselTmp.updateLabel(transferP > 0.75 ? '∅' : '42', '#8b5cf6')
-        vesselB.updateLabel(transferP > 0.2 ? '42' : '∅', '#16b8d4')
+        vesselB.updateLabel(transferP > 0.2 ? '42' : '∅', '#0ea5e9')
         updatePourStream(vesselTmp, vesselB, localT, COLOR_CYAN, COLOR_CYAN_EMISSIVE, elapsed)
-        frogHeadYaw = 0.18 + transferP * 0.26
-        wandWave = Math.sin(localT * Math.PI * 2) * 0.42
+        frogHeadYaw = 0.14 + transferP * 0.24
+        wandWave = Math.sin(localT * Math.PI * 2) * 0.38
       } else {
-        // Fase 4: Celebración (*a = 7 ámbar, *b = 42 azul, tmp = vacío)
         aLevel = 0.88
         aCol = COLOR_AMBER
         aEm = COLOR_AMBER_EMISSIVE
@@ -1363,11 +827,11 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         bEm = COLOR_CYAN_EMISSIVE
         vesselA.updateLabel('7', '#f59e0b')
         vesselTmp.updateLabel('∅', '#8b5cf6')
-        vesselB.updateLabel('42', '#16b8d4')
+        vesselB.updateLabel('42', '#0ea5e9')
         updatePourStream(vesselA, vesselB, 0, COLOR_CYAN, COLOR_CYAN_EMISSIVE, elapsed)
-        celebrateBounce = Math.abs(Math.sin(localT * Math.PI * 3)) * 0.24
-        frogHeadYaw = Math.sin(elapsed * 4) * 0.18
-        wandWave = Math.sin(elapsed * 8) * 0.55
+        celebrateBounce = Math.abs(Math.sin(localT * Math.PI * 3)) * 0.22
+        frogHeadYaw = Math.sin(elapsed * 4) * 0.16
+        wandWave = Math.sin(elapsed * 8) * 0.48
       }
 
       vesselA.vesselGroup.position.y = 0.055 + aLift
@@ -1385,44 +849,57 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
       vesselTmp.setLiquid(tmpLevel, tmpCol, tmpEm, tmpSplash, elapsed)
       vesselB.setLiquid(bLevel, bCol, bEm, bSplash, elapsed)
 
-      // ── Animación viva del Sapo Mago ──
-      const breath = 1 + Math.sin(elapsed * 2.6) * 0.028
-      frog.bodyGroup.scale.set(1 / Math.sqrt(breath), breath, 1 / Math.sqrt(breath))
-      frog.bodyGroup.position.y = celebrateBounce
+      // ── Animación viva de los pivotes de Blender del Sapo Mago ──
+      if (frogRig.loaded) {
+        const breath = 1 + Math.sin(elapsed * 2.6) * 0.025
+        if (frogRig.body) {
+          frogRig.body.scale.set(1 / Math.sqrt(breath), breath, 1 / Math.sqrt(breath))
+          frogRig.body.position.y = frogRig.rest.bodyY + celebrateBounce
+        }
 
-      frog.headGroup.rotation.y += (frogHeadYaw - frog.headGroup.rotation.y) * 0.1
-      frog.headGroup.rotation.z = Math.sin(elapsed * 1.9) * 0.045
+        if (frogRig.head) {
+          const targetY = frogRig.rest.headY + frogHeadYaw
+          frogRig.head.rotation.y += (targetY - frogRig.head.rotation.y) * 0.1
+          frogRig.head.rotation.z = frogRig.rest.headZ + Math.sin(elapsed * 1.9) * 0.04
+        }
 
-      // Parpadeo natural cada ~3.8 s
-      const blinkCycle = elapsed % 3.8
-      const blinkAmt = blinkCycle > 3.62 ? Math.sin(((blinkCycle - 3.62) / 0.18) * Math.PI) : 0
-      frog.eyelids.forEach((lid) => {
-        lid.rotation.x = -0.92 + blinkAmt * 1.25
-      })
+        // Parpadeo natural cada ~3.8s
+        const blinkCycle = elapsed % 3.8
+        const blinkAmt = blinkCycle > 3.62 ? Math.sin(((blinkCycle - 3.62) / 0.18) * Math.PI) : 0
+        frogRig.eyelids.forEach((lid, i) => {
+          lid.rotation.x = (frogRig.rest.lidX[i] ?? -0.82) + blinkAmt * 1.18
+        })
 
-      // Brazos y varita en movimiento fluido
-      frog.rightArmPivot.rotation.x = -0.25 + wandWave * 0.75 + (phaseIdx === 4 ? -0.5 : 0)
-      frog.rightArmPivot.rotation.z = Math.cos(elapsed * 3.1) * 0.16 + (phaseIdx === 4 ? 0.35 : 0)
-      frog.leftArmPivot.rotation.x = -0.15 - wandWave * 0.45 + (phaseIdx === 4 ? -0.55 : 0)
-      frog.wandStar.rotation.z = elapsed * 2.8
-      frog.wandStar.rotation.y = elapsed * 1.7
-      frog.wandLight.intensity = phaseIdx >= 1 && phaseIdx <= 3 ? 1.85 : 1.15
+        if (frogRig.rightArm) {
+          frogRig.rightArm.rotation.x = frogRig.rest.rightArmX - 0.12 + wandWave * 0.65 + (phaseIdx === 4 ? -0.45 : 0)
+          frogRig.rightArm.rotation.z = frogRig.rest.rightArmZ + Math.cos(elapsed * 3.0) * 0.14 + (phaseIdx === 4 ? 0.25 : 0)
+        }
+        if (frogRig.leftArm) {
+          frogRig.leftArm.rotation.x = frogRig.rest.leftArmX - 0.08 - wandWave * 0.35 + (phaseIdx === 4 ? -0.45 : 0)
+        }
 
-      // Chispas doradas orbitando la estrella de la varita
-      frog.wandStar.getWorldPosition(wandTipWorld)
-      sparks.forEach((sp, idx) => {
-        const seed = sp.userData.seed
-        const radius = phaseIdx === 4 ? 0.45 + ((elapsed * 0.7 + idx * 0.13) % 0.85) : 0.22 + (idx % 4) * 0.07
-        const ang = elapsed * (2.2 + (idx % 3) * 0.6) + seed
-        sp.position.set(
-          wandTipWorld.x + Math.cos(ang) * radius,
-          wandTipWorld.y + Math.sin(elapsed * 2.8 + seed) * (phaseIdx === 4 ? 0.55 : 0.24),
-          wandTipWorld.z + Math.sin(ang) * radius
-        )
-        const sc = 0.55 + 0.55 * Math.sin(elapsed * 5 + seed)
-        sp.scale.setScalar(sc)
-        sp.rotation.y = elapsed * 3
-      })
+        if (frogRig.wandStar) {
+          frogRig.wandStar.rotation.y = elapsed * 2.4
+          if (frogRig.wandLight) {
+            frogRig.wandLight.intensity = phaseIdx >= 1 && phaseIdx <= 3 ? 1.9 : 1.15
+          }
+          frogRig.wandStar.getWorldPosition(wandTipWorld)
+          sparks.forEach((sp, idx) => {
+            sp.visible = true
+            const seed = sp.userData.seed
+            const radius = phaseIdx === 4 ? 0.42 + ((elapsed * 0.7 + idx * 0.13) % 0.8) : 0.20 + (idx % 4) * 0.065
+            const ang = elapsed * (2.2 + (idx % 3) * 0.6) + seed
+            sp.position.set(
+              wandTipWorld.x + Math.cos(ang) * radius,
+              wandTipWorld.y + Math.sin(elapsed * 2.8 + seed) * (phaseIdx === 4 ? 0.5 : 0.22),
+              wandTipWorld.z + Math.sin(ang) * radius
+            )
+            const sc = 0.52 + 0.52 * Math.sin(elapsed * 5 + seed)
+            sp.scale.setScalar(sc)
+            sp.rotation.y = elapsed * 3
+          })
+        }
+      }
 
       renderer.render(scene, camera)
     }
@@ -1430,6 +907,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
     raf = requestAnimationFrame(animate)
 
     return () => {
+      disposed = true
       cancelAnimationFrame(raf)
       ro.disconnect()
       dom.removeEventListener('pointerdown', onPointerDown)
@@ -1447,8 +925,6 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
           })
         }
       })
-      woodTex.dispose()
-      tileTex.dispose()
       envTarget.dispose()
       pmrem.dispose()
       renderer.dispose()
@@ -1465,7 +941,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         isFullscreen ? 'h-[100dvh] rounded-none' : ''
       )}
     >
-      {/* Cabecera del Prototipo 3D Real */}
+      {/* Cabecera del Prototipo Híbrido Blender + Three.js PBR */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunk/70 px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent-line">
@@ -1480,7 +956,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
                 ft_swap
               </code>
               <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
-                Prototipo PBR 60fps
+                Blender GLB + Three.js PBR
               </span>
             </div>
             <p className="text-[11px] text-ink-soft">
@@ -1521,7 +997,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         </div>
       </div>
 
-      {/* Escenario WebGL PBR */}
+      {/* Escenario WebGL PBR con modelos Blender GLB */}
       <div
         className={clsx(
           'relative w-full min-h-0',
@@ -1529,6 +1005,15 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
         )}
       >
         <div ref={containerRef} className="h-full w-full" />
+
+        {loadingModels && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-paper/65 backdrop-blur-xs z-10">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-md">
+              <Loader2 size={14} className="animate-spin text-accent" />
+              <span>Cargando escena esculpida en Blender…</span>
+            </div>
+          </div>
+        )}
 
         {/* Indicador en vivo de línea de C sincronizada con el líquido 3D */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
