@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   MapPin,
   Footprints,
+  Droplets,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { catalogo } from '@/data/catalogo'
@@ -24,6 +25,7 @@ import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
 import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
 
 const Palace3DScene = lazy(() => import('@/components/three/Palace3DScene'))
+const SwapFrogDiorama3D = lazy(() => import('@/components/three/dioramas/SwapFrogDiorama3D'))
 
 const LEVEL_TO_ROOM = { 1: 'cocina', 2: 'salon', 3: 'dormitorio', 4: 'garaje' }
 const ROOM_RANK = Object.fromEntries(PALACE_ROOM_ORDER.map((r, i) => [r, i]))
@@ -49,6 +51,7 @@ export default function Palace3DDropdown({
   const [activeRoom, setActiveRoom] = useState(initialRoom)
   const [cameraMode, setCameraMode] = useState(initialMode)
   const [showCanvas, setShowCanvas] = useState(true)
+  const [showRealDiorama, setShowRealDiorama] = useState(false)
   const ejercicios = useProgressStore((s) => s.ejercicios)
 
   const defaultExId = useMemo(() => {
@@ -100,6 +103,7 @@ export default function Palace3DDropdown({
   const selectedRoomObj = PALACE_ROOM_BY_ID[LEVEL_TO_ROOM[selectedExercise?.nivel] || 'cocina']
 
   const handleRoomSwitch = (roomId) => {
+    setShowRealDiorama(false)
     setActiveRoom(roomId)
     if (roomId !== 'all') {
       const rm = PALACE_ROOM_BY_ID[roomId]
@@ -114,9 +118,18 @@ export default function Palace3DDropdown({
 
   const handlePickExercise = (exId, roomId) => {
     setSelectedId(exId)
+    if (exId !== 'ft_swap') {
+      setShowRealDiorama(false)
+    }
     if (roomId && activeRoom !== 'all' && activeRoom !== roomId) {
       setActiveRoom(roomId)
     }
+  }
+
+  const openSwapDiorama = () => {
+    setSelectedId('ft_swap')
+    setActiveRoom('cocina')
+    setShowRealDiorama((v) => !v)
   }
 
   const startLociWalkthrough = () => {
@@ -239,18 +252,34 @@ export default function Palace3DDropdown({
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                   <button
                     type="button"
-                    onClick={() =>
-                      cameraMode === 'walkthrough' ? setCameraMode('orbit') : startLociWalkthrough()
-                    }
+                    onClick={openSwapDiorama}
                     className={clsx(
                       'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
-                      cameraMode === 'walkthrough'
+                      showRealDiorama
                         ? 'border-accent bg-accent text-white shadow-xs'
                         : 'border-accent-line bg-accent-soft text-accent-ink hover:opacity-90'
                     )}
                   >
+                    <Droplets size={14} />
+                    <span>{showRealDiorama ? 'Volver al Palacio 3D' : 'Escena 3D Real · Sapo Mago'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowRealDiorama(false)
+                      if (cameraMode === 'walkthrough') setCameraMode('orbit')
+                      else startLociWalkthrough()
+                    }}
+                    className={clsx(
+                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
+                      !showRealDiorama && cameraMode === 'walkthrough'
+                        ? 'border-accent bg-accent text-white shadow-xs'
+                        : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                    )}
+                  >
                     <Footprints size={14} />
-                    <span>{cameraMode === 'walkthrough' ? 'En Recorrido Loci' : 'Recorrido Loci'}</span>
+                    <span>{!showRealDiorama && cameraMode === 'walkthrough' ? 'En Recorrido Loci' : 'Recorrido Loci'}</span>
                   </button>
 
                   <button
@@ -269,20 +298,24 @@ export default function Palace3DDropdown({
                 </div>
               </div>
 
-              {/* Rejilla integrada: Palacio 3D Real + Canvas Interactivo del Ejercicio */}
+              {/* Rejilla integrada: Palacio 3D Real (o Diorama 3D PBR) + Canvas Interactivo del Ejercicio */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
                 <div className={clsx(showCanvas ? 'xl:col-span-7' : 'xl:col-span-12', 'min-w-0 space-y-2.5')}>
                   <Suspense fallback={<CargandoPalacio3D />}>
-                    <Palace3DScene
-                      activeRoom={activeRoom}
-                      selectedId={selectedExercise?.id}
-                      ejercicios={ejercicios}
-                      onSelectExercise={handlePickExercise}
-                      onSelectRoom={handleRoomSwitch}
-                      cameraMode={cameraMode}
-                      onCameraModeChange={setCameraMode}
-                      height={540}
-                    />
+                    {showRealDiorama ? (
+                      <SwapFrogDiorama3D height={500} />
+                    ) : (
+                      <Palace3DScene
+                        activeRoom={activeRoom}
+                        selectedId={selectedExercise?.id}
+                        ejercicios={ejercicios}
+                        onSelectExercise={handlePickExercise}
+                        onSelectRoom={handleRoomSwitch}
+                        cameraMode={cameraMode}
+                        onCameraModeChange={setCameraMode}
+                        height={540}
+                      />
+                    )}
                   </Suspense>
 
                   {/* Carrusel rápido de tótems ordenados por secuencia Loci */}
