@@ -1,0 +1,15 @@
+CFG = dict(
+    id='argc', cat='herramientas', titulo='argc / argv', accent='teal',
+    doc='Herramienta 3.', crumb='› Herramientas › <b>argc / argv</b>', pill='Herramienta 3',
+    BEATS=['gancho', 'anade', 'traducido', 'tabla', 'pausa', 'cuatro', 'trampa', 'cierre'],
+    SPEC=[('casi', 1, 1), ('traducido', 1, 0), ('pide', 1, 1), ('pausa', 1, 0), ('4', 2, 0), ('trampa', 1, 0), ('usaras', 1, 1)],
+    KEY={'argc', 'argv', 'subject', 'write', 'takes', 'parameters', '1', 'newline', '2', '3', '4', 'argv1', 'if', 'siempre', 'doop',
+         'searchandreplace', 'nombre', 'dentro', 'nada', 'examen'},
+    FORCE={'añade:'},
+    music=dict(entra='anade', corte='trampa', vuelve='cierre', lp=('traducido', 'trampa')),
+    CAPS={'gancho': ('Reconocerla: «write a program that takes»', 'historia'), 'anade': ('not 1 → display a newline', 'metodo'),
+          'traducido': ('if (argc == 2) · newline fuera', 'codigo'), 'tabla': ('Parámetros + 1 = argc', 'entender'),
+          'pausa': ('Pausa: ¿qué argc?', 'metodo'), 'cuatro': ('argc == 4', 'entender'),
+          'trampa': ('Trampa: newline dentro del if', 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    meta=dict(herramienta=3),
+)

@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { attachRenderPause } from '@/components/three/renderLifecycle'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Motor 3D interactivo (Three.js) para todas las animaciones de la plataforma.
@@ -32,7 +33,7 @@ const TONE_HEX = {
     edge: 0x262b36,
     base:   { top: 0xffffff, side: 0xe6e9f0, text: '#181a20', pill: '#181a20', pillFg: '#ffffff' },
     ghost:  { top: 0xf4f6fa, side: 0xe4e8f0, text: '#8b93a4', pill: '#e4e8f0', pillFg: '#4b505c' },
-    accent: { top: 0xd9614a, side: 0xb94732, text: '#ffffff', pill: '#d9614a', pillFg: '#ffffff' },
+    accent: { top: 0x2563eb, side: 0x1d4ed8, text: '#ffffff', pill: '#2563eb', pillFg: '#ffffff' },
     ok:     { top: 0x2fa363, side: 0x217a49, text: '#ffffff', pill: '#2fa363', pillFg: '#ffffff' },
     err:    { top: 0xe05547, side: 0xb03a2e, text: '#ffffff', pill: '#e05547', pillFg: '#ffffff' },
     warn:   { top: 0xe8a027, side: 0xb87812, text: '#ffffff', pill: '#d98a16', pillFg: '#ffffff' },
@@ -48,7 +49,7 @@ const TONE_HEX = {
     edge: 0x94a3b8,
     base:   { top: 0x2a303c, side: 0x1f242e, text: '#f1f5f9', pill: '#334155', pillFg: '#f8fafc' },
     ghost:  { top: 0x1e222b, side: 0x171a22, text: '#64748b', pill: '#1e242f', pillFg: '#94a3b8' },
-    accent: { top: 0xe2705a, side: 0xb84f3c, text: '#ffffff', pill: '#e2705a', pillFg: '#ffffff' },
+    accent: { top: 0x3b82f6, side: 0x2563eb, text: '#ffffff', pill: '#3b82f6', pillFg: '#ffffff' },
     ok:     { top: 0x39b872, side: 0x26824f, text: '#ffffff', pill: '#2fa363', pillFg: '#ffffff' },
     err:    { top: 0xea6355, side: 0xb84135, text: '#ffffff', pill: '#e05547', pillFg: '#ffffff' },
     warn:   { top: 0xefb042, side: 0xbd831f, text: '#18181b', pill: '#e09a24', pillFg: '#ffffff' },
@@ -207,7 +208,7 @@ function makePillSprite(text, bgCss, fgCss, { scale = 1, borderCss = 'rgba(255,2
 }
 
 /** Genera una textura para el borde frontal oscuro de una bandeja de memoria o pedestal. */
-function makeRimTexture(rimLabels, spanWorld, bgHex, accentCss = '#d9614a') {
+function makeRimTexture(rimLabels, spanWorld, bgHex, accentCss = '#2563eb') {
   const wPx = Math.max(512, Math.min(2048, Math.round(spanWorld * 140)))
   const hPx = 96
   const canvas = document.createElement('canvas')
@@ -249,7 +250,7 @@ function makePedestalTitleTexture(title, bgHex) {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#' + bgHex.toString(16).padStart(6, '0')
   ctx.fillRect(0, 0, wPx, hPx)
-  ctx.fillStyle = '#d9614a'
+  ctx.fillStyle = '#2563eb'
   ctx.fillRect(0, 0, wPx, 6)
   ctx.font = '700 34px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
   ctx.fillStyle = '#ffffff'
@@ -593,8 +594,20 @@ const Stage3D = forwardRef(function Stage3D(
       ro.observe(container)
     }
 
-    // Bucle de animación 60 fps con interpolación suave
+    // Bucle de animación 60 fps con interpolación suave (pausa automática fuera de vista)
+    let disposed = false
+    const lifecycle = attachRenderPause(container, {
+      onResume: () => {
+        if (!disposed) {
+          eng.clock.getDelta()
+          if (!eng.rafId) eng.rafId = requestAnimationFrame(animate)
+        }
+      },
+    })
+
     const animate = () => {
+      eng.rafId = 0
+      if (disposed || !lifecycle.isActive()) return
       eng.rafId = requestAnimationFrame(animate)
       const dt = Math.min(0.05, eng.clock.getDelta())
       const t = eng.clock.elapsedTime
@@ -654,6 +667,8 @@ const Stage3D = forwardRef(function Stage3D(
     animate()
 
     return () => {
+      disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(eng.rafId)
       ro?.disconnect()
       canvas.removeEventListener('pointerdown', onPointerDown)

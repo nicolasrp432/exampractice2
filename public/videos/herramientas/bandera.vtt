@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:03.060 --> 00:00:05.389
+Herramienta: la bandera de estado.
+
+00:00:05.439 --> 00:00:07.079
+La reconoces cuando el subject pide
+
+00:00:07.129 --> 00:00:09.518
+exactamente un espacio entre palabras, o
+
+00:00:09.568 --> 00:00:11.665
+tocar la primera letra de cada palabra.
+
+00:00:11.715 --> 00:00:12.898
+Son pistas de que la decisión
+
+00:00:12.948 --> 00:00:14.432
+depende de lo que viste antes, no
+
+00:00:14.482 --> 00:00:15.932
+solo del carácter actual.
+
+00:00:15.982 --> 00:00:17.751
+La bandera es un int: se levanta
+
+00:00:17.801 --> 00:00:19.475
+cuando ves un separador, se consulta
+
+00:00:19.525 --> 00:00:21.199
+cuando llega una letra, y se baja
+
+00:00:21.249 --> 00:00:22.027
+después de usarla.
+
+00:00:22.077 --> 00:00:22.717
+Pausa.
+
+00:00:22.767 --> 00:00:24.665
+En str_capitalizer, ¿qué tiene
+
+00:00:24.715 --> 00:00:26.053
+que recordar la bandera?
+
+00:00:26.103 --> 00:00:28.199
+Si el carácter anterior era un separador.
+
+00:00:28.249 --> 00:00:29.536
+Entonces esta letra empieza
+
+00:00:29.586 --> 00:00:31.225
+palabra, y va en mayúscula.
+
+00:00:31.275 --> 00:00:33.855
+Trampa: no inicializarla, o no bajarla.
+
+00:00:33.905 --> 00:00:35.217
+Un estado viejo contamina la
+
+00:00:35.267 --> 00:00:36.337
+palabra siguiente.
+
+00:00:36.387 --> 00:00:37.992
+La usarás en epur_str,
+
+00:00:38.042 --> 00:00:41.546
+expand_str y str_capitalizer.

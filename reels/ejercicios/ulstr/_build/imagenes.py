@@ -1,0 +1,1 @@
+IMGS = {'batidora': ('SCENE: a shiny retro chrome kitchen blender on a light counter, seen on the RIGHT third, its glass jar half full of a swirling two-tone mix (dark and light liquid spiraling and swapping), dramatic soft light; left two thirds: plain pale wall with lots of empty space. Photographic, no text.', None)}

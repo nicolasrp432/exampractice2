@@ -1,0 +1,17 @@
+CFG = dict(
+    id='strings-null', cat='fundamentos', titulo='Strings y el byte nulo \\0', accent='blue',
+    doc='Módulo 02 · lección 1.', crumb='› Fundamentos › 02 · <b>Strings y &#92;0</b>', pill='Módulo 02 · lección 1',
+    BEATS=['gancho', 'tren', 'hola', 'ojo', 'recorrido', 'corto', 'pausa', 'cuatro', 'subject', 'malloc', 'trampa', 'cierre'],
+    SPEC=[('piensa', 1, 0), ('char', 1, 0), ('ojo', 1, 0), ('eso', 1, 1), ('como', 1, 1), ('pausa', 1, 0), ('cuatro', 1, 0),
+          ('subject', 1, 2), ('creas', 1, 2), ('trampa', 1, 0), ('letras', 2, 0)],
+    KEY={'string', 'mide', 'tope', 'tren', 'vagon', '0', 'hola', 'bytes', 'compilador', '48', 'ascii', 'si', 'falso', '42', 'cuatro', '3',
+         'ftstrlen', 'str', 'direccion', 'malloc', '1', 'trampa', 'printf', 'casualidad', 'bucles'},
+    music=dict(entra='tren', corte='trampa', vuelve='cierre', lp=('subject', 'trampa')),
+    CAPS={'gancho': ('Un string no sabe cuánto mide', 'historia'), 'tren': ('Un tren con un vagón tope', 'historia'),
+          'hola': ('"hola" ocupa 5 bytes', 'entender'), 'ojo': ("'\\0' no es '0'", 'entender'),
+          'recorrido': ("while (s[i] != '\\0')", 'construir'), 'corto': ('while (s[i]): la forma corta', 'construir'),
+          'pausa': ('Pausa: ¿cuántos bytes ocupa "42!"?', 'metodo'), 'cuatro': ('4 bytes, ft_strlen da 3', 'entender'),
+          'subject': ('ft_strlen(char *str)', 'metodo'), 'malloc': ('malloc(len + 1)', 'construir'),
+          'trampa': ("Trampa: copia sin '\\0'", 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    meta=dict(modulo='02'),
+)

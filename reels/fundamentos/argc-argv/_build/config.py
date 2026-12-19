@@ -1,0 +1,18 @@
+CFG = dict(
+    id='argc-argv', cat='fundamentos', titulo='argc y argv', accent='blue',
+    doc='Módulo 02 · lección 5.', crumb='› Fundamentos › 02 · <b>argc y argv</b>', pill='Módulo 02 · lección 5',
+    BEATS=['gancho', 'main', 'contador', 'ejemplo', 'pausa', 'dos', 'string', 'subject', 'traducido', 'esqueleto', 'trampa', 'cierre'],
+    SPEC=[('tu', 1, 0), ('contador', 1, 3), ('ejecutas', 1, 1), ('pausa', 1, 0), ('2', 1, 0), ('cada', 3, 0), ('ahora', 1, 0), ('traducido', 1, 0),
+          ('esqueleto', 1, 1), ('trampa', 1, 0), ('cuenta', 3, 1)],
+    KEY={'argc', 'argv', 'contador', 'lista', 'puntero', 'aout', 'argv0', 'argv1', 'argv2', 'argvargc', 'null', 'comillas', 'argvk', 'argv1i', '0',
+         'subject', 'newline', '1', '2', 'esqueleto', 'comprobar', 'recorrer', 'cae', 'libro'},
+    FORCE={'parameters'},
+    music=dict(entra='main', corte='trampa', vuelve='cierre', lp=('subject', 'trampa')),
+    CAPS={'gancho': ('Contar y apuntar en orden', 'historia'), 'main': ('int main(int argc, char **argv)', 'entender'),
+          'contador': ('argc cuenta · argv apunta', 'entender'), 'ejemplo': ('./a.out hola mundo', 'construir'),
+          'pausa': ('Pausa: ¿cuánto vale argc?', 'metodo'), 'dos': ('Las comillas unen: argc = 2', 'entender'),
+          'string': ('argv[1][i]: el carácter i', 'construir'), 'subject': ('El subject: not 1 → newline', 'metodo'),
+          'traducido': ('if (argc != 2)', 'codigo'), 'esqueleto': ('El esqueleto de siempre', 'metodo'),
+          'trampa': ('Trampa: argv[1] sin comprobar', 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    meta=dict(modulo='02'),
+)

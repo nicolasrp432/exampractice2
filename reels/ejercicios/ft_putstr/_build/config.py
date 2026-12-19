@@ -1,0 +1,16 @@
+CFG = dict(
+    id='ft_putstr', cat='ejercicios', titulo='ft_putstr', accent='purple',
+    doc='Exam Rank 02 · nivel 1.', crumb='› Ejercicios › Nivel 1 › <b>ft_putstr</b>', pill='Exam Rank 02 · nivel 1',
+    BEATS=['gancho', 'subject', 'funcion', 'pausa', 'respuesta', 'plan', 'herramienta', 'trampas', 'turno'],
+    SPEC=[('subject', 1, 1), ('es', 1, 0), ('pausa', 1, 0), ('hola42', 1, 0), ('plan', 1, 1), ('herramienta', 1, 1), ('trampas', 1, 0), ('turno', 1, 1)],
+    KEY={'ftputstr', 'tele', 'grita', 'letra', 'nada', 'funcion', 'muestra', 'salida', 'estandar', 'direccion', 'primer', 'void', 'ftputstrchar', 'str',
+         'programa', 'main', 'argv', 'devuelve', 'hola', '42', 'hola42', 'pegado', 'salto', 'decide', 'recorrer', '0', 'write', '1', 'byte',
+         'herramienta', 'esqueleto', 'stri', 'i', 'trampas', 'printf', 'permitido', 'turno', 'bucle', 'animacion'},
+    FORCE={'*str);'},
+    music=dict(entra='subject', corte='trampas', vuelve='turno', lp=('plan', 'trampas')),
+    CAPS={'gancho': ('La Tele: letra a letra, sin añadir nada', 'historia'), 'subject': ('Qué pide el subject', 'entender'),
+          'funcion': ('Función void, no programa', 'entender'), 'pausa': ('Pausa: ¿qué sale?', 'metodo'),
+          'respuesta': ('hola42: sin salto de línea', 'entender'), 'plan': ('El plan: recorrer y write', 'metodo'),
+          'herramienta': ('Herramienta y esqueleto', 'construir'), 'trampas': ('Trampas: "\\n" extra y printf', 'trampa'), 'turno': ('Tu turno', 'codigo')},
+    meta=dict(nivel=1),
+)

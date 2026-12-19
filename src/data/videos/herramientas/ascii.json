@@ -1,0 +1,48 @@
+{
+  "id": "ascii",
+  "cat": "herramientas",
+  "titulo": "ASCII: ±32 y - '0'",
+  "duracion": 43.12,
+  "src": "/videos/herramientas/ascii.mp4",
+  "poster": "/videos/herramientas/ascii.jpg",
+  "vtt": "/videos/herramientas/ascii.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Cómo reconocerla en un subject",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.98,
+      "titulo": "c >= 'a' && c <= 'z'",
+      "tipo": "construir"
+    },
+    {
+      "t": 15.97,
+      "titulo": "±32 · - '0' · % 26",
+      "tipo": "entender"
+    },
+    {
+      "t": 24.74,
+      "titulo": "Pausa: ¿'B' + 32?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 28.21,
+      "titulo": "66 + 32 = 98 → 'b'",
+      "tipo": "entender"
+    },
+    {
+      "t": 32.13,
+      "titulo": "Trampa: cuenta sin comprobar el rango",
+      "tipo": "trampa"
+    },
+    {
+      "t": 36.68,
+      "titulo": "Dónde la usarás",
+      "tipo": "codigo"
+    }
+  ],
+  "herramienta": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

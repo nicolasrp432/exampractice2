@@ -1,0 +1,58 @@
+{
+  "id": "first_word",
+  "cat": "ejercicios",
+  "titulo": "first_word",
+  "duracion": 59.18,
+  "src": "/videos/ejercicios/first_word.mp4",
+  "poster": "/videos/ejercicios/first_word.jpg",
+  "vtt": "/videos/ejercicios/first_word.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Cuchillo: salta, corta, para",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.87,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.01,
+      "titulo": "argc != 2 o sin palabras → \"\\n\"",
+      "tipo": "entender"
+    },
+    {
+      "t": 24.31,
+      "titulo": "Pausa: ¿qué sale?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 29.91,
+      "titulo": "lorem,ipsum: la coma no separa",
+      "tipo": "entender"
+    },
+    {
+      "t": 34.99,
+      "titulo": "El plan en 3 fases",
+      "tipo": "metodo"
+    },
+    {
+      "t": 42.62,
+      "titulo": "Herramientas y esqueleto",
+      "tipo": "construir"
+    },
+    {
+      "t": 47.8,
+      "titulo": "Trampas del tester",
+      "tipo": "trampa"
+    },
+    {
+      "t": 53.69,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

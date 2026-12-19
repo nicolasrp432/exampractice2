@@ -1,0 +1,11 @@
+[
+ "search_and_replace. El Ninja Reemplazador recorre la lista de ingredientes, y cambia uno por otro.",
+ "El subject pide un programa que recibe tres argumentos: un string, una letra a buscar, y otra letra para reemplazarla.",
+ "Tres argumentos: argc igual a cuatro. Si no, solo un salto de línea. Y si la letra no aparece, se escribe el string tal cual.",
+ "Pausa. En el ejemplo del subject: \"zaz\", \"art\", \"zul\". ¿Qué sale?",
+ "Solo un salto de línea. \"art\" no es una letra: el segundo y el tercer argumento deben tener exactamente un carácter. Lo compruebas con argv de dos, de uno, igual a la barra cero.",
+ "El plan: validar argc y las dos letras; recorrer argv de uno; si el carácter es argv de dos, de cero, escribir argv de tres, de cero; si no, el original. Y el salto de línea.",
+ "No modifiques nada en memoria: basta con decidir qué escribes en cada posición.",
+ "Trampas: comprobar argc igual a tres, olvidando el nombre del programa; aceptar argumentos de más de una letra; o perder el salto de línea final.",
+ "Tu turno: escribe la validación y el bucle, y compáralos con la animación del ejercicio."
+]

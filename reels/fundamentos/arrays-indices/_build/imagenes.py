@@ -1,0 +1,1 @@
+IMGS = {'bandeja': ('SCENE: overhead top-down view of a pale wooden worktable dusted with flour; on the RIGHT half a long metal baking tray with ONE straight row of identical round cups, some filled with muffin batter and a few still empty, perfectly evenly spaced; a blue-handled spatula; left half: plain floured wood.', None)}

@@ -1,0 +1,11 @@
+[
+ "rev_print. El Reverendo Moonwalk camina hacia atrás: imprime el string desde la última letra hasta la primera.",
+ "El subject pide un programa que recibe un string, y lo muestra al revés, seguido de un salto de línea. Si el número de parámetros no es uno, solo el salto de línea.",
+ "Para ir hacia atrás, primero necesitas saber dónde está el final. Un primer bucle avanza i hasta la barra cero.",
+ "Pausa. Con \"hola\", cuando el primer bucle termina, i vale cuatro. ¿Qué hay en argv de uno, de cuatro?",
+ "La barra cero. Por eso el segundo bucle empieza en i menos uno, la a, y baja hasta el índice cero, incluido.",
+ "El plan: avanzar hasta el final; retroceder una posición; escribir mientras i sea mayor o igual que cero; y el salto de línea.",
+ "Las herramientas son argc y argv, y recorrer un string, pero en los dos sentidos.",
+ "Trampas: empezar en i sin restar uno, que escribe la barra cero; o parar cuando i es mayor que cero, que se come la primera letra.",
+ "Tu turno: escribe los dos bucles, y compáralos con la animación del ejercicio."
+]

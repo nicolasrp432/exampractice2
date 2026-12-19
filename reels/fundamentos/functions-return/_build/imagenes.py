@@ -1,0 +1,2 @@
+REF = 'Keep the SAME woman as in the reference image (curly black hair under a white cotton cap, white baker jacket, navy-blue apron). '
+IMGS = {'copia': (REF + 'SCENE: medium shot in her bakery, she stands on the RIGHT third behind the counter handing a small blank paper order slip to a young apprentice baker whose hand enters from the right edge (only the hand and sleeve visible), she keeps an identical slip pinned on the board behind her; left half: softly blurred white tiled wall.', 'rosa.png')}

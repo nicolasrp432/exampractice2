@@ -1,0 +1,142 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.815
+Rosa guarda cada ingrediente en un
+
+00:00:04.865 --> 00:00:06.904
+frasco, y el tamaño no le da igual,
+
+00:00:06.954 --> 00:00:08.672
+uno pequeño para la sal, uno grande
+
+00:00:08.722 --> 00:00:09.762
+para la harina.
+
+00:00:09.812 --> 00:00:11.619
+Una variable es eso: una caja en
+
+00:00:11.669 --> 00:00:13.154
+la memoria, con un nombre, un
+
+00:00:13.204 --> 00:00:14.547
+tipo y un valor.
+
+00:00:14.597 --> 00:00:16.735
+El tipo decide el tamaño de la caja:
+
+00:00:16.785 --> 00:00:20.512
+char ocupa un byte, int, 4 bytes, long, 8.
+
+00:00:20.562 --> 00:00:23.976
+Declarar reserva la caja: int x igual a 5.
+
+00:00:24.026 --> 00:00:25.708
+Asignar cambia lo de dentro:
+
+00:00:25.758 --> 00:00:27.637
+x igual a x más 3.
+
+00:00:27.687 --> 00:00:29.833
+Primero lee el 5, suma 3 y
+
+00:00:29.883 --> 00:00:31.744
+guarda 8 en la misma caja.
+
+00:00:31.794 --> 00:00:33.190
+El 5 desaparece.
+
+00:00:33.240 --> 00:00:34.851
+Un char también es un número.
+
+00:00:34.901 --> 00:00:37.020
+char c igual a 'A', entre comillas
+
+00:00:37.070 --> 00:00:39.137
+simples, guarda un 65:
+
+00:00:39.187 --> 00:00:40.922
+el código ASCII de la letra.
+
+00:00:40.972 --> 00:00:41.163
+Pausa.
+
+00:00:41.213 --> 00:00:43.529
+Si un int tiene 4 bytes, ¿cuál es el
+
+00:00:43.579 --> 00:00:45.663
+número más grande que cabe?
+
+00:00:45.713 --> 00:00:50.404
+2.147.483.647.
+
+00:00:50.454 --> 00:00:52.021
+Si te pasas, el valor da la
+
+00:00:52.071 --> 00:00:53.137
+vuelta a negativo.
+
+00:00:53.187 --> 00:00:55.253
+En C es comportamiento indefinido:
+
+00:00:55.303 --> 00:00:56.797
+nunca cuentes con ello.
+
+00:00:56.847 --> 00:00:58.253
+Por eso, cuando un cálculo se
+
+00:00:58.303 --> 00:00:59.958
+puede pasar, se usa long.
+
+00:01:00.008 --> 00:01:02.172
+Por ejemplo, en ft_itoa: cambiar de
+
+00:01:02.222 --> 00:01:04.119
+signo el int más pequeño no cabe en un
+
+00:01:04.169 --> 00:01:05.842
+int, pero en un long sí.
+
+00:01:05.892 --> 00:01:07.592
+Cómo aplicarlo a un subject: el
+
+00:01:07.642 --> 00:01:09.458
+prototipo ya te dice los tipos.
+
+00:01:09.508 --> 00:01:11.404
+ft_strlen devuelve un int.
+
+00:01:11.454 --> 00:01:14.003
+ft_swap recibe dos punteros a int.
+
+00:01:14.053 --> 00:01:16.913
+ft_putstr recibe un char asterisco.
+
+00:01:16.963 --> 00:01:18.065
+Cópialo tal cual.
+
+00:01:18.115 --> 00:01:19.922
+Trampa típica: una variable sin
+
+00:01:19.972 --> 00:01:21.494
+inicializar no vale cero.
+
+00:01:21.544 --> 00:01:23.387
+Vale lo que hubiera en esa memoria.
+
+00:01:23.437 --> 00:01:24.904
+Si vas a contar, empieza con
+
+00:01:24.954 --> 00:01:26.306
+i igual a cero.
+
+00:01:26.356 --> 00:01:28.262
+Caja, nombre, tipo y valor.
+
+00:01:28.312 --> 00:01:29.913
+Y el tipo decide qué cabe.
+
+00:01:29.963 --> 00:01:31.083
+En la siguiente lección:
+
+00:01:31.133 --> 00:01:33.506
+decisiones y bucles.

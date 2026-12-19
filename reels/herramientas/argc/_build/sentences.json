@@ -1,0 +1,10 @@
+[
+ "Herramienta: el esqueleto de argc y argv. La reconoces en cuanto el subject dice: write a program that takes.",
+ "Y casi siempre añade: if the number of parameters is not 1, display a newline.",
+ "Traducido: si argc es igual a dos, trabajas con argv de uno. Y fuera del if, siempre, el salto de línea.",
+ "Si pide dos parámetros, argc igual a tres. Si pide tres, como do_op, argc igual a cuatro.",
+ "Pausa. search_and_replace recibe tres parámetros. ¿Qué argc compruebas?",
+ "Cuatro: el nombre del programa, y tres argumentos.",
+ "Trampa: escribir el salto de línea solo dentro del if. Si los argumentos no cuadran, no sale nada.",
+ "La usarás en casi todos los programas del examen."
+]

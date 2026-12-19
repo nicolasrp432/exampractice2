@@ -10,6 +10,7 @@ import {
   libftPorParte,
 } from '@/data/libft/catalogo'
 import { useLibftStore } from '@/store/libftStore'
+import GuidedTour, { LIBFT_TOUR_STEPS } from '@/components/common/GuidedTour'
 
 const STATUS_STYLE = {
   dominado:    { label: 'Dominado',    bg: 'bg-ok-soft',   text: 'text-ok'       },
@@ -65,6 +66,12 @@ export default function LibftHub() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-6 sm:py-6">
+      <GuidedTour
+        tourId="libft-hub"
+        title="Laboratorio 42 Libft"
+        steps={LIBFT_TOUR_STEPS}
+        defaultCollapsed
+      />
       {/* Cabecera */}
       <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0 space-y-1">

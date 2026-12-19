@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.806
+rotone.
+
+00:00:03.856 --> 00:00:05.610
+El Ratón Teletransportador mueve
+
+00:00:05.660 --> 00:00:06.860
+cada letra un peldaño hacia
+
+00:00:06.910 --> 00:00:08.467
+adelante en el abecedario.
+
+00:00:08.517 --> 00:00:10.494
+El subject pide un programa que sustituye
+
+00:00:10.544 --> 00:00:12.020
+cada letra por la siguiente.
+
+00:00:12.070 --> 00:00:14.190
+La 'z' pasa a ser la 'a', y la
+
+00:00:14.240 --> 00:00:15.467
+'Z' mayúscula, la 'A'.
+
+00:00:15.517 --> 00:00:17.333
+Las mayúsculas se conservan.
+
+00:00:17.383 --> 00:00:19.887
+Es rot_13 con un desplazamiento de 1.
+
+00:00:19.937 --> 00:00:21.029
+Para casi todas las letras
+
+00:00:21.079 --> 00:00:22.324
+basta con sumar 1.
+
+00:00:22.374 --> 00:00:22.869
+Pausa.
+
+00:00:22.919 --> 00:00:24.967
+Si a la 'z' le sumas 1 sin más,
+
+00:00:25.017 --> 00:00:25.646
+¿qué carácter sale?
+
+00:00:25.696 --> 00:00:26.395
+La llave abierta: '{'.
+
+00:00:26.445 --> 00:00:28.663
+La 'z' es el 122; el 123 ya
+
+00:00:28.713 --> 00:00:30.056
+no es una letra.
+
+00:00:30.106 --> 00:00:31.586
+Por eso la 'z', y la 'Z'
+
+00:00:31.636 --> 00:00:32.770
+mayúscula, son casos aparte:
+
+00:00:32.820 --> 00:00:33.820
+vuelven a la 'a'.
+
+00:00:33.870 --> 00:00:35.457
+Todo lo demás, +1; y lo que
+
+00:00:35.507 --> 00:00:36.628
+no es letra, igual.
+
+00:00:36.678 --> 00:00:37.619
+Fíjate en el orden: primero
+
+00:00:37.669 --> 00:00:39.279
+preguntas por la 'z', y después
+
+00:00:39.329 --> 00:00:40.708
+por el resto de letras.
+
+00:00:40.758 --> 00:00:42.315
+Trampas: olvidar la 'Z' mayúscula,
+
+00:00:42.365 --> 00:00:44.538
+convertirla en 'a' minúscula, o
+
+00:00:44.588 --> 00:00:46.637
+modificar también espacios y cifras.
+
+00:00:46.687 --> 00:00:48.726
+Tu turno: escribe las condiciones y
+
+00:00:48.776 --> 00:00:51.569
+compáralas con la animación del ejercicio.

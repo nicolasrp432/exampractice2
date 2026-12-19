@@ -1,0 +1,112 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.101
+fizzbuzz.
+
+00:00:04.151 --> 00:00:05.065
+En la cocina vive el
+
+00:00:05.115 --> 00:00:06.744
+Microondas que cuenta mal.
+
+00:00:06.794 --> 00:00:08.297
+Cuenta del 1 al 100, pero con
+
+00:00:08.347 --> 00:00:09.958
+ciertos números grita una palabra
+
+00:00:10.008 --> 00:00:11.181
+en vez del número.
+
+00:00:11.231 --> 00:00:13.056
+El subject pide un programa que imprime
+
+00:00:13.106 --> 00:00:15.012
+los números del 1 al 100, cada uno
+
+00:00:15.062 --> 00:00:16.797
+seguido de un salto de línea.
+
+00:00:16.847 --> 00:00:18.431
+Múltiplo de 3: fizz.
+
+00:00:18.481 --> 00:00:20.101
+Múltiplo de 5: buzz.
+
+00:00:20.151 --> 00:00:22.119
+Múltiplo de los 2: fizzbuzz.
+
+00:00:22.169 --> 00:00:24.038
+Múltiplo se traduce con el módulo:
+
+00:00:24.088 --> 00:00:26.110
+n % 3 == 0.
+
+00:00:26.160 --> 00:00:26.708
+Pausa.
+
+00:00:26.758 --> 00:00:28.940
+¿Qué imprime el programa en el número 30?
+
+00:00:28.990 --> 00:00:29.895
+fizzbuzz.
+
+00:00:29.945 --> 00:00:32.128
+30 es múltiplo de 3 y de 5.
+
+00:00:32.178 --> 00:00:33.824
+Por eso el orden importa: primero
+
+00:00:33.874 --> 00:00:35.913
+compruebas el 15 y después el 3 y
+
+00:00:35.963 --> 00:00:37.583
+el 5, con else if.
+
+00:00:37.633 --> 00:00:39.895
+Segundo detalle: solo puedes usar write.
+
+00:00:39.945 --> 00:00:41.887
+Para escribir un número como 42,
+
+00:00:41.937 --> 00:00:42.954
+necesitas sus dígitos:
+
+00:00:43.004 --> 00:00:46.038
+n / 10 y n % 10, cada uno más
+
+00:00:46.088 --> 00:00:47.154
+el carácter '0'.
+
+00:00:47.204 --> 00:00:48.878
+Y el 100 es buzz, así que nunca
+
+00:00:48.928 --> 00:00:50.467
+escribes tres dígitos.
+
+00:00:50.517 --> 00:00:53.172
+El plan: un bucle del 1 al 100, incluido;
+
+00:00:53.222 --> 00:00:54.985
+en cada vuelta decides qué escribir; y
+
+00:00:55.035 --> 00:00:56.779
+siempre, el salto de línea.
+
+00:00:56.829 --> 00:00:59.092
+Trampas del tester: empezar en 0, parar en
+
+00:00:59.142 --> 00:01:01.521
+99 o escribir Fizz con mayúscula.
+
+00:01:01.571 --> 00:01:03.663
+El corrector compara cada byte.
+
+00:01:03.713 --> 00:01:05.503
+Tu turno: escribe las condiciones en
+
+00:01:05.553 --> 00:01:07.190
+el orden correcto y compáralo con la
+
+00:01:07.240 --> 00:01:09.462
+animación del ejercicio.

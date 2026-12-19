@@ -1,0 +1,1 @@
+IMGS = {'calculadora': ('SCENE: a vintage desk calculator with chunky beige keys on a small wooden bedside table in a living room, its small display glowing softly green and BLANK (no digits), seen on the RIGHT third; warm lamp light; left two thirds: plain blurred wall, lots of empty space. Photographic, no text, no numbers.', None)}

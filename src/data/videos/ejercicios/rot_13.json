@@ -1,0 +1,58 @@
+{
+  "id": "rot_13",
+  "cat": "ejercicios",
+  "titulo": "rot_13",
+  "duracion": 65.9,
+  "src": "/videos/ejercicios/rot_13.mp4",
+  "poster": "/videos/ejercicios/rot_13.jpg",
+  "vtt": "/videos/ejercicios/rot_13.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Rótulo Roto de la Habitación 13",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.72,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.27,
+      "titulo": "13 es la mitad de 26",
+      "tipo": "entender"
+    },
+    {
+      "t": 28.02,
+      "titulo": "Pausa: ¿en qué se convierte 'n'?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 30.19,
+      "titulo": "'n' → 'a': 26 % 26 = 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 37.1,
+      "titulo": "Dos caminos: rangos o módulo",
+      "tipo": "construir"
+    },
+    {
+      "t": 48.82,
+      "titulo": "El resto, tal cual",
+      "tipo": "entender"
+    },
+    {
+      "t": 53.27,
+      "titulo": "Trampas del tester",
+      "tipo": "trampa"
+    },
+    {
+      "t": 59.95,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.208
+ft_swap.
+
+00:00:04.258 --> 00:00:06.172
+El Sapo Mago tiene que intercambiar el
+
+00:00:06.222 --> 00:00:08.324
+agua de dos vasos, y para eso necesita
+
+00:00:08.374 --> 00:00:10.038
+un tercer vaso vacío.
+
+00:00:10.088 --> 00:00:11.976
+El subject pide una función que
+
+00:00:12.026 --> 00:00:13.440
+intercambia el contenido de dos
+
+00:00:13.490 --> 00:00:15.306
+enteros, cuyas direcciones recibe.
+
+00:00:15.356 --> 00:00:20.181
+Prototipo: void ft_swap, int *a, int *b.
+
+00:00:20.231 --> 00:00:21.949
+Direcciones, no valores.
+
+00:00:21.999 --> 00:00:23.601
+Para tocar los enteros de quien
+
+00:00:23.651 --> 00:00:26.842
+llama, trabajas con *a y *b.
+
+00:00:26.892 --> 00:00:29.619
+Si haces *a = *b,
+
+00:00:29.669 --> 00:00:33.547
+y luego *b = *a, ¿qué pasa?
+
+00:00:33.597 --> 00:00:35.681
+Los dos acaban con el valor de b.
+
+00:00:35.731 --> 00:00:37.128
+El valor de a se perdió en
+
+00:00:37.178 --> 00:00:38.253
+la primera línea.
+
+00:00:38.303 --> 00:00:40.172
+Por eso el tercer vaso: una variable
+
+00:00:40.222 --> 00:00:42.422
+temporal, int tmp, que guarda un
+
+00:00:42.472 --> 00:00:44.137
+valor antes de pisarlo.
+
+00:00:44.187 --> 00:00:45.878
+El plan son tres movimientos:
+
+00:00:45.928 --> 00:00:47.610
+guardar uno, copiar el otro encima,
+
+00:00:47.660 --> 00:00:49.226
+y recuperar el guardado.
+
+00:00:49.276 --> 00:00:51.324
+El orden exacto, te toca a ti.
+
+00:00:51.374 --> 00:00:53.779
+Trampas: declarar tmp como puntero,
+
+00:00:53.829 --> 00:00:57.190
+int *tmp, o intercambiar a y b sin
+
+00:00:57.240 --> 00:00:58.797
+asterisco, que solo cambia las
+
+00:00:58.847 --> 00:00:59.967
+copias locales.
+
+00:01:00.017 --> 00:01:02.297
+Tu turno: escribe los tres movimientos, y
+
+00:01:02.347 --> 00:01:05.408
+compáralos con la animación del ejercicio.

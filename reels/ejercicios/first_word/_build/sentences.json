@@ -1,0 +1,11 @@
+[
+ "first_word. El Cuchillo de la encimera salta los espacios del principio, corta la primera palabra, y se detiene en el siguiente hueco.",
+ "El subject pide un programa que recibe un string, y muestra su primera palabra, seguida de un salto de línea. Una palabra está delimitada por espacios, tabulaciones, o el inicio y el final del string.",
+ "Y si el número de parámetros no es uno, o no hay palabras, solo un salto de línea.",
+ "Pausa. Con la entrada: espacio, espacio, lorem coma ipsum, espacio, espacio. ¿Qué sale?",
+ "lorem coma ipsum. La coma no es un separador: solo lo son el espacio y el tab.",
+ "El plan tiene tres fases: saltar separadores; escribir hasta el siguiente separador o la barra cero; y al final, siempre, el salto de línea.",
+ "Herramientas: argc y argv para la entrada, y dos bucles while sobre argv de uno.",
+ "Trampas del tester: olvidar el tab, y un string solo de espacios, que debe dar únicamente el salto de línea.",
+ "Tu turno: escribe los dos bucles, y compáralos con la animación del ejercicio."
+]

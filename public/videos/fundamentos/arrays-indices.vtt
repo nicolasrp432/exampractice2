@@ -1,0 +1,136 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:05.020
+Para hornear 12 magdalenas, Rosa no
+
+00:00:05.070 --> 00:00:06.395
+usa 12 moldes sueltos:
+
+00:00:06.445 --> 00:00:08.056
+usa una bandeja: 12 huecos
+
+00:00:08.106 --> 00:00:09.887
+iguales, uno al lado del otro.
+
+00:00:09.937 --> 00:00:11.922
+Un array es eso: varios valores del
+
+00:00:11.972 --> 00:00:13.771
+mismo tipo, pegados en memoria:
+
+00:00:13.821 --> 00:00:16.815
+int a[4]: 4 int seguidos.
+
+00:00:16.865 --> 00:00:18.637
+Para llegar a 1, usa su índice.
+
+00:00:18.687 --> 00:00:20.431
+Y en C, el primero es el 0.
+
+00:00:20.481 --> 00:00:22.949
+a[0] vale 10, a[1], 20.
+
+00:00:22.999 --> 00:00:23.672
+¿Por qué cero?
+
+00:00:23.722 --> 00:00:25.619
+Porque el índice no es un número de orden:
+
+00:00:25.669 --> 00:00:27.699
+es cuántos saltos das desde el principio.
+
+00:00:27.749 --> 00:00:29.431
+El primero está a cero saltos.
+
+00:00:29.481 --> 00:00:30.851
+Y como todas las casillas miden lo
+
+00:00:30.901 --> 00:00:32.217
+mismo, la máquina calcula la
+
+00:00:32.267 --> 00:00:33.431
+dirección al instante:
+
+00:00:33.481 --> 00:00:34.806
+el inicio, más i, por el
+
+00:00:34.856 --> 00:00:36.253
+tamaño de cada casilla.
+
+00:00:36.303 --> 00:00:36.771
+Pausa.
+
+00:00:36.821 --> 00:00:38.538
+Si un array tiene cinco elementos, ¿cuál
+
+00:00:38.588 --> 00:00:40.021
+es el último índice válido?
+
+00:00:40.071 --> 00:00:40.690
+El cuatro.
+
+00:00:40.740 --> 00:00:42.770
+Los índices van de cero a n - 1.
+
+00:00:42.820 --> 00:00:44.119
+a[5] ya está fuera: es
+
+00:00:44.169 --> 00:00:45.529
+memoria que no es tuya.
+
+00:00:45.579 --> 00:00:47.190
+Por eso el recorrido clásico es i
+
+00:00:47.240 --> 00:00:49.137
+igual a cero mientras i sea menor que
+
+00:00:49.187 --> 00:00:51.163
+n y en cada vuelta i++.
+
+00:00:51.213 --> 00:00:52.601
+En el examen lo verás así:
+
+00:00:52.651 --> 00:00:55.431
+sort_int_tab recibe un int *tab y
+
+00:00:55.481 --> 00:00:57.137
+un unsigned int size.
+
+00:00:57.187 --> 00:00:58.467
+El tamaño te lo dan porque el
+
+00:00:58.517 --> 00:01:00.074
+array no sabe cuánto mide.
+
+00:01:00.124 --> 00:01:01.753
+Y un string es un array de char.
+
+00:01:01.803 --> 00:01:03.494
+La diferencia: no trae el tamaño,
+
+00:01:03.544 --> 00:01:04.860
+termina con una barra cero.
+
+00:01:04.910 --> 00:01:06.351
+Eso es la siguiente pieza.
+
+00:01:06.401 --> 00:01:08.333
+Trampa típica: el off by one.
+
+00:01:08.383 --> 00:01:10.467
+Escribir i menor o igual que n da una
+
+00:01:10.517 --> 00:01:12.547
+vuelta de más y lee fuera del array.
+
+00:01:12.597 --> 00:01:13.940
+Casillas seguidas, índice desde
+
+00:01:13.990 --> 00:01:15.922
+cero, último en n - 1.
+
+00:01:15.972 --> 00:01:17.056
+En la siguiente lección:
+
+00:01:17.106 --> 00:01:19.721
+valor, índice y puntero.

@@ -1,0 +1,15 @@
+CFG = dict(
+    id='ascii-numbers', cat='fundamentos', titulo='Código ASCII y caracteres', accent='blue',
+    doc='Módulo 02 · lección 2.', crumb='› Fundamentos › 02 · <b>Código ASCII</b>', pill='Módulo 02 · lección 2',
+    BEATS=['gancho', 'anclas', 'bloques', 'comparar', 'cuentas', 'pausa', 'dos', 'modulo', 'digitos', 'examen', 'trampa', 'cierre'],
+    SPEC=[('memorizar', 1, 3), ('bloque', 1, 1), ('compararlos', 1, 4), ('cuentas', 1, 3), ('cuanto', 1, 0), ('posicion', 1, 3),
+          ('vuelta', 1, 3), ('digitos', 2, 2), ('examen', 1, 2), ('trampa', 1, 0), ('anclas', 2, 1)],
+    KEY={'char', 'byte', 'ascii', 'anclas', '0', '48', '65', '97', 'consecutivo', '57', '90', '122', 'c', 'z', 'comillas', 'simples', '32', '2', 'posicion',
+         'rot13', 'rotone', 'modulo', '26', '7', '55', 'ftatoi', 'ulstr', 'rango', 'signo', 'byte'},
+    music=dict(entra='anclas', corte='trampa', vuelve='cierre', lp=('examen', 'trampa')),
+    CAPS={'gancho': ('Un char es un número', 'historia'), 'anclas': ("Tres anclas: '0', 'A', 'a'", 'entender'), 'bloques': ('Rangos consecutivos', 'entender'),
+          'comparar': ("c >= 'a' && c <= 'z'", 'construir'), 'cuentas': ('Minúscula − 32 = mayúscula', 'entender'), 'pausa': ("Pausa: ¿'c' - 'a'?", 'metodo'),
+          'dos': ('La posición en el alfabeto', 'entender'), 'modulo': ('Dar la vuelta con % 26', 'construir'), 'digitos': ("c - '0': del carácter al número", 'construir'),
+          'examen': ('ulstr: rango y cuánto sumar', 'metodo'), 'trampa': ('Trampa: ±32 sin mirar el rango', 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    meta=dict(modulo='02'),
+)

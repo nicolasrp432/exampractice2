@@ -1,0 +1,1 @@
+IMGS = {'libros': ('SCENE: a single straight row of seven colorful hardcover books standing on a white shelf, seen from the front; two hands (one from each side, sleeves visible) each hold the book at the opposite end of the row, about to swap them; plain spines with no text; soft daylight; the row occupies the RIGHT two thirds, left third plain wall.', None)}

@@ -1,0 +1,151 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.699
+En algunos ejercicios no puedes
+
+00:00:04.749 --> 00:00:06.270
+decidir solo con el carácter que
+
+00:00:06.320 --> 00:00:07.083
+estás viendo.
+
+00:00:07.133 --> 00:00:09.529
+Necesitas recordar algo de lo que ya pasó.
+
+00:00:09.579 --> 00:00:11.297
+Para eso sirve una bandera: una
+
+00:00:11.347 --> 00:00:13.717
+variable int, a 0 o a 1, que guarda
+
+00:00:13.767 --> 00:00:15.181
+un estado mientras recorres el
+
+00:00:15.231 --> 00:00:16.717
+string una sola vez.
+
+00:00:16.767 --> 00:00:19.199
+El caso clásico es epur_str.
+
+00:00:19.249 --> 00:00:20.735
+El subject pide mostrar las palabras
+
+00:00:20.785 --> 00:00:22.342
+con exactamente un espacio entre
+
+00:00:22.392 --> 00:00:24.244
+ellas, sin espacios ni tabulaciones al
+
+00:00:24.294 --> 00:00:25.262
+principio ni al final.
+
+00:00:25.312 --> 00:00:26.815
+Si escribes cada espacio en
+
+00:00:26.865 --> 00:00:28.181
+cuanto lo ves, fallas:
+
+00:00:28.231 --> 00:00:30.253
+saldrían los dobles, y los del final.
+
+00:00:30.303 --> 00:00:31.976
+La idea es aplazar la decisión.
+
+00:00:32.026 --> 00:00:33.154
+Al ver un espacio o una
+
+00:00:33.204 --> 00:00:35.003
+tabulación, no escribes nada:
+
+00:00:35.053 --> 00:00:36.404
+solo levantas la bandera.
+
+00:00:36.454 --> 00:00:37.788
+flag = 1.
+
+00:00:37.838 --> 00:00:39.610
+Al ver una letra, miras la bandera.
+
+00:00:39.660 --> 00:00:41.565
+Si está levantada, y ya escribiste alguna
+
+00:00:41.615 --> 00:00:44.137
+palabra antes, escribes un solo espacio.
+
+00:00:44.187 --> 00:00:46.244
+Luego la bajas, y escribes la letra.
+
+00:00:46.294 --> 00:00:48.172
+Con la entrada: espacio, espacio, hi,
+
+00:00:48.222 --> 00:00:50.699
+espacio, espacio, 42, espacio.
+
+00:00:50.749 --> 00:00:51.422
+¿Qué sale?
+
+00:00:51.472 --> 00:00:53.342
+hi, un espacio, 42.
+
+00:00:53.392 --> 00:00:55.056
+Un solo espacio entre palabras, y nada
+
+00:00:55.106 --> 00:00:56.646
+al principio ni al final.
+
+00:00:56.696 --> 00:00:58.601
+Los espacios del final nunca se escriben:
+
+00:00:58.651 --> 00:00:59.967
+la bandera se levanta, pero ya no
+
+00:01:00.017 --> 00:01:01.690
+llega ninguna letra que la use.
+
+00:01:01.740 --> 00:01:03.324
+Y si necesitas recordar un trozo
+
+00:01:03.374 --> 00:01:04.949
+entero, usas una ventana:
+
+00:01:04.999 --> 00:01:06.797
+dos índices, inicio y fin, que
+
+00:01:06.847 --> 00:01:07.887
+delimitan la palabra actual
+
+00:01:07.937 --> 00:01:09.092
+mientras avanzas.
+
+00:01:09.142 --> 00:01:12.074
+Para str_capitalizer o expand_str,
+
+00:01:12.124 --> 00:01:13.672
+hazte las mismas preguntas:
+
+00:01:13.722 --> 00:01:14.949
+¿qué tengo que recordar, cuándo lo
+
+00:01:14.999 --> 00:01:16.690
+activo, y cuándo lo reinicio?
+
+00:01:16.740 --> 00:01:18.119
+Trampa típica: no distinguir
+
+00:01:18.169 --> 00:01:19.092
+la primera palabra.
+
+00:01:19.142 --> 00:01:20.922
+Si no compruebas que ya escribiste algo,
+
+00:01:20.972 --> 00:01:22.494
+sale un espacio al principio.
+
+00:01:22.544 --> 00:01:23.637
+Una variable de estado:
+
+00:01:23.687 --> 00:01:25.458
+levantar, consultar y bajar.
+
+00:01:25.508 --> 00:01:28.560
+En la siguiente lección: argc y argv.

@@ -1,0 +1,73 @@
+{
+  "id": "two-pointers",
+  "cat": "fundamentos",
+  "titulo": "Dos punteros (left / right)",
+  "duracion": 91.69,
+  "src": "/videos/fundamentos/two-pointers.mp4",
+  "poster": "/videos/fundamentos/two-pointers.jpg",
+  "vtt": "/videos/fundamentos/two-pointers.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Una mano en cada extremo",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.72,
+      "titulo": "Dos índices, un array",
+      "tipo": "entender"
+    },
+    {
+      "t": 17.82,
+      "titulo": "left = 0 · right = len - 1",
+      "tipo": "construir"
+    },
+    {
+      "t": 25.39,
+      "titulo": "s[left], s[right] · left++ · right--",
+      "tipo": "construir"
+    },
+    {
+      "t": 31.74,
+      "titulo": "while (left < right)",
+      "tipo": "entender"
+    },
+    {
+      "t": 38.57,
+      "titulo": "Pausa: ¿cuántos intercambios?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 42.41,
+      "titulo": "Dos: solo la mitad",
+      "tipo": "entender"
+    },
+    {
+      "t": 48.96,
+      "titulo": "ft_strrev: invertir in-place",
+      "tipo": "metodo"
+    },
+    {
+      "t": 59.17,
+      "titulo": "last_word: el mismo sentido",
+      "tipo": "metodo"
+    },
+    {
+      "t": 69.46,
+      "titulo": "Tres preguntas antes de escribir",
+      "tipo": "metodo"
+    },
+    {
+      "t": 75.62,
+      "titulo": "Trampa: right = len",
+      "tipo": "trampa"
+    },
+    {
+      "t": 83.41,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "02",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

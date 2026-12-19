@@ -59,7 +59,7 @@ export default defineConfig({
          *
          * Con `CacheFirst` siguen quedándose guardados la primera vez que se
          * usan, que es cuando se sabe que hacen falta. */
-        globIgnores: ['**/monaco-*.js', '**/firebase-*.js'],
+        globIgnores: ['**/monaco-*.js', '**/firebase-*.js', '**/videos/**'],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/(monaco|firebase)-[\w-]+\.js$/,
@@ -67,6 +67,24 @@ export default defineConfig({
             options: {
               cacheName: 'pesos-pesados',
               expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/models\/.*\.glb$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'palacio-3d-modelos',
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/mnemonics\/.*\.(?:png|webp|jpg|jpeg)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mnemotecnicos-img',
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

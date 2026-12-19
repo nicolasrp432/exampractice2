@@ -1,0 +1,223 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.878
+Todo programa en C, desde el más fácil
+
+00:00:04.928 --> 00:00:06.270
+hasta ft_split,
+
+00:00:06.320 --> 00:00:08.574
+se construye con solo tres piezas.
+
+00:00:08.624 --> 00:00:10.485
+Hoy las vas a ver en una panadería.
+
+00:00:10.535 --> 00:00:12.270
+Rosa abre a las 5 de la mañana.
+
+00:00:12.320 --> 00:00:14.065
+Y su día entero es un programa.
+
+00:00:14.115 --> 00:00:14.878
+Primera pieza:
+
+00:00:14.928 --> 00:00:15.833
+la variable.
+
+00:00:15.883 --> 00:00:18.065
+Rosa guarda todo en frascos con etiqueta.
+
+00:00:18.115 --> 00:00:19.619
+Cada frasco tiene un tamaño:
+
+00:00:19.669 --> 00:00:21.101
+un nombre y algo dentro.
+
+00:00:21.151 --> 00:00:22.288
+En C es igual.
+
+00:00:22.338 --> 00:00:23.976
+int masas igual a 12.
+
+00:00:24.026 --> 00:00:25.119
+int es el tamaño:
+
+00:00:25.169 --> 00:00:26.047
+un número entero.
+
+00:00:26.097 --> 00:00:27.476
+masas es la etiqueta.
+
+00:00:27.526 --> 00:00:29.012
+Y 12 lo que hay dentro.
+
+00:00:29.062 --> 00:00:30.199
+Si cambias lo de dentro,
+
+00:00:30.249 --> 00:00:31.940
+el frasco sigue siendo el mismo:
+
+00:00:31.990 --> 00:00:33.842
+masas igual a masas menos uno.
+
+00:00:33.892 --> 00:00:35.038
+Ahora quedan once.
+
+00:00:35.088 --> 00:00:36.012
+Segunda pieza:
+
+00:00:36.062 --> 00:00:36.770
+el if.
+
+00:00:36.820 --> 00:00:38.726
+Antes de hornear, Rosa mira la masa.
+
+00:00:38.776 --> 00:00:40.128
+Si ha subido, al horno.
+
+00:00:40.178 --> 00:00:41.342
+Si no, espera.
+
+00:00:41.392 --> 00:00:41.931
+En C:
+
+00:00:41.981 --> 00:00:44.092
+if y entre paréntesis la condición.
+
+00:00:44.142 --> 00:00:45.896
+Si es verdadera, se ejecuta lo que hay
+
+00:00:45.946 --> 00:00:46.672
+entre llaves.
+
+00:00:46.722 --> 00:00:48.583
+Si es falsa, salta al else.
+
+00:00:48.633 --> 00:00:49.172
+Tercera pieza:
+
+00:00:49.222 --> 00:00:50.038
+el while.
+
+00:00:50.088 --> 00:00:51.690
+Rosa no forma una sola barra,
+
+00:00:51.740 --> 00:00:53.413
+forma barras mientras le quede masa.
+
+00:00:53.463 --> 00:00:55.190
+while masas mayor que cero:
+
+00:00:55.240 --> 00:00:56.967
+forma una barra y resta uno.
+
+00:00:57.017 --> 00:00:58.699
+Cuando la condición deja de cumplirse,
+
+00:00:58.749 --> 00:00:59.833
+el bucle termina.
+
+00:00:59.883 --> 00:01:00.342
+Ojo:
+
+00:01:00.392 --> 00:01:02.378
+si olvidas restar, masas nunca cambia,
+
+00:01:02.428 --> 00:01:03.851
+la condición siempre es verdadera
+
+00:01:03.901 --> 00:01:05.922
+y Rosa no sale nunca de la panadería,
+
+00:01:05.972 --> 00:01:07.262
+un bucle infinito.
+
+00:01:07.312 --> 00:01:09.101
+Casi siempre el while va con un contador:
+
+00:01:09.151 --> 00:01:10.065
+i empieza en uno
+
+00:01:10.115 --> 00:01:12.056
+y en cada vuelta i más más.
+
+00:01:12.106 --> 00:01:13.217
+Ahora el método.
+
+00:01:13.267 --> 00:01:14.619
+Mira fizzbuzz del examen.
+
+00:01:14.669 --> 00:01:16.101
+Antes de escribir, pregunta:
+
+00:01:16.151 --> 00:01:16.887
+¿Qué se repite?
+
+00:01:16.937 --> 00:01:18.038
+Contar del 1 al 100:
+
+00:01:18.088 --> 00:01:19.449
+un while con un contador.
+
+00:01:19.499 --> 00:01:20.235
+¿Qué se decide?
+
+00:01:20.285 --> 00:01:22.574
+Si es múltiplo de 3, de 5 o de los 2:
+
+00:01:22.624 --> 00:01:24.279
+un if con el operador módulo.
+
+00:01:24.329 --> 00:01:25.038
+¿Qué se guarda?
+
+00:01:25.088 --> 00:01:25.949
+El número actual:
+
+00:01:25.999 --> 00:01:26.860
+una variable.
+
+00:01:26.910 --> 00:01:27.708
+Prueba a mano.
+
+00:01:27.758 --> 00:01:28.235
+3:
+
+00:01:28.285 --> 00:01:28.797
+fizz.
+
+00:01:28.847 --> 00:01:29.440
+5:
+
+00:01:29.490 --> 00:01:29.976
+buzz.
+
+00:01:30.026 --> 00:01:31.360
+15 es múltiplo de los 2:
+
+00:01:31.410 --> 00:01:32.199
+fizzbuzz.
+
+00:01:32.249 --> 00:01:33.779
+Por eso ese if va primero.
+
+00:01:33.829 --> 00:01:35.217
+Si preguntas antes por el 3,
+
+00:01:35.267 --> 00:01:37.074
+el 15 nunca llega a fizzbuzz.
+
+00:01:37.124 --> 00:01:38.574
+Variable, if, while.
+
+00:01:38.624 --> 00:01:39.904
+Con estas tres piezas puedes leer
+
+00:01:39.954 --> 00:01:41.047
+cualquier ejercicio.
+
+00:01:41.097 --> 00:01:42.190
+Practícalas con fizzbuzz,
+
+00:01:42.240 --> 00:01:45.096
+ft_strlen y ft_putstr.

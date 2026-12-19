@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import useStepPlayer from '@/hooks/useStepPlayer'
 import * as THREE from 'three'
+import { attachRenderPause } from './renderLifecycle'
 import { Layers, Play, RotateCcw, ArrowRight, Sparkles, CheckCircle2, ChevronRight, HelpCircle, Eye } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -440,9 +441,17 @@ export default function StackFrames3DVisualizer({ compact = false }) {
       }
     }
 
-    let animId
+    let disposed = false
+    let animId = 0
     const clock = new THREE.Clock()
+    const lifecycle = attachRenderPause(container, {
+      onResume: () => {
+        if (!disposed && !animId) animId = requestAnimationFrame(animate)
+      },
+    })
     const animate = () => {
+      animId = 0
+      if (disposed || !lifecycle.isActive()) return
       animId = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
       mainGroup.rotation.y = Math.sin(t * 0.4) * 0.15
@@ -461,6 +470,8 @@ export default function StackFrames3DVisualizer({ compact = false }) {
     window.addEventListener('resize', handleResize)
 
     return () => {
+      disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(animId)
       window.removeEventListener('resize', handleResize)
       texturesToDispose.forEach((t) => t.dispose())

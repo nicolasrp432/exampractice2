@@ -48,3 +48,10 @@ test('ninguna clase pide opacidad sobre un color que no la admita', () => {
   recorrer(RAIZ)
   assert.deepEqual(usos, [], 'estas clases no llegan a generarse')
 })
+
+test('el acento principal usa la paleta azul cobalto en claro y oscuro', () => {
+  const tokens = readFileSync(join(RAIZ, 'styles', 'tokens.css'), 'utf8')
+  assert.match(tokens, /--accent:\s*#2563eb;/i)
+  assert.match(tokens, /--accent:\s*#3b82f6;/i)
+  assert.doesNotMatch(tokens, /#d9614a|#e2705a/i)
+})

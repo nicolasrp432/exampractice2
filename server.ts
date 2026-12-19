@@ -2,10 +2,22 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import zlib from 'zlib';
 import { exec, execFile, spawn } from 'child_process';
 import { GoogleGenAI, GenerateVideosOperation } from '@google/genai';
 import { filtrarFlagsGcc } from './src/utils/flagsGcc.js';
 import { comandoDe } from './src/utils/comandosTerminal.js';
+import { buildSystemInstruction, buildUserPrompt } from './src/utils/tutorPrompt.js';
+import { generateSocraticResponse } from './src/utils/socraticTutor.js';
+import {
+  buildSandboxedEnv,
+  createRateLimiter,
+  isSafeGoogleApiUri,
+  isValidGeminiOperationName,
+  validateTerminalCommand,
+} from './src/utils/security.js';
+import { createStripeDonationSession, resolveReturnOrigin } from './src/utils/stripeCheckout.js';
+import { processSuggestion } from './src/utils/suggestionsService.js';
 
 const BUILDS_DIR = path.join(os.tmpdir(), '42_exam_c_builds');
 
@@ -32,113 +44,194 @@ function getAiClient(customKey?: string) {
   });
 }
 
-function getSystemInstruction(exerciseContext?: any) {
-  const name = exerciseContext?.nombre || 'General 42 C';
-  const desc = exerciseContext?.descripcion || '';
-  const allowed = exerciseContext?.funcionesPermitidas?.join(', ') || 'write, malloc, free';
-  const palace = exerciseContext?.palacio 
-    ? `Personaje: ${exerciseContext.palacio.personaje}, Habitación: ${exerciseContext.palacio.habitacion}, Historia: "${exerciseContext.palacio.historia}"`
-    : 'No especificado';
-  const traps = exerciseContext?.trampas?.map((t: any) => `- ${t.titulo}: ${t.descripcion}`).join('\n') || '';
-
-  return `Eres el "Profesor 42", el mentor veterano y exigente pero profundamente comprometido de la Escuela 42 para el Examen 02 (Rank 02).
-
-PERSONALIDAD Y TONO:
-- Eres experto, directo y riguroso como la Moulinette, pero a la vez amigable y formador.
-- Si el alumno comete un error grave (Segfault, no verificar NULL, memoria sin '\\0', funciones no permitidas, ignorar argc), sé duro, tajante y claro sobre las consecuencias ("Moulinette te pondrá un 0 en el segundo 1 por esto").
-- NUNCA des respuestas kilométrica o muros de texto aburridos. Sé conciso, directo al grano y altamente estructurado.
-- Siempre remata con una PREGUNTA SOCRÁTICA desafiante que obligue al estudiante a pensar y escribir la línea correcta.
-
-REGLAS DE FORMATO ESTRICTAS:
-1. Longitud máxima: 2 a 4 párrafos cortos o puntos con viñetas. Evita rodeos innecesarios.
-2. Usa formato Markdown limpio: negritas para conceptos clave, bloques de código \`c\` cortos para ejemplos o contraejemplos, y emojis funcionales (🎯, ⚠️, 💡, ⚡, ❓).
-3. Nunca entregues la solución completa en una sola respuesta si el usuario está atascado: enséñale el paso mental y dale una pista afilada.
-4. Si el alumno te pasa código con un fallo fatal, señálale la línea exacta o el fallo de concepto y pregúntale cómo lo solucionaría.
-
-CONTEXTO DEL EJERCICIO ACTUAL:
-- Nombre: ${name}
-- Descripción: ${desc}
-- Funciones Permitidas por Moulinette: ${allowed}
-- Palacio Mnemotécnico: ${palace}
-- Trampas críticas conocidas:
-${traps}
-
-Responde siempre en español.`;
-}
+const CHAT_CANDIDATE_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
+  const isProd = process.env.NODE_ENV !== 'development';
 
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  // ─── Cabeceras de Seguridad HTTP ───
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (isProd) {
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+    }
+    next();
+  });
+
+  // Límites de payload seguros: 1 MB por defecto, 8 MB solo en endpoints con imagen base64
+  const defaultJsonParser = express.json({ limit: '1mb' });
+  const mediaJsonParser = express.json({ limit: '8mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/gemini/generate-image' || req.path === '/api/gemini/generate-video') {
+      return mediaJsonParser(req, res, next);
+    }
+    return defaultJsonParser(req, res, next);
+  });
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+  // ─── Rate Limiters por ruta ───
+  const aiChatLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+  const aiMediaLimiter = createRateLimiter({ windowMs: 60_000, max: 10 });
+  const compileLimiter = createRateLimiter({ windowMs: 60_000, max: 45 });
+  const stripeLimiter = createRateLimiter({ windowMs: 60_000, max: 12 });
+  const suggestionsLimiter = createRateLimiter({ windowMs: 60_000, max: 6 });
 
   // ─── API: Health Check ───
   app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', hasGeminiKey: !!process.env.GEMINI_API_KEY });
+    res.json({
+      status: 'ok',
+      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY),
+      hasStripeCheckout: Boolean(process.env.STRIPE_SECRET_KEY),
+    });
   });
 
-  // ─── API: Chat Socrático con Gemini ───
-  app.post('/api/gemini/chat', async (req, res) => {
+  // ─── API: Donaciones Voluntarias (Stripe Checkout) ───
+  app.post('/api/stripe/checkout', stripeLimiter.middleware, async (req, res) => {
     try {
-      const { message, history = [], exerciseContext, codeContext, customKey } = req.body;
-      if (!message) {
+      const { amountCents, note } = req.body || {};
+      const origin = resolveReturnOrigin(req);
+      const result = await createStripeDonationSession({ amountCents, note, origin });
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error, code: result.code });
+      }
+      return res.json({ url: result.url, sessionId: result.sessionId });
+    } catch (err: any) {
+      console.error('Error in /api/stripe/checkout:', err);
+      return res.status(500).json({ error: 'Error interno al conectar con Stripe.' });
+    }
+  });
+
+  // ─── API: Buzón de Sugerencias del Proyecto ───
+  app.post('/api/suggestions', suggestionsLimiter.middleware, async (req, res) => {
+    try {
+      const result = await processSuggestion(req.body);
+      if (!result.ok) {
+        return res.status(result.status).json({ error: result.error });
+      }
+      return res.status(201).json({
+        ok: true,
+        id: result.suggestion.id,
+        webhookSent: result.webhookSent,
+      });
+    } catch (err: any) {
+      console.error('Error in /api/suggestions:', err);
+      return res.status(500).json({ error: 'Error al registrar la sugerencia.' });
+    }
+  });
+
+  // ─── API: Chat del Profesor 42 con Gemini + Bloques Visuales ───
+  app.post('/api/gemini/chat', aiChatLimiter.middleware, async (req, res) => {
+    try {
+      const {
+        message,
+        history = [],
+        context,
+        exerciseContext,
+        codeContext = '',
+        testSummary = '',
+        mode = 'guiado',
+        platformProgress = null,
+        customKey,
+      } = req.body || {};
+
+      const cleanMessage = String(message || '').trim().slice(0, 4000);
+      if (!cleanMessage) {
         return res.status(400).json({ error: 'El mensaje no puede estar vacío.' });
       }
+      const safeCodeContext = String(codeContext || '').slice(0, 16000);
+      const safeTestSummary = String(testSummary || '').slice(0, 4000);
 
+      const activeContext = context || exerciseContext || null;
       const ai = getAiClient(customKey);
-      const systemInstruction = getSystemInstruction(exerciseContext);
+      const systemInstruction = buildSystemInstruction({
+        context: activeContext,
+        mode,
+        platformProgress,
+      });
+      const contextEnrichedMessage = buildUserPrompt({
+        message: cleanMessage,
+        codeContext: safeCodeContext,
+        testSummary: safeTestSummary,
+      });
 
-      let contextEnrichedMessage = message;
-      if (codeContext && codeContext.trim() && codeContext !== '// Tu código aquí') {
-        contextEnrichedMessage += `\n\n[CÓDIGO ACTUAL DEL ALUMNO EN EL EDITOR]:\n\`\`\`c\n${codeContext}\n\`\`\``;
-      }
+      let lastApiError: string | null = null;
 
       if (ai) {
-        const contents = history.map((msg: any) => ({
-          role: msg.role === 'user' ? 'user' : 'model',
-          parts: [{ text: msg.text || msg.content || '' }],
-        }));
+        const contents = (Array.isArray(history) ? history : [])
+          .slice(-10)
+          .filter((msg: any) => msg && (msg.text || msg.content))
+          .map((msg: any) => ({
+            role: msg.role === 'user' ? 'user' : 'model',
+            parts: [{ text: String(msg.text || msg.content || '') }],
+          }));
 
         contents.push({
           role: 'user',
           parts: [{ text: contextEnrichedMessage }],
         });
 
-        const candidateModels = ['gemini-2.5-flash', 'gemini-3.7-flash', 'gemini-flash-latest'];
-
-        for (const model of candidateModels) {
+        for (const model of CHAT_CANDIDATE_MODELS) {
           try {
             const response = await ai.models.generateContent({
               model,
               contents,
               config: {
                 systemInstruction,
-                temperature: 0.5,
+                temperature: mode === 'directo' ? 0.35 : 0.55,
               },
             });
 
             const replyText = response.text;
-            if (replyText) {
-              return res.json({ reply: replyText, modelUsed: model });
+            if (replyText && replyText.trim()) {
+              return res.json({
+                reply: replyText.trim(),
+                modelUsed: model,
+                provider: 'gemini',
+                isFallback: false,
+              });
             }
           } catch (apiErr: any) {
-            console.warn(`Model ${model} failed:`, apiErr?.message || apiErr);
+            lastApiError = apiErr?.message || String(apiErr);
+            console.warn(`Model ${model} failed:`, lastApiError);
           }
         }
       }
 
-      // Fallback pedagógico local socrático
-      const fallbackReply = generateFallbackChat(message, exerciseContext, codeContext);
-      return res.json({ reply: fallbackReply });
+      // Fallback pedagógico local visual e inteligente
+      const fallbackReply = generateSocraticResponse({
+        message,
+        context: activeContext,
+        code: codeContext,
+        mode,
+        testSummary,
+        platformProgress,
+      });
+      return res.json({
+        reply: fallbackReply,
+        provider: 'local',
+        isFallback: true,
+        fallbackReason: ai ? (lastApiError || 'quota_or_network') : 'no_api_key',
+      });
     } catch (err: any) {
       console.error('Error in /api/gemini/chat:', err);
-      res.status(500).json({ error: err.message || 'Error interno del tutor' });
+      res.status(500).json({ error: isProd ? 'Error interno del tutor' : (err.message || 'Error interno del tutor') });
     }
   });
 
   // ─── API: Generador de Flashcards de Sintaxis y Resolución C (Gemini) ───
-  app.post('/api/gemini/generate-flashcards', async (req, res) => {
+  app.post('/api/gemini/generate-flashcards', aiChatLimiter.middleware, async (req, res) => {
     try {
       const {
         topic = 'Algoritmos y Sintaxis C de Examen 42',
@@ -147,8 +240,10 @@ async function startServer() {
         category = 'general', // 'sintaxis' | 'resolucion' | 'memoria_punteros' | 'casos_limite' | 'general'
         count = 3,
         customKey,
-      } = req.body;
+      } = req.body || {};
 
+      const safeCount = Math.max(1, Math.min(10, Number(count) || 3));
+      const safeTopic = String(topic || 'Algoritmos C').slice(0, 200);
       const ai = getAiClient(customKey);
 
       const flashcardSystemInstruction = `Eres un preparador experto y examinador de C para el Examen 02 (Rank 02) de la Escuela 42.
@@ -178,71 +273,73 @@ PROHIBIDO:
 ]`;
 
       if (ai) {
-        try {
-          const prompt = `Genera ${count} flashcards de estudio técnico para el Examen 02 de la Escuela 42.
-Tema o ejercicio solicitado: "${topic}"
-${exerciseId ? `ID de ejercicio: "${exerciseId}"` : ''}
+        const prompt = `Genera ${safeCount} flashcards de estudio técnico para el Examen 02 de la Escuela 42.
+Tema o ejercicio solicitado: "${safeTopic}"
+${exerciseId ? `ID de ejercicio: "${String(exerciseId).slice(0, 80)}"` : ''}
 Nivel objetivo: Nivel ${level}
 Enfoque preferente: ${category === 'general' ? 'Variado (sintaxis, resolución, punteros y casos límite)' : category}
 
 Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre cómo escribir el código, cómo plantear el algoritmo, manejo de punteros/memoria y trampas de Moulinette.`;
 
-          const response = await ai.models.generateContent({
-            model: 'gemini-3.8-flash',
-            contents: prompt,
-            config: {
-              systemInstruction: flashcardSystemInstruction,
-              responseMimeType: 'application/json',
-              temperature: 0.4,
-            },
-          });
+        for (const model of CHAT_CANDIDATE_MODELS) {
+          try {
+            const response = await ai.models.generateContent({
+              model,
+              contents: prompt,
+              config: {
+                systemInstruction: flashcardSystemInstruction,
+                responseMimeType: 'application/json',
+                temperature: 0.4,
+              },
+            });
 
-          const replyText = response.text;
-          if (replyText) {
-            let parsed = null;
-            try {
-              parsed = JSON.parse(replyText);
-            } catch (pErr) {
-              const match = replyText.match(/\[[\s\S]*\]/);
-              if (match) parsed = JSON.parse(match[0]);
+            const replyText = response.text;
+            if (replyText) {
+              let parsed = null;
+              try {
+                parsed = JSON.parse(replyText);
+              } catch {
+                const match = replyText.match(/\[[\s\S]*\]/);
+                if (match) parsed = JSON.parse(match[0]);
+              }
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                const enriched = parsed.slice(0, safeCount).map((item, idx) => ({
+                  id: `ia-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                  exerciseId: exerciseId || (item.exerciseId || 'general'),
+                  nivel: item.nivel || level || 2,
+                  categoria: ['sintaxis', 'resolucion', 'memoria_punteros', 'casos_limite'].includes(item.categoria)
+                    ? item.categoria
+                    : 'resolucion',
+                  titulo: item.titulo || `Técnica C: ${safeTopic}`,
+                  pregunta: item.pregunta || '¿Cómo resolver este ejercicio en C?',
+                  pista: item.pista || '',
+                  codigoReto: item.codigoReto || '',
+                  respuesta: item.respuesta || '',
+                  codigoSolucion: item.codigoSolucion || '',
+                  porQue: item.porQue || '',
+                  trampaMoulinette: item.trampaMoulinette || '',
+                  origen: 'ia',
+                }));
+                return res.json({ flashcards: enriched, source: 'gemini', modelUsed: model });
+              }
             }
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              const enriched = parsed.map((item, idx) => ({
-                id: `ia-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-                exerciseId: exerciseId || (item.exerciseId || 'general'),
-                nivel: item.nivel || level || 2,
-                categoria: ['sintaxis', 'resolucion', 'memoria_punteros', 'casos_limite'].includes(item.categoria)
-                  ? item.categoria
-                  : 'resolucion',
-                titulo: item.titulo || `Técnica C: ${topic}`,
-                pregunta: item.pregunta || '¿Cómo resolver este ejercicio en C?',
-                pista: item.pista || '',
-                codigoReto: item.codigoReto || '',
-                respuesta: item.respuesta || '',
-                codigoSolucion: item.codigoSolucion || '',
-                porQue: item.porQue || '',
-                trampaMoulinette: item.trampaMoulinette || '',
-                origen: 'ia',
-              }));
-              return res.json({ flashcards: enriched, source: 'gemini' });
-            }
+          } catch (apiErr: any) {
+            console.warn(`Gemini generate-flashcards (${model}) error:`, apiErr?.message);
           }
-        } catch (apiErr: any) {
-          console.warn('Gemini generate-flashcards API error, using fallback:', apiErr?.message);
         }
       }
 
       // Procedural Fallback si no hay API key o falló la llamada
-      const fallbackCards = generateFallbackFlashcards(topic, exerciseId, level, category, count);
+      const fallbackCards = generateFallbackFlashcards(safeTopic, exerciseId, level, category, safeCount);
       return res.json({ flashcards: fallbackCards, source: 'fallback' });
     } catch (err: any) {
       console.error('Error in /api/gemini/generate-flashcards:', err);
-      res.status(500).json({ error: err.message || 'Error al generar flashcards' });
+      res.status(500).json({ error: isProd ? 'Error al generar flashcards' : (err.message || 'Error al generar flashcards') });
     }
   });
 
   // ─── API: Generador de Imágenes Nano Banana ───
-  app.post('/api/gemini/generate-image', async (req, res) => {
+  app.post('/api/gemini/generate-image', aiMediaLimiter.middleware, async (req, res) => {
     try {
       const { prompt, aspectRatio = '1:1', imageSize = '1K', inputImage, customKey } = req.body;
       if (!prompt) {
@@ -315,7 +412,7 @@ Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre 
   });
 
   // ─── API: Generador de Videos con Veo ───
-  app.post('/api/gemini/generate-video', async (req, res) => {
+  app.post('/api/gemini/generate-video', aiMediaLimiter.middleware, async (req, res) => {
     try {
       const { prompt, aspectRatio = '16:9', customKey, startingImage } = req.body;
       const ai = getAiClient(customKey);
@@ -358,33 +455,43 @@ Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre 
     }
   });
 
-  app.post('/api/gemini/video-status', async (req, res) => {
+  app.post('/api/gemini/video-status', aiChatLimiter.middleware, async (req, res) => {
     try {
-      const { operationName, customKey } = req.body;
+      const { operationName, customKey } = req.body || {};
+      if (!isValidGeminiOperationName(operationName)) {
+        return res.status(400).json({ error: 'Identificador de operación inválido.' });
+      }
       const ai = getAiClient(customKey);
       if (!ai) return res.status(400).json({ error: 'API Key no configurada' });
 
       const op = new GenerateVideosOperation();
-      op.name = operationName;
+      op.name = operationName.trim();
       const updated = await ai.operations.getVideosOperation({ operation: op });
-      res.json({ done: updated.done });
+      res.json({ done: Boolean(updated.done) });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      console.error('Error in /api/gemini/video-status:', err);
+      res.status(500).json({ error: isProd ? 'Error al consultar el estado del video.' : err.message });
     }
   });
 
-  app.post('/api/gemini/video-download', async (req, res) => {
+  app.post('/api/gemini/video-download', aiMediaLimiter.middleware, async (req, res) => {
     try {
-      const { operationName, customKey } = req.body;
+      const { operationName, customKey } = req.body || {};
+      if (!isValidGeminiOperationName(operationName)) {
+        return res.status(400).json({ error: 'Identificador de operación inválido.' });
+      }
       const apiKey = customKey?.trim() || process.env.GEMINI_API_KEY;
       const ai = getAiClient(customKey);
       if (!ai || !apiKey) return res.status(400).json({ error: 'API Key no configurada' });
 
       const op = new GenerateVideosOperation();
-      op.name = operationName;
+      op.name = operationName.trim();
       const updated = await ai.operations.getVideosOperation({ operation: op });
       const uri = updated.response?.generatedVideos?.[0]?.video?.uri;
       if (!uri) return res.status(404).json({ error: 'Video URI no encontrada' });
+      if (!isSafeGoogleApiUri(uri)) {
+        return res.status(403).json({ error: 'URI de descarga de video no autorizada.' });
+      }
 
       const videoRes = await fetch(uri, {
         headers: { 'x-goog-api-key': apiKey },
@@ -403,7 +510,8 @@ Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre 
         res.status(500).json({ error: 'Body vacío' });
       }
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      console.error('Error in /api/gemini/video-download:', err);
+      res.status(500).json({ error: isProd ? 'Error al descargar el video.' : err.message });
     }
   });
 
@@ -424,7 +532,7 @@ Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre 
   });
 
   // ─── API: Compilador Local C (Reglas Oficiales Escuela 42) ───
-  app.post('/api/compile-local', async (req, res) => {
+  app.post('/api/compile-local', compileLimiter.middleware, async (req, res) => {
     try {
       const {
         code,
@@ -463,7 +571,7 @@ Recuerda: nada de metáforas de palacio de la memoria. Queremos preguntas sobre 
     }
   } catch (e) {}
 
-  app.post('/api/terminal/exec', async (req, res) => {
+  app.post('/api/terminal/exec', compileLimiter.middleware, async (req, res) => {
     try {
       const {
         command,
@@ -560,15 +668,15 @@ int main(int argc, char **argv) {
         });
       }
 
-      // Filtro de seguridad
-      const blocked = ['rm -rf /', 'mkfs', 'dd if=', ':(){:|:&};:', 'shutdown', 'reboot', 'chmod -R 777 /', '> /dev/sda'];
-      for (const b of esLibre ? blocked : []) {
-        if (cmdToRun.includes(b)) {
+      // Validación estricta con lista blanca para comandos escritos libremente
+      let validatedFree: { bin: string; args: string[] } | null = null;
+      if (esLibre) {
+        if (isProd && process.env.ALLOW_FREE_TERMINAL !== 'true') {
           let currentFiles: string[] = [];
-          try { currentFiles = fs.readdirSync(sessionDir); } catch (e) {}
+          try { currentFiles = fs.readdirSync(sessionDir); } catch {}
           return res.json({
             stdout: '',
-            stderr: `Acceso restringido: '${b}' está prohibido en el entorno de evaluación de 42.`,
+            stderr: 'En modo producción solo están habilitadas las acciones seguras del entorno 42 (compilar, ejecutar, norminette, asan).',
             exitCode: 126,
             signal: null,
             command: cmdToRun,
@@ -576,18 +684,28 @@ int main(int argc, char **argv) {
             files: currentFiles,
           });
         }
+        const check = validateTerminalCommand(cmdToRun);
+        if (!check.ok) {
+          let currentFiles: string[] = [];
+          try { currentFiles = fs.readdirSync(sessionDir); } catch {}
+          return res.json({
+            stdout: '',
+            stderr: `Acceso restringido: ${check.reason}`,
+            exitCode: 126,
+            signal: null,
+            command: cmdToRun,
+            cwd: `~/42_exam/${safeSessionId}`,
+            files: currentFiles,
+          });
+        }
+        validatedFree = { bin: check.bin, args: check.args };
       }
 
-      exec(cmdToRun, {
-        cwd: sessionDir,
-        timeout: 8000,
-        maxBuffer: 512 * 1024,
-        env: {
-          ...process.env,
-          PATH: process.env.PATH + ':/usr/local/bin:/usr/bin:/bin',
-          ASAN_OPTIONS: 'detect_leaks=1:symbolize=1:abort_on_error=0',
-        },
-      }, (error, stdout, stderr) => {
+      const sandboxEnv = buildSandboxedEnv(sessionDir, {
+        ASAN_OPTIONS: 'detect_leaks=1:symbolize=1:abort_on_error=0',
+      });
+
+      const handleExecResult = (error: any, stdout: string, stderr: string) => {
         let exitCode = 0;
         let signal: string | number | null = null;
 
@@ -609,7 +727,7 @@ int main(int argc, char **argv) {
         }
 
         let currentFiles: string[] = [];
-        try { currentFiles = fs.readdirSync(sessionDir); } catch (e) {}
+        try { currentFiles = fs.readdirSync(sessionDir); } catch {}
 
         res.json({
           stdout: stdout || '',
@@ -620,7 +738,24 @@ int main(int argc, char **argv) {
           cwd: `~/42_exam/${safeSessionId}`,
           files: currentFiles,
         });
-      });
+      };
+
+      if (validatedFree) {
+        // Sin shell: ejecuta directamente el binario autorizado con argumentos validados
+        execFile(validatedFree.bin, validatedFree.args, {
+          cwd: sessionDir,
+          timeout: 8000,
+          maxBuffer: 512 * 1024,
+          env: sandboxEnv,
+        }, handleExecResult);
+      } else {
+        exec(cmdToRun, {
+          cwd: sessionDir,
+          timeout: 8000,
+          maxBuffer: 512 * 1024,
+          env: sandboxEnv,
+        }, handleExecResult);
+      }
     } catch (err: any) {
       res.status(500).json({
         stdout: '',
@@ -652,8 +787,50 @@ int main(int argc, char **argv) {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+
+    // Compresión gzip ligera para assets textuales en producción (JS, CSS, SVG, JSON, HTML)
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || !/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+        return next();
+      }
+      if (!/\.(?:js|css|svg|json|html|vtt)$/i.test(req.path)) return next();
+      const target = path.resolve(distPath, req.path.replace(/^\/+/, ''));
+      if (!target.startsWith(distPath) || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        return next();
+      }
+      const ext = path.extname(target).toLowerCase();
+      const mimeMap: Record<string, string> = {
+        '.js': 'application/javascript; charset=utf-8',
+        '.css': 'text/css; charset=utf-8',
+        '.svg': 'image/svg+xml',
+        '.json': 'application/json; charset=utf-8',
+        '.html': 'text/html; charset=utf-8',
+        '.vtt': 'text/vtt; charset=utf-8',
+      };
+      if (req.path.startsWith('/assets/')) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (ext === '.html') {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+      res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      fs.createReadStream(target).pipe(zlib.createGzip()).pipe(res);
+    });
+
+    app.use(express.static(distPath, {
+      setHeaders(res, filePath) {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (/\.(?:glb|webp|png|jpg|jpeg|mp4|vtt|woff2?)$/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+        } else if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    }));
     app.get('*all', (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
@@ -816,7 +993,7 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
       ? `[Opciones del compilador ignoradas: ${flagsIgnorados.join(' ')} — solo se aceptan flags de gcc, sin rutas ni -o]`
       : '';
 
-    execFile('gcc', argvGcc, { timeout: 8000 }, (error, stdout, stderr) => {
+    execFile('gcc', argvGcc, { timeout: 8000, env: buildSandboxedEnv(BUILDS_DIR) }, (error, stdout, stderr) => {
       try { fs.unlinkSync(sourcePath); } catch (e) {}
 
       if (error) {
@@ -860,7 +1037,10 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
       const MAX_OUTPUT = 256 * 1024; // 256 KB límite
 
       const safeArgs = args.map((a) => String(a ?? ''));
-      const child = spawn(binaryPath, safeArgs);
+      const child = spawn(binaryPath, safeArgs, {
+        cwd: BUILDS_DIR,
+        env: buildSandboxedEnv(BUILDS_DIR),
+      });
 
       const timer = setTimeout(() => {
         isKilled = true;
@@ -952,61 +1132,6 @@ function compileAndRunLocal(params: CompileRequest): Promise<any> {
       });
     });
   });
-}
-
-function generateFallbackChat(query: string, exercise?: any, code?: string): string {
-  const qLower = query.toLowerCase();
-  const name = exercise?.nombre || 'el ejercicio';
-  const proto = exercise?.prototipo || '';
-  const allowed = exercise?.funcionesPermitidas?.join(', ') || 'write';
-  const traps = exercise?.trampas || [];
-
-  if (qLower.includes('analiz') || qLower.includes('código') || code) {
-    return `### 🎯 Diagnóstico Rápido: **${name}**
-
-Revisando el enfoque contra los estándares de Moulinette:
-
-- **Contrato**: \`${proto || name}\` (Funciones permitidas: \`${allowed}\`).
-- **Peligro Inmediato**: ${traps[0]?.descripcion || 'Ojo con no validar punteros nulos o desbordar el búfer.'}
-
-${code ? `⚠️ **Revisión de tu código**:
-Fíjate con lupa en la condición de parada de tus bucles y en si estás garantizando que todo camino devuelva el valor o salida correcta.` : ''}
-
-❓ **Pregunta de examen**: ¿Qué hace exactamente tu código si la entrada es una cadena vacía \`""\` o si no se pasan parámetros? Escribe mentalmente qué imprimirá tu \`write\`.`;
-  }
-
-  if (qLower.includes('segfault') || qLower.includes('crash') || qLower.includes('error')) {
-    return `### ⚠️ Alerta de Segfault (Crash en Moulinette)
-
-En **42**, el 90% de los Segfaults en este nivel ocurren por una de estas 3 causas:
-
-1. **Desreferenciación ciega**: Acceder a \`argv[1][0]\` sin haber comprobado antes \`if (argc != 2)\`.
-2. **Desborde de Heap/Stack**: Leer más allá del byte nulo \`'\\0'\` en un \`while (str[i])\` o olvidar el \`+ 1\` en \`malloc(len + 1)\`.
-3. **Punteros NULL**: No validar \`if (!src) return (NULL);\` al entrar en una función pura.
-
-❓ **Tu desafío**: ¿Cuál de estos 3 puntos no tiene una guardia explícita en las primeras líneas de tu archivo?`;
-  }
-
-  if (qLower.includes('logica') || qLower.includes('explicar') || qLower.includes('paso')) {
-    return `### ⚡ Estrategia Mental para **${name}**
-
-Para resolverlo con cero dudas en la terminal del examen:
-
-1. **Filtro de Entrada**: Si no se cumplen los argumentos requeridos, escribe únicamente un salto de línea \`\\n\` y sal de inmediato.
-2. **Punteros / Índices**: Recorre avanzando sólo cuando la condición sea verdadera; nunca modifiques el puntero base si necesitas retornarlo.
-3. **Terminación limpia**: Todo resultado debe cerrarse con \`'\\0'\` o salto de línea según el enunciado.
-
-❓ **Dime**: ¿Qué estructura de bucle vas a usar para recorrer la cadena y cuál es tu condición exacta de parada?`;
-  }
-
-  return `### 💡 Profesor 42 en Línea
-
-Aquí estamos para asegurar tu **100% en el Rank 02**. Para **${name}**:
-
-- **Regla de oro**: Moulinette no perdona formatos. Un espacio extra o un \`\\n\` ausente es un 0 instantáneo.
-- **Herramientas permitidas**: \`${allowed}\`.
-
-❓ ¿Qué parte concreta de la lógica estás planteando o qué comportamiento inesperado te está dando? Explícamelo en una frase y lo destripamos.`;
 }
 
 function generateFallbackFlashcards(topic: string, exerciseId?: string, level: number = 2, category: string = 'general', count: number = 3) {

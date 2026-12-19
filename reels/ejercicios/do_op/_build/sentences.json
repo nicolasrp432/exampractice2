@@ -1,0 +1,11 @@
+[
+ "do_op. La Calculadora de la mesita recibe dos números y un operador, y muestra el resultado.",
+ "El subject pide un programa que recibe tres strings. El primero y el tercero son números enteros en base diez. El segundo es el operador: suma, resta, multiplicación, división o módulo.",
+ "Tres parámetros: argc igual a cuatro. Si no, solo un salto de línea. Y fíjate en las funciones permitidas: atoi, printf y write.",
+ "Con atoi conviertes los strings en int. El operador es un string de un carácter: lo lees en argv de dos, de cero.",
+ "Pausa. ¿Qué imprime do_op con menos siete, entre, dos?",
+ "Menos tres. La división entera en C trunca hacia cero: no redondea hacia abajo. Y el módulo de menos siete entre dos es menos uno.",
+ "El plan: comprobar argc; convertir los dos números; elegir la operación según el carácter; imprimir el resultado con printf; y el salto de línea.",
+ "Trampas: comprobar argc igual a tres, o comparar el operador como string con igual igual, en lugar de su primer carácter.",
+ "Tu turno: escribe la elección de la operación, y compárala con la animación del ejercicio."
+]

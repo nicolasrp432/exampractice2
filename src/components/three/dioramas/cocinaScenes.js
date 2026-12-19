@@ -235,7 +235,7 @@ export function createCharTile(
 }
 
 /** Etiqueta flotante 3D (Sprite) con actualización perezosa para 60fps limpios. */
-function makeBadgeTexture(text, { bg = '#1f2026', border = '#d9614a', fg = '#fffdf8', sub = '' } = {}) {
+function makeBadgeTexture(text, { bg = '#1f2026', border = '#2563eb', fg = '#fffdf8', sub = '' } = {}) {
   const c = document.createElement('canvas')
   c.width = 320
   c.height = 112

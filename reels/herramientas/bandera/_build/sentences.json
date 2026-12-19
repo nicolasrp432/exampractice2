@@ -1,0 +1,9 @@
+[
+ "Herramienta: la bandera de estado. La reconoces cuando el subject pide exactamente un espacio entre palabras, o tocar la primera letra de cada palabra.",
+ "Son pistas de que la decisión depende de lo que viste antes, no solo del carácter actual.",
+ "La bandera es un int: se levanta cuando ves un separador, se consulta cuando llega una letra, y se baja después de usarla.",
+ "Pausa. En str_capitalizer, ¿qué tiene que recordar la bandera?",
+ "Si el carácter anterior era un separador. Entonces esta letra empieza palabra, y va en mayúscula.",
+ "Trampa: no inicializarla, o no bajarla. Un estado viejo contamina la palabra siguiente.",
+ "La usarás en epur_str, expand_str y str_capitalizer."
+]

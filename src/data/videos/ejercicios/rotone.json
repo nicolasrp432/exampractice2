@@ -1,0 +1,58 @@
+{
+  "id": "rotone",
+  "cat": "ejercicios",
+  "titulo": "rotone",
+  "duracion": 52.05,
+  "src": "/videos/ejercicios/rotone.mp4",
+  "poster": "/videos/ejercicios/rotone.jpg",
+  "vtt": "/videos/ejercicios/rotone.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Ratón Teletransportador",
+      "tipo": "historia"
+    },
+    {
+      "t": 8.42,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 17.28,
+      "titulo": "rot_13 con +1",
+      "tipo": "entender"
+    },
+    {
+      "t": 22.27,
+      "titulo": "Pausa: ¿'z' + 1?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 25.6,
+      "titulo": "'{': 123 ya no es letra",
+      "tipo": "entender"
+    },
+    {
+      "t": 30.01,
+      "titulo": "'z' y 'Z': casos aparte",
+      "tipo": "construir"
+    },
+    {
+      "t": 36.58,
+      "titulo": "El orden de las condiciones",
+      "tipo": "metodo"
+    },
+    {
+      "t": 40.66,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 46.59,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

@@ -1,0 +1,15 @@
+CFG = dict(
+    id='two-pointers', cat='fundamentos', titulo='Dos punteros (left / right)', accent='blue',
+    doc='Módulo 02 · lección 3.', crumb='› Fundamentos › 02 · <b>Dos punteros</b>', pill='Módulo 02 · lección 3',
+    BEATS=['gancho', 'dos', 'inicio', 'vuelta', 'parada', 'pausa', 'respuesta', 'strrev', 'lastword', 'preguntas', 'trampa', 'cierre'],
+    SPEC=[('esa', 1, 0), ('caso', 1, 1), ('vuelta', 2, 2), ('cuando', 1, 0), ('pausa', 1, 0), ('h', 1, 2), ('esto', 1, 0), ('siempre', 1, 3), ('antes', 1, 0), ('trampa', 1, 0), ('movimiento', 1, 3)],
+    KEY={'libros', 'extremo', 'centro', 'punteros', 'indices', 'array', 'left', 'right', 'len', '0', '1', 'sleft', 'sright', 'cruzan', 'encuentran', 'hola', 'dos', 'mitad',
+         'ftstrrev', 'sitio', 'temporal', 'lastword', 'espacios', 'palabra', 'paro', 'vacio', 'movimiento', 'parada'},
+    music=dict(entra='dos', corte='trampa', vuelve='cierre', lp=('strrev', 'trampa')),
+    CAPS={'gancho': ('Una mano en cada extremo', 'historia'), 'dos': ('Dos índices, un array', 'entender'), 'inicio': ('left = 0 · right = len - 1', 'construir'),
+          'vuelta': ('s[left], s[right] · left++ · right--', 'construir'), 'parada': ('while (left < right)', 'entender'), 'pausa': ('Pausa: ¿cuántos intercambios?', 'metodo'),
+          'respuesta': ('Dos: solo la mitad', 'entender'), 'strrev': ('ft_strrev: invertir in-place', 'metodo'), 'lastword': ('last_word: el mismo sentido', 'metodo'),
+          'preguntas': ('Tres preguntas antes de escribir', 'metodo'), 'trampa': ('Trampa: right = len', 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    FORCE={'típica:'},
+    meta=dict(modulo='02'),
+)

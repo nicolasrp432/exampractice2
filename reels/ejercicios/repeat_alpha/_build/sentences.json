@@ -1,0 +1,11 @@
+[
+ "repeat_alpha. El Loro Alfa repite cada letra tantas veces como su posición en el abecedario: la a una vez, la b dos, la z veintiséis.",
+ "El subject pide un programa que recibe un string, y lo muestra repitiendo cada carácter alfabético tantas veces como su índice alfabético, seguido de un salto de línea. Las mayúsculas se quedan como están.",
+ "El índice alfabético, aquí, empieza en uno: la a es uno, la e es cinco. Para calcularlo: c menos la a, más uno. En mayúsculas: c menos la A mayúscula, más uno.",
+ "Pausa. ¿Qué sale con \"ab.c\"?",
+ "a, b b, punto, c c c. El punto no es una letra: se escribe una sola vez.",
+ "El plan: recorrer argv de uno; si el carácter es una letra, calcular cuántas veces, y escribirlo en un segundo bucle; si no, escribirlo una vez. Al final, el salto de línea.",
+ "Son dos bucles anidados: el de fuera recorre el string, el de dentro cuenta las repeticiones.",
+ "Trampas: olvidar el más uno, que hace desaparecer la a; tratar igual mayúsculas y minúsculas; o repetir también los símbolos.",
+ "Tu turno: escribe los dos bucles, y compáralos con la animación del ejercicio."
+]

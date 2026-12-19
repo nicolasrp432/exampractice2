@@ -32,3 +32,13 @@ audit-report.json
 # Local C compiler builds
 .c_builds/
 
+
+# Producción de vídeos (pesado; lo publicable va a public/videos)
+reels/**/assets/
+reels/**/renders/
+reels/**/qc/
+reels/**/.hyperframes/
+reels/**/node_modules/
+reels/**/compositions/
+reels/**/index.html
+reels/**/build_reel.py

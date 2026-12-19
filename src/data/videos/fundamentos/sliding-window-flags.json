@@ -1,0 +1,78 @@
+{
+  "id": "sliding-window-flags",
+  "cat": "fundamentos",
+  "titulo": "Ventana deslizante y banderas",
+  "duracion": 89.02,
+  "src": "/videos/fundamentos/sliding-window-flags.mp4",
+  "poster": "/videos/fundamentos/sliding-window-flags.jpg",
+  "vtt": "/videos/fundamentos/sliding-window-flags.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Recordar lo que ya pasó",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.48,
+      "titulo": "int flag: 0 o 1",
+      "tipo": "entender"
+    },
+    {
+      "t": 16.67,
+      "titulo": "epur_str: el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 25.21,
+      "titulo": "Escribir cada espacio: falla",
+      "tipo": "trampa"
+    },
+    {
+      "t": 30.2,
+      "titulo": "Aplazar: levantar la bandera",
+      "tipo": "construir"
+    },
+    {
+      "t": 37.74,
+      "titulo": "Al ver una letra: consultar y bajar",
+      "tipo": "construir"
+    },
+    {
+      "t": 46.19,
+      "titulo": "Pausa: ¿qué sale?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 51.37,
+      "titulo": "hi 42: un solo espacio",
+      "tipo": "entender"
+    },
+    {
+      "t": 56.6,
+      "titulo": "Los espacios del final",
+      "tipo": "entender"
+    },
+    {
+      "t": 61.64,
+      "titulo": "Ventana: inicio y fin",
+      "tipo": "entender"
+    },
+    {
+      "t": 69.04,
+      "titulo": "Tres preguntas para cualquier estado",
+      "tipo": "metodo"
+    },
+    {
+      "t": 76.64,
+      "titulo": "Trampa: la primera palabra",
+      "tipo": "trampa"
+    },
+    {
+      "t": 82.44,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "02",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

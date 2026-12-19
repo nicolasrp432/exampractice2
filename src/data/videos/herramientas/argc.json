@@ -1,0 +1,53 @@
+{
+  "id": "argc",
+  "cat": "herramientas",
+  "titulo": "argc / argv",
+  "duracion": 43.33,
+  "src": "/videos/herramientas/argc.mp4",
+  "poster": "/videos/herramientas/argc.jpg",
+  "vtt": "/videos/herramientas/argc.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Reconocerla: «write a program that takes»",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.57,
+      "titulo": "not 1 → display a newline",
+      "tipo": "metodo"
+    },
+    {
+      "t": 14.41,
+      "titulo": "if (argc == 2) · newline fuera",
+      "tipo": "codigo"
+    },
+    {
+      "t": 21.0,
+      "titulo": "Parámetros + 1 = argc",
+      "tipo": "entender"
+    },
+    {
+      "t": 26.63,
+      "titulo": "Pausa: ¿qué argc?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 31.06,
+      "titulo": "argc == 4",
+      "tipo": "entender"
+    },
+    {
+      "t": 33.97,
+      "titulo": "Trampa: newline dentro del if",
+      "tipo": "trampa"
+    },
+    {
+      "t": 39.41,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "herramienta": 3,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

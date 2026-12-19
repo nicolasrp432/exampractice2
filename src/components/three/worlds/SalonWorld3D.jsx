@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadCachedGlb } from '../glbCache'
+import { attachRenderPause } from '../renderLifecycle'
 import {
   Play,
   Pause,
@@ -40,21 +41,6 @@ import { TouchWalkJoystick, CollapsibleLociHud, WorldStepBar } from './MobileWal
         centrales y detección automática de la estación más cercana.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const glbCache = new Map()
-const sharedLoader = new GLTFLoader()
-
-function loadCachedGlb(url) {
-  if (!glbCache.has(url)) {
-    glbCache.set(
-      url,
-      new Promise((resolve, reject) => {
-        sharedLoader.load(url, resolve, undefined, reject)
-      })
-    )
-  }
-  return glbCache.get(url)
-}
-
 function findByPrefix(root, prefix) {
   let found = null
   root.traverse((obj) => {
@@ -66,7 +52,11 @@ function findByPrefix(root, prefix) {
 }
 
 function isDarkMode() {
-  return typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  return (
+    typeof document !== 'undefined' &&
+    (document.documentElement.dataset.theme === 'dark' ||
+      document.documentElement.classList.contains('dark'))
+  )
 }
 
 function makeMarkerTexture(order, locus, accentHex, active = false) {
@@ -372,7 +362,7 @@ export default function SalonWorld3D({
       syncThemeBg()
       renderer.toneMappingExposure = isDarkMode() ? 0.96 : 0.88
     })
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
 
     const animators = createSalonAnimators()
     const focusLight = createFocusSpotlightRig(scene)
@@ -436,7 +426,7 @@ export default function SalonWorld3D({
     })
 
     // 1) Cargar la arquitectura completa del Salón (`salon_mundo.glb`)
-    loadCachedGlb(SALON_WORLD_MODEL_URL)
+    loadCachedGlb(SALON_WORLD_MODEL_URL, { priority: true })
       .then((worldGltf) => {
         if (disposed) return
         const worldClone = worldGltf.scene.clone(true)
@@ -678,8 +668,18 @@ export default function SalonWorld3D({
     let lastHudId = null
     let lastNearby = null
 
+    const lifecycle = attachRenderPause(el, {
+      onResume: () => {
+        if (!disposed) {
+          lastNow = performance.now()
+          if (!raf) raf = requestAnimationFrame(animate)
+        }
+      },
+    })
+
     const animate = (now) => {
-      if (disposed) return
+      raf = 0
+      if (disposed || !lifecycle.isActive()) return
       raf = requestAnimationFrame(animate)
 
       const dt = Math.min(0.05, (now - lastNow) / 1000)
@@ -811,6 +811,7 @@ export default function SalonWorld3D({
 
     return () => {
       disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(raf)
       themeObs.disconnect()
       ro.disconnect()

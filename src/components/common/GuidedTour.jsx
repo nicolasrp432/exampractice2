@@ -98,6 +98,47 @@ export const PALACE_TOUR_STEPS = [
   },
 ]
 
+export const LIBFT_TOUR_STEPS = [
+  {
+    icon: Layers,
+    tag: 'PASO 1 · TU PRIMERA LIBRERÍA EN C',
+    title: 'Parte 1, Parte 2 y Bonus (t_list) organizados por complejidad',
+    body: 'Empieza por las funciones de caracteres y memoria (Parte 1), sigue con utilidades de strings y memoria dinámica (Parte 2) y culmina con las listas enlazadas del Bonus.',
+    shortcuts: ['Parte 1 · Libc', 'Parte 2 · Adicionales', 'Bonus · t_list'],
+  },
+  {
+    icon: Box,
+    tag: 'PASO 2 · VISUALIZACIÓN DE MEMORIA',
+    title: 'Entiende solapamientos, bytes y punteros paso a paso',
+    body: 'Cada función incluye un diagrama interactivo que muestra por qué memmove copia hacia atrás si hay solapamiento o cómo ft_split reserva y libera memoria sin leaks.',
+    shortcuts: ['Diagrama paso a paso', 'Análisis Big-O'],
+  },
+  {
+    icon: CheckCircle2,
+    tag: 'PASO 3 · TESTS REALES DE MOULINETTE',
+    title: 'Comprueba casos límite antes de entregar',
+    body: 'Ejecuta tus soluciones contra harnesses reales con -Wall -Wextra -Werror, comprobando punteros NULL, cadenas vacías y desbordamientos.',
+    shortcuts: ['-Wall -Wextra -Werror', 'Casos borde reales'],
+  },
+]
+
+export const EXAM_TOUR_STEPS = [
+  {
+    icon: Compass,
+    tag: 'PASO 1 · SIMULACRO REAL 42',
+    title: '4 niveles secuenciales igual que en el Exam Rank 02',
+    body: 'Al iniciar se sortea un ejercicio aleatorio de cada nivel. Tienes que superar el nivel actual para desbloquear el siguiente, exactamente como en la consola de examen.',
+    shortcuts: ['4 niveles reales', 'Cronómetro configurable'],
+  },
+  {
+    icon: Keyboard,
+    tag: 'PASO 2 · COMPILACIÓN ESTRICTA',
+    title: 'Sin ayudas automáticas y con banderas de Moulinette',
+    body: 'Tu código se compila con -Wall -Wextra -Werror y se evalúa contra los casos públicos y ocultos. Si fallas un intento, el simulador registra tu error para que aprendas antes del examen real.',
+    shortcuts: ['Norma 42', 'Historial de intentos'],
+  },
+]
+
 /**
  * Tour guiado interactivo no intrusivo para Flashcards y Palacio de Memoria.
  * Se muestra abierto en la primera visita y queda disponible como píldora
@@ -108,14 +149,15 @@ export default function GuidedTour({
   title = 'Tour guiado',
   steps = [],
   className = '',
+  defaultCollapsed = false,
 }) {
-  const [open, setOpen] = useState(() => !isTourDone(tourId))
+  const [open, setOpen] = useState(() => !defaultCollapsed && !isTourDone(tourId))
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
     setIndex(0)
-    setOpen(!isTourDone(tourId))
-  }, [tourId])
+    setOpen(!defaultCollapsed && !isTourDone(tourId))
+  }, [tourId, defaultCollapsed])
 
   if (!steps.length) return null
   const step = steps[index] || steps[0]

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { memo, useState, useEffect } from 'react'
 import { getMnemonicImageSrc } from '@/data/exercisePersonas'
 import clsx from 'clsx'
 
@@ -6,7 +6,7 @@ import clsx from 'clsx'
  * Muestra la ilustración mnemotécnica (Nano Banana) del ejercicio con fallback
  * limpio al emoji Campayo si todavía no existe o falla al cargar.
  */
-export default function MnemonicAvatar({
+const MnemonicAvatar = memo(function MnemonicAvatar({
   exerciseId,
   emoji = '✨',
   alt = 'Ilustración mnemotécnica',
@@ -34,6 +34,7 @@ export default function MnemonicAvatar({
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-full w-full object-cover"
     />
@@ -57,4 +58,6 @@ export default function MnemonicAvatar({
   }
 
   return <div className={baseCls}>{inner}</div>
-}
+})
+
+export default MnemonicAvatar

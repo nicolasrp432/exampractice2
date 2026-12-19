@@ -1,0 +1,15 @@
+CFG = dict(
+    id='ft_strcpy', cat='ejercicios', titulo='ft_strcpy', accent='purple',
+    doc='Exam Rank 02 · nivel 1.', crumb='› Ejercicios › Nivel 1 › <b>ft_strcpy</b>', pill='Exam Rank 02 · nivel 1',
+    BEATS=['gancho', 'subject', 'orden', 'man', 'pausa', 'respuesta', 'plan', 'trampas', 'turno'],
+    SPEC=[('subject', 1, 1), ('aqui', 1, 1), ('man', 2, 1), ('pausa', 1, 0), ('5', 1, 0), ('plan', 1, 1), ('trampas', 1, 0), ('turno', 1, 1)],
+    KEY={'ftstrcpy', 'fotocopiadora', 'original', 'letra', 'subject', 'reproduce', 'strcpy', 'man', 'prototipo', 'ftstrcpys1', 'trampa', 'destino', 'origen',
+         's1', 's2', '0', 'devuelve', 'bytes', '5', '4', 'string', 'plan', 'recorrer', 'escribir', 'devolver', 'trampas', 'olvidar', 'orden', 'parametros',
+         'turno', 'bucle', 'linea', 'animacion'},
+    music=dict(entra='subject', corte='trampas', vuelve='turno', lp=('plan', 'trampas')),
+    CAPS={'gancho': ('La Fotocopiadora: letra a letra', 'historia'), 'subject': ('Qué pide el subject: manda el man', 'entender'),
+          'orden': ('s1 = destino, s2 = origen', 'entender'), 'man': ("Copia el '\\0' y devuelve s1", 'entender'),
+          'pausa': ('Pausa: ¿cuántos bytes?', 'metodo'), 'respuesta': ("5 bytes: 4 letras + '\\0'", 'entender'), 'plan': ('El plan en 3 pasos', 'construir'),
+          'trampas': ('Trampas del tester', 'trampa'), 'turno': ('Tu turno', 'codigo')},
+    meta=dict(nivel=1),
+)

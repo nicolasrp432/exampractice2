@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { attachRenderPause } from './renderLifecycle'
 import { Sparkles, RotateCcw, ArrowLeft, ArrowRight, Zap, RefreshCw, Layers } from 'lucide-react'
 
 /**
@@ -108,11 +109,19 @@ export default function BitSwitches3D({ initialValue = 42 }) {
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
 
-    // 8. Render loop
-    let animationFrameId
+    // 8. Render loop (pausa automática fuera de vista / pestaña oculta)
+    let disposed = false
+    let animationFrameId = 0
     const startTime = performance.now()
+    const lifecycle = attachRenderPause(container, {
+      onResume: () => {
+        if (!disposed && !animationFrameId) animationFrameId = requestAnimationFrame(animate)
+      },
+    })
 
     const animate = () => {
+      animationFrameId = 0
+      if (disposed || !lifecycle.isActive()) return
       animationFrameId = requestAnimationFrame(animate)
       const t = (performance.now() - startTime) * 0.001
       lightPointsRef.current.forEach((lp) => {
@@ -134,6 +143,8 @@ export default function BitSwitches3D({ initialValue = 42 }) {
     window.addEventListener('resize', handleResize)
 
     return () => {
+      disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(animationFrameId)
       window.removeEventListener('resize', handleResize)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)

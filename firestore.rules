@@ -1,20 +1,50 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // User progress, settings, and statistics (any subcollection under user's doc)
+
+    // Progreso, ajustes y estadísticas privadas del usuario
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
-      
+
       match /{allSubcollections=**} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
     }
 
-    // Public or shared generated gallery / creations
+    // Creaciones compartidas: lectura pública, escritura restringida al propietario
     match /creations/{creationId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().size() <= 16;
+      allow update, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Buzón de sugerencias de la comunidad:
+    // · Cualquier visitante puede crear una sugerencia válida con esquema estricto
+    // · Nadie puede modificar ni borrar sugerencias desde el cliente
+    match /suggestions/{suggestionId} {
+      allow read: if false;
+      allow create: if request.resource.data.keys().hasOnly([
+          'category', 'title', 'description', 'contact', 'route', 'viewport', 'status', 'uid', 'createdAt'
+        ])
+        && request.resource.data.category in ['idea', 'bug', 'content', 'ui']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 2000
+        && request.resource.data.contact is string
+        && request.resource.data.contact.size() <= 120
+        && request.resource.data.route is string
+        && request.resource.data.route.size() <= 200
+        && request.resource.data.viewport is string
+        && request.resource.data.viewport.size() <= 60
+        && request.resource.data.status == 'open'
+        && (request.resource.data.uid == null || (request.auth != null && request.resource.data.uid == request.auth.uid));
+      allow update, delete: if false;
     }
   }
 }

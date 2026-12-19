@@ -1,15 +1,43 @@
-import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import TutorFab from '@/components/chat/TutorFab'
+import ProjectOnboardingTour from '@/components/onboarding/ProjectOnboardingTour'
+import DonationReturnBanner from '@/components/community/DonationReturnBanner'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { useUiModalsStore } from '@/store/uiModalsStore'
+
+const SupportModal = lazy(() => import('@/components/community/SupportModal'))
+const SuggestionsModal = lazy(() => import('@/components/community/SuggestionsModal'))
 
 export default function Layout() {
   const location = useLocation()
-  const isOnline  = useOnlineStatus()
+  const navigate = useNavigate()
+  const isOnline = useOnlineStatus()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [donationStatus, setDonationStatus] = useState(null)
+
+  const supportOpen = useUiModalsStore((s) => s.supportOpen)
+  const closeSupport = useUiModalsStore((s) => s.closeSupport)
+  const suggestionsOpen = useUiModalsStore((s) => s.suggestionsOpen)
+  const closeSuggestions = useUiModalsStore((s) => s.closeSuggestions)
+
+  // Detecta retorno desde Stripe Checkout (`?donacion=gracias` o `?donacion=cancelada`)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const status = params.get('donacion')
+    if (status === 'gracias' || status === 'cancelada') {
+      if (status === 'gracias') setDonationStatus('gracias')
+      params.delete('donacion')
+      const cleanSearch = params.toString()
+      navigate(
+        { pathname: location.pathname, search: cleanSearch ? `?${cleanSearch}` : '' },
+        { replace: true }
+      )
+    }
+  }, [location.pathname, location.search, navigate])
 
   return (
     <div className="flex h-[100dvh] w-full max-w-[100vw] bg-paper overflow-hidden">
@@ -17,6 +45,16 @@ export default function Layout() {
 
       <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden">
         <Header onToggleMobileMenu={() => setMobileMenuOpen((o) => !o)} />
+
+        {/* ── Banner sutil de agradecimiento tras donación Stripe ── */}
+        <AnimatePresence>
+          {donationStatus === 'gracias' && (
+            <DonationReturnBanner
+              status={donationStatus}
+              onDismiss={() => setDonationStatus(null)}
+            />
+          )}
+        </AnimatePresence>
 
         {/* ── Offline banner ── */}
         <AnimatePresence>
@@ -55,6 +93,12 @@ export default function Layout() {
       </div>
 
       <TutorFab />
+      <ProjectOnboardingTour />
+
+      <Suspense fallback={null}>
+        {supportOpen && <SupportModal open={supportOpen} onClose={closeSupport} />}
+        {suggestionsOpen && <SuggestionsModal open={suggestionsOpen} onClose={closeSuggestions} />}
+      </Suspense>
     </div>
   )
 }

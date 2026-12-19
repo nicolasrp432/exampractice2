@@ -1,0 +1,74 @@
+{
+  "id": "what-is-program",
+  "cat": "fundamentos",
+  "titulo": "¿Qué es un programa?",
+  "duracion": 105.02,
+  "src": "/videos/fundamentos/what-is-program.mp4",
+  "poster": "/videos/fundamentos/what-is-program.jpg",
+  "vtt": "/videos/fundamentos/what-is-program.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "¿Qué es un programa?",
+      "tipo": "historia"
+    },
+    {
+      "t": 10.0,
+      "titulo": "Una receta es solo texto",
+      "tipo": "historia"
+    },
+    {
+      "t": 15.46,
+      "titulo": "Código fuente",
+      "tipo": "entender"
+    },
+    {
+      "t": 21.93,
+      "titulo": "Compilar: cc -Wall -Wextra -Werror",
+      "tipo": "construir"
+    },
+    {
+      "t": 34.5,
+      "titulo": "./a.out entra por main",
+      "tipo": "entender"
+    },
+    {
+      "t": 43.79,
+      "titulo": "write(1, texto, bytes)",
+      "tipo": "construir"
+    },
+    {
+      "t": 53.34,
+      "titulo": "Pausa: write(1, \"hola\", 2)",
+      "tipo": "metodo"
+    },
+    {
+      "t": 62.39,
+      "titulo": "return (0)",
+      "tipo": "construir"
+    },
+    {
+      "t": 66.75,
+      "titulo": "Cómo se lee un subject",
+      "tipo": "metodo"
+    },
+    {
+      "t": 76.98,
+      "titulo": "Write a program vs write a function",
+      "tipo": "entender"
+    },
+    {
+      "t": 87.8,
+      "titulo": "Trampa: el \\n final",
+      "tipo": "trampa"
+    },
+    {
+      "t": 96.45,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "00",
+  "personaje": "Rosa, la panadera",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

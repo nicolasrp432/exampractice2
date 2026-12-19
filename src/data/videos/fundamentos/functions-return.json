@@ -1,0 +1,68 @@
+{
+  "id": "functions-return",
+  "cat": "fundamentos",
+  "titulo": "Funciones, parámetros y return",
+  "duracion": 87.32,
+  "src": "/videos/fundamentos/functions-return.mp4",
+  "poster": "/videos/fundamentos/functions-return.jpg",
+  "vtt": "/videos/fundamentos/functions-return.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Escribir una vez, usar siempre",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.38,
+      "titulo": "Las 4 partes de una función",
+      "tipo": "entender"
+    },
+    {
+      "t": 18.55,
+      "titulo": "int doble(int x)",
+      "tipo": "construir"
+    },
+    {
+      "t": 25.47,
+      "titulo": "Llamar desde main y return",
+      "tipo": "construir"
+    },
+    {
+      "t": 34.31,
+      "titulo": "El parámetro es una copia",
+      "tipo": "entender"
+    },
+    {
+      "t": 42.21,
+      "titulo": "Pausa: ¿cuánto vale a?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 47.08,
+      "titulo": "Por eso ft_swap usa punteros",
+      "tipo": "entender"
+    },
+    {
+      "t": 56.43,
+      "titulo": "void: no devuelve nada",
+      "tipo": "entender"
+    },
+    {
+      "t": 63.33,
+      "titulo": "El prototipo es un contrato",
+      "tipo": "metodo"
+    },
+    {
+      "t": 72.94,
+      "titulo": "Trampa: olvidar el return",
+      "tipo": "trampa"
+    },
+    {
+      "t": 80.59,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "00",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

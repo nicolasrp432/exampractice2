@@ -1,0 +1,178 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.788
+Antes de cualquier
+
+00:00:03.838 --> 00:00:05.467
+ejercicio, una pregunta:
+
+00:00:05.517 --> 00:00:07.270
+¿Qué es exactamente un programa?
+
+00:00:07.320 --> 00:00:09.038
+Rosa tiene la respuesta en la mano:
+
+00:00:09.088 --> 00:00:10.047
+una receta.
+
+00:00:10.097 --> 00:00:11.797
+Una receta es solo texto.
+
+00:00:11.847 --> 00:00:12.878
+No hace pan.
+
+00:00:12.928 --> 00:00:14.458
+Alguien tiene que seguirla paso
+
+00:00:14.508 --> 00:00:15.512
+a paso y en orden.
+
+00:00:15.562 --> 00:00:17.074
+En C pasa lo mismo.
+
+00:00:17.124 --> 00:00:19.413
+Tu archivo .c es texto: el código
+
+00:00:19.463 --> 00:00:21.985
+fuente, y la CPU no entiende texto.
+
+00:00:22.035 --> 00:00:23.270
+Por eso lo compilas.
+
+00:00:23.320 --> 00:00:25.181
+cc lee el texto, comprueba la
+
+00:00:25.231 --> 00:00:27.342
+sintaxis y genera un ejecutable:
+
+00:00:27.392 --> 00:00:28.333
+a.out.
+
+00:00:28.383 --> 00:00:30.529
+En 42, siempre con -Wall,
+
+00:00:30.579 --> 00:00:32.672
+-Wextra y -Werror:
+
+00:00:32.722 --> 00:00:34.547
+cualquier aviso cuenta como error.
+
+00:00:34.597 --> 00:00:37.547
+Al ejecutar ./a.out, el programa entra
+
+00:00:37.597 --> 00:00:39.047
+siempre por la misma puerta:
+
+00:00:39.097 --> 00:00:40.690
+la función main, y desde ahí
+
+00:00:40.740 --> 00:00:42.770
+ejecuta una línea detrás de otra,
+
+00:00:42.820 --> 00:00:43.842
+de arriba a abajo.
+
+00:00:43.892 --> 00:00:45.288
+write escribe bytes.
+
+00:00:45.338 --> 00:00:47.047
+El primer argumento es el destino:
+
+00:00:47.097 --> 00:00:49.208
+uno es la salida estándar, la pantalla.
+
+00:00:49.258 --> 00:00:50.762
+El segundo, el texto.
+
+00:00:50.812 --> 00:00:53.387
+Y el tercero, cuántos bytes, exactamente.
+
+00:00:53.437 --> 00:00:53.949
+Pausa.
+
+00:00:53.999 --> 00:00:56.574
+¿Qué imprime write(1, "hola", 2)?
+
+00:00:56.624 --> 00:00:57.779
+Solo "ho".
+
+00:00:57.829 --> 00:00:59.753
+write no busca el final del texto.
+
+00:00:59.803 --> 00:01:01.351
+Escribe los bytes que le pides.
+
+00:01:01.401 --> 00:01:02.440
+Ni uno más.
+
+00:01:02.490 --> 00:01:04.556
+Y return 0 termina el programa y
+
+00:01:04.606 --> 00:01:05.610
+le dice al sistema:
+
+00:01:05.660 --> 00:01:06.797
+todo ha ido bien.
+
+00:01:06.847 --> 00:01:08.547
+Ahora, ¿cómo se lee un subject?
+
+00:01:08.597 --> 00:01:10.690
+Assignment name: el nombre exacto.
+
+00:01:10.740 --> 00:01:13.154
+Expected files: el archivo que entregas.
+
+00:01:13.204 --> 00:01:14.681
+Allowed functions: lo único
+
+00:01:14.731 --> 00:01:15.610
+que puedes usar.
+
+00:01:15.660 --> 00:01:17.029
+Aquí solo write.
+
+00:01:17.079 --> 00:01:19.119
+Y la frase clave: si dice write a
+
+00:01:19.169 --> 00:01:21.101
+program, escribes un main que recibe
+
+00:01:21.151 --> 00:01:22.610
+los argumentos e imprime.
+
+00:01:22.660 --> 00:01:24.637
+Si dice write a function, entregas
+
+00:01:24.687 --> 00:01:26.342
+solo la función con su prototipo
+
+00:01:26.392 --> 00:01:27.851
+exacto y sin main.
+
+00:01:27.901 --> 00:01:29.931
+Trampa típica: el salto de línea.
+
+00:01:29.981 --> 00:01:31.029
+El corrector compara tu
+
+00:01:31.079 --> 00:01:32.351
+salida byte a byte.
+
+00:01:32.401 --> 00:01:34.744
+Sin la \n del final, el test falla,
+
+00:01:34.794 --> 00:01:36.503
+aunque en pantalla se vea igual.
+
+00:01:36.553 --> 00:01:39.485
+Texto, compilar, main, en orden y return.
+
+00:01:39.535 --> 00:01:41.190
+Así funciona cualquier programa.
+
+00:01:41.240 --> 00:01:42.378
+En la siguiente lección:
+
+00:01:42.428 --> 00:01:44.560
+variables y tipos.

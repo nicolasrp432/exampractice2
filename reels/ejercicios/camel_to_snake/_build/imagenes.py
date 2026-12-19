@@ -1,0 +1,1 @@
+IMGS = {'camello': ('SCENE: a small carved wooden camel figurine with two humps on a patterned living-room rug, caught mid-stumble with one leg tripping over a fold in the rug, seen on the RIGHT third; warm afternoon light; left two thirds: plain softly blurred floor and wall, lots of empty space. Photographic, no text.', None)}

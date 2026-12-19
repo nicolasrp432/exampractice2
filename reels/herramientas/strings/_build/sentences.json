@@ -1,0 +1,9 @@
+[
+ "Herramienta: recorrer un string. La reconoces cuando el subject te da un char asterisco, y ningún tamaño.",
+ "Sin tamaño, el final lo marca la barra cero. Y el bucle es siempre el mismo: i empieza en cero, mientras s de i, trabajas con s de i, e i más más.",
+ "Pistas en el subject: takes a string, displays, o una función que recibe char asterisco str.",
+ "Pausa. Con \"hola\", ¿cuánto vale i cuando el bucle termina?",
+ "Cuatro: justo en la barra cero. Por eso ese mismo i es la longitud.",
+ "Trampa: copiar a un string nuevo y olvidar escribir la barra cero al final.",
+ "La usarás en ft_putstr, ft_strlen, first_word y casi todo el nivel uno."
+]

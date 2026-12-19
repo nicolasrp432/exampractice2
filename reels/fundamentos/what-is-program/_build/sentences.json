@@ -1,0 +1,15 @@
+[
+ "Antes de cualquier ejercicio, una pregunta: ¿qué es exactamente un programa? Rosa tiene la respuesta en la mano: una receta.",
+ "Una receta es solo texto. No hace pan. Alguien tiene que seguirla, paso a paso, y en orden.",
+ "En C pasa lo mismo. Tu archivo punto c es texto: el código fuente. Y la CPU no entiende texto.",
+ "Por eso lo compilas. cc lee el texto, comprueba la sintaxis y genera un ejecutable: a punto out. En 42, siempre con menos Wall, menos Wextra y menos Werror: cualquier aviso cuenta como error.",
+ "Al ejecutar punto barra a punto out, el programa entra siempre por la misma puerta: la función main. Y desde ahí ejecuta una línea detrás de otra, de arriba abajo.",
+ "write escribe bytes. El primer argumento es el destino: uno es la salida estándar, la pantalla. El segundo, el texto. Y el tercero, cuántos bytes, exactamente.",
+ "Pausa. ¿Qué imprime write, uno, hola, dos?",
+ "Solo h, o. write no busca el final del texto: escribe los bytes que le pides, ni uno más.",
+ "Y return cero termina el programa y le dice al sistema: todo ha ido bien.",
+ "Ahora, cómo se lee un subject. Assignment name: el nombre exacto. Expected files: el archivo que entregas. Allowed functions: lo único que puedes usar. Aquí, solo write.",
+ "Y la frase clave. Si dice write a program, escribes un main que recibe los argumentos e imprime. Si dice write a function, entregas solo la función, con su prototipo exacto, y sin main.",
+ "Trampa típica: el salto de línea. El corrector compara tu salida byte a byte. Sin la barra ene del final, el test falla aunque en pantalla se vea igual.",
+ "Texto, compilar, main, en orden, y return. Así funciona cualquier programa. En la siguiente lección: variables y tipos."
+]

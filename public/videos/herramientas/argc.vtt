@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:03.060 --> 00:00:05.941
+Herramienta: el esqueleto de argc y argv.
+
+00:00:05.991 --> 00:00:07.906
+La reconoces en cuanto el subject dice:
+
+00:00:07.956 --> 00:00:09.622
+write a program that takes.
+
+00:00:09.672 --> 00:00:10.855
+Y casi siempre añade:
+
+00:00:10.905 --> 00:00:12.467
+if the number of parameters is not
+
+00:00:12.517 --> 00:00:14.458
+1, display a newline.
+
+00:00:14.508 --> 00:00:16.880
+Traducido: si argc es igual a 2,
+
+00:00:16.930 --> 00:00:18.596
+trabajas con argv[1].
+
+00:00:18.646 --> 00:00:19.984
+Y fuera del if, siempre, el
+
+00:00:20.034 --> 00:00:21.053
+salto de línea.
+
+00:00:21.103 --> 00:00:23.699
+Si pide dos parámetros, argc igual a 3.
+
+00:00:23.749 --> 00:00:26.682
+Si pide tres, como do_op, argc igual a 4.
+
+00:00:26.732 --> 00:00:27.251
+Pausa.
+
+00:00:27.301 --> 00:00:29.587
+search_and_replace recibe tres parámetros.
+
+00:00:29.637 --> 00:00:31.113
+¿Qué argc compruebas?
+
+00:00:31.163 --> 00:00:32.837
+4: el nombre del programa, y
+
+00:00:32.887 --> 00:00:34.018
+tres argumentos.
+
+00:00:34.068 --> 00:00:35.458
+Trampa: escribir el salto de
+
+00:00:35.508 --> 00:00:37.027
+línea solo dentro del if.
+
+00:00:37.077 --> 00:00:37.915
+Si los argumentos no
+
+00:00:37.965 --> 00:00:39.458
+cuadran, no sale nada.
+
+00:00:39.508 --> 00:00:40.768
+La usarás en casi todos los
+
+00:00:40.818 --> 00:00:42.848
+programas del examen.

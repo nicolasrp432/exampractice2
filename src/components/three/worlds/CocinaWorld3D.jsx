@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadCachedGlb } from '../glbCache'
+import { attachRenderPause } from '../renderLifecycle'
 import {
   Play,
   Pause,
@@ -298,20 +299,7 @@ const COLOR_CYAN_EMISSIVE = new THREE.Color(0x0284c7)
 const COLOR_AMBER = new THREE.Color(0xf59e0b)
 const COLOR_AMBER_EMISSIVE = new THREE.Color(0xd9614a)
 
-/* ── Caché compartida de modelos GLB (evita recargas al alternar vistas) ── */
-const sharedLoader = new GLTFLoader()
-const glbCache = new Map()
-
-function loadCachedGlb(url) {
-  if (!glbCache.has(url)) {
-    const p = sharedLoader.loadAsync(url).catch((err) => {
-      glbCache.delete(url)
-      throw err
-    })
-    glbCache.set(url, p)
-  }
-  return glbCache.get(url)
-}
+/* ── Caché global compartida importada de ../glbCache ── */
 
 function lerp(a, b, t) {
   return a + (b - a) * t
@@ -2615,7 +2603,7 @@ export default function CocinaWorld3D({
     })
 
     // 1) Cargar la arquitectura completa de la cocina (`cocina_mundo.glb`)
-    loadCachedGlb(WORLD_MODEL_URL)
+    loadCachedGlb(WORLD_MODEL_URL, { priority: true })
       .then((worldGltf) => {
         if (disposed) return
         const worldClone = worldGltf.scene.clone(true)
@@ -2899,7 +2887,18 @@ export default function CocinaWorld3D({
     let lastNearbyReported = null
     const lookTarget = new THREE.Vector3()
 
+    const lifecycle = attachRenderPause(el, {
+      onResume: () => {
+        if (!disposed) {
+          lastNow = performance.now()
+          if (!raf) raf = requestAnimationFrame(animate)
+        }
+      },
+    })
+
     const animate = (now) => {
+      raf = 0
+      if (disposed || !lifecycle.isActive()) return
       raf = requestAnimationFrame(animate)
       const dt = Math.min(0.05, (now - lastNow) / 1000)
       lastNow = now
@@ -3030,6 +3029,7 @@ export default function CocinaWorld3D({
 
     return () => {
       disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()
       dom.removeEventListener('pointerdown', onPointerDown)

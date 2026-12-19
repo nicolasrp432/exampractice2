@@ -1,0 +1,58 @@
+{
+  "id": "ft_strlen",
+  "cat": "ejercicios",
+  "titulo": "ft_strlen",
+  "duracion": 62.44,
+  "src": "/videos/ejercicios/ft_strlen.mp4",
+  "poster": "/videos/ejercicios/ft_strlen.jpg",
+  "vtt": "/videos/ejercicios/ft_strlen.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Alien Elástico",
+      "tipo": "historia"
+    },
+    {
+      "t": 10.31,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 19.08,
+      "titulo": "Longitud: antes del '\\0'",
+      "tipo": "entender"
+    },
+    {
+      "t": 24.46,
+      "titulo": "Pausa: ¿ft_strlen(\"\")?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 28.91,
+      "titulo": "0: ni una vuelta",
+      "tipo": "entender"
+    },
+    {
+      "t": 33.74,
+      "titulo": "Plan y esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 41.7,
+      "titulo": "El índice es la respuesta",
+      "tipo": "entender"
+    },
+    {
+      "t": 49.04,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 55.99,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

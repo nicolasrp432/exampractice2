@@ -3,14 +3,16 @@ import { NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, Map, Wrench, Clock, BarChart2, GraduationCap, Brain, Layers,
-  ChevronLeft, ChevronRight, X,
+  ChevronLeft, ChevronRight, X, Heart, MessageSquarePlus,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
 import { useLibftStore } from '@/store/libftStore'
+import { useUiModalsStore } from '@/store/uiModalsStore'
 import { catalogoPorNivel } from '@/data/catalogo'
 import { catalogoLibft } from '@/data/libft/catalogo'
 import RoomIcon from '@/components/palace/RoomIcon'
+import { prefetchRoute } from '@/utils/prefetchRoutes'
 
 const LEARN_ITEMS = [
   { to: '/',            icon: Home,          label: 'Inicio'      },
@@ -46,6 +48,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
   const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true))
   const ejercicios = useProgressStore(s => s.ejercicios)
   const libftProg = useLibftStore(s => s.progreso)
+  const openSupport = useUiModalsStore(s => s.openSupport)
+  const openSuggestions = useUiModalsStore(s => s.openSuggestions)
   const libftDone = catalogoLibft.filter(fn => libftProg[fn.id]?.estado === 'dominado').length
 
   useEffect(() => {
@@ -61,6 +65,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
       key={to}
       to={to}
       end={to === '/'}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
       onClick={() => {
         if (isDrawer) onCloseMobile()
       }}
@@ -116,76 +122,122 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
 
       {/* Navegación agrupada */}
       <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto">
-        {(!collapsed || isDrawer) && (
-          <p className="px-2.5 pt-1 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
-            Aprender
-          </p>
-        )}
-        {LEARN_ITEMS.map(renderNavLink(isDrawer))}
+        <div data-tour={!isDrawer ? 'sidebar-learn' : undefined} className="flex flex-col gap-0.5">
+          {(!collapsed || isDrawer) && (
+            <p className="px-2.5 pt-1 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
+              Aprender
+            </p>
+          )}
+          {LEARN_ITEMS.map(renderNavLink(isDrawer))}
+        </div>
 
         {/* Separador + Niveles Rank 02 */}
-        <div className="mt-3 mb-1">
-          {(!collapsed || isDrawer) ? (
-            <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
-              Exam Rank 02
-            </p>
-          ) : (
-            <div className="border-t border-line mx-2 my-2" />
-          )}
+        <div data-tour={!isDrawer ? 'sidebar-levels' : undefined} className="flex flex-col gap-0.5">
+          <div className="mt-3 mb-1">
+            {(!collapsed || isDrawer) ? (
+              <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
+                Exam Rank 02
+              </p>
+            ) : (
+              <div className="border-t border-line mx-2 my-2" />
+            )}
+          </div>
+
+          {LEVELS.map(({ nivel, room, to, color, activeBg, activeBar }) => {
+            const total = totalDe(nivel)
+            const levelExs = catalogoPorNivel[nivel] ?? []
+            const dominados = levelExs.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length
+            const pct = Math.round((dominados / (levelExs.length || 1)) * 100)
+
+            return (
+              <NavLink
+                key={nivel}
+                to={to}
+                onMouseEnter={() => prefetchRoute(to)}
+                onFocus={() => prefetchRoute(to)}
+                onClick={() => {
+                  if (isDrawer) onCloseMobile()
+                }}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center gap-3 px-2.5 py-2 rounded-lg transition-colors duration-150 group',
+                    isActive ? activeBg : 'hover:bg-sunk/70'
+                  )
+                }
+                title={collapsed && !isDrawer ? `Nivel ${nivel} — ${room}` : undefined}
+              >
+                <RoomIcon nivel={nivel} size={20} />
+                {(!collapsed || isDrawer) && (
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <span className={clsx('text-[13px] font-medium', color)}>{room}</span>
+                      <span className="font-mono text-[10.5px] tabular-nums text-ink-faint">{dominados}/{total}</span>
+                    </div>
+                    <div className="mt-1 h-1 rounded-full bg-sunk overflow-hidden">
+                      <div
+                        className={clsx('h-full rounded-full transition-all duration-500', activeBar)}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </NavLink>
+            )
+          })}
         </div>
-
-        {LEVELS.map(({ nivel, room, to, color, activeBg, activeBar }) => {
-          const total = totalDe(nivel)
-          const levelExs = catalogoPorNivel[nivel] ?? []
-          const dominados = levelExs.filter(ex => ejercicios[ex.id]?.estado === 'dominado').length
-          const pct = Math.round((dominados / (levelExs.length || 1)) * 100)
-
-          return (
-            <NavLink
-              key={nivel}
-              to={to}
-              onClick={() => {
-                if (isDrawer) onCloseMobile()
-              }}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 px-2.5 py-2 rounded-lg transition-colors duration-150 group',
-                  isActive ? activeBg : 'hover:bg-sunk/70'
-                )
-              }
-              title={collapsed && !isDrawer ? `Nivel ${nivel} — ${room}` : undefined}
-            >
-              <RoomIcon nivel={nivel} size={20} />
-              {(!collapsed || isDrawer) && (
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <span className={clsx('text-[13px] font-medium', color)}>{room}</span>
-                    <span className="font-mono text-[10.5px] tabular-nums text-ink-faint">{dominados}/{total}</span>
-                  </div>
-                  <div className="mt-1 h-1 rounded-full bg-sunk overflow-hidden">
-                    <div
-                      className={clsx('h-full rounded-full transition-all duration-500', activeBar)}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </NavLink>
-          )
-        })}
 
         {/* Separador + Repasar */}
-        <div className="mt-3 mb-1">
-          {(!collapsed || isDrawer) ? (
-            <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
-              Evaluar y Repasar
-            </p>
-          ) : (
-            <div className="border-t border-line mx-2 my-2" />
-          )}
+        <div data-tour={!isDrawer ? 'sidebar-practice' : undefined} className="flex flex-col gap-0.5">
+          <div className="mt-3 mb-1">
+            {(!collapsed || isDrawer) ? (
+              <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
+                Evaluar y Repasar
+              </p>
+            ) : (
+              <div className="border-t border-line mx-2 my-2" />
+            )}
+          </div>
+          {PRACTICE_ITEMS.map(renderNavLink(isDrawer))}
         </div>
-        {PRACTICE_ITEMS.map(renderNavLink(isDrawer))}
       </nav>
+
+      {/* Comunidad: Sugerencias + Apoyar el proyecto (sutil y no intrusivo) */}
+      <div
+        data-tour={!isDrawer ? 'sidebar-community' : undefined}
+        className="p-2 border-t border-line space-y-0.5"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (isDrawer) onCloseMobile()
+            openSuggestions()
+          }}
+          className={clsx(
+            'w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-soft hover:text-ink hover:bg-sunk transition-colors duration-150',
+            collapsed && !isDrawer && 'justify-center px-0'
+          )}
+          title="Enviar sugerencia o reportar un error"
+        >
+          <MessageSquarePlus size={15} className="shrink-0 text-ink-faint" />
+          {(!collapsed || isDrawer) && <span className="truncate">Sugerencias</span>}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (isDrawer) onCloseMobile()
+            openSupport()
+          }}
+          className={clsx(
+            'w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-soft hover:text-accent-ink hover:bg-accent-soft transition-colors duration-150',
+            collapsed && !isDrawer && 'justify-center px-0'
+          )}
+          title="Apoyar el mantenimiento gratuito del proyecto (voluntario)"
+        >
+          <Heart size={15} className="shrink-0 text-accent" />
+          {(!collapsed || isDrawer) && <span className="truncate">Apoyar el proyecto</span>}
+        </button>
+      </div>
 
       {/* Botón colapsar (solo desktop) */}
       {!isDrawer && (

@@ -1,0 +1,1 @@
+IMGS = {'regla': ('SCENE: overhead view of an old wooden typesetter drawer with many small identical compartments in neat rows, each holding blank metal type blocks (no readable letters), a long wooden ruler with plain tick marks and NO numbers lies across it; warm side light; the drawer fills the RIGHT two thirds, left third plain light wood.', None)}

@@ -35,12 +35,12 @@
   --ink-soft:  #4b505c;
   --ink-faint: #767c89;
 
-  /* Acento */
-  --accent:       #d9614a;
-  --accent-hover: #c24f39;
-  --accent-soft:  #fbe7e1;
-  --accent-line:  #f0c4b8;
-  --accent-ink:   #8f3522;
+  /* Acento — azul cobalto original */
+  --accent:       #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft:  #eff6ff;
+  --accent-line:  #bfdbfe;
+  --accent-ink:   #1e40af;
 
   /* Estado — sólo para veredictos, nunca decorativo */
   --ok:        #2f7d4f;
@@ -109,11 +109,11 @@
   --ink-soft:  #a3a199;
   --ink-faint: #74726b;
 
-  --accent:       #e2705a;
-  --accent-hover: #ef8973;
-  --accent-soft:  #2e1d19;
-  --accent-line:  #5a3127;
-  --accent-ink:   #f3a690;
+  --accent:       #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft:  #172554;
+  --accent-line:  #1e3a8a;
+  --accent-ink:   #93c5fd;
 
   --ok:        #5cb57d;
   --ok-soft:   #16251c;

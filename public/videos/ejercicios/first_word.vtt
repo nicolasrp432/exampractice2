@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.012
+first_word.
+
+00:00:04.062 --> 00:00:05.547
+El Cuchillo de la encimera salta los
+
+00:00:05.597 --> 00:00:07.154
+espacios del principio, corta la
+
+00:00:07.204 --> 00:00:08.744
+primera palabra, y se detiene en el
+
+00:00:08.794 --> 00:00:09.922
+siguiente hueco.
+
+00:00:09.972 --> 00:00:11.744
+El subject pide un programa que recibe un
+
+00:00:11.794 --> 00:00:13.512
+string, y muestra su primera palabra,
+
+00:00:13.562 --> 00:00:15.467
+seguida de un salto de línea.
+
+00:00:15.517 --> 00:00:16.904
+Una palabra está delimitada por
+
+00:00:16.954 --> 00:00:18.904
+espacios, tabulaciones, o el inicio
+
+00:00:18.954 --> 00:00:19.815
+y el final del string.
+
+00:00:19.865 --> 00:00:21.360
+Y si el número de parámetros no
+
+00:00:21.410 --> 00:00:23.244
+es 1, o no hay palabras, solo un
+
+00:00:23.294 --> 00:00:24.360
+salto de línea.
+
+00:00:24.410 --> 00:00:24.610
+Pausa.
+
+00:00:24.660 --> 00:00:26.762
+Con la entrada: espacio, espacio,
+
+00:00:26.812 --> 00:00:29.208
+lorem,ipsum, espacio, espacio.
+
+00:00:29.258 --> 00:00:29.958
+¿Qué sale?
+
+00:00:30.008 --> 00:00:31.387
+lorem,ipsum.
+
+00:00:31.437 --> 00:00:33.262
+La coma no es un separador: solo lo
+
+00:00:33.312 --> 00:00:35.038
+son el espacio y el tab.
+
+00:00:35.088 --> 00:00:36.833
+El plan tiene tres fases: saltar
+
+00:00:36.883 --> 00:00:38.217
+separadores; escribir hasta el
+
+00:00:38.267 --> 00:00:40.262
+siguiente separador o '\0'; y al
+
+00:00:40.312 --> 00:00:42.672
+final, siempre, el salto de línea.
+
+00:00:42.722 --> 00:00:44.637
+Herramientas: argc y argv para
+
+00:00:44.687 --> 00:00:46.360
+la entrada, y dos bucles while
+
+00:00:46.410 --> 00:00:47.851
+sobre argv[1].
+
+00:00:47.901 --> 00:00:50.012
+Trampas del tester: olvidar el tab, y un
+
+00:00:50.062 --> 00:00:51.726
+string solo de espacios, que debe dar
+
+00:00:51.776 --> 00:00:53.735
+únicamente el salto de línea.
+
+00:00:53.785 --> 00:00:55.681
+Tu turno: escribe los dos bucles, y
+
+00:00:55.731 --> 00:00:58.720
+compáralos con la animación del ejercicio.

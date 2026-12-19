@@ -1,0 +1,139 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.726
+Rosa no repite la receta de
+
+00:00:04.776 --> 00:00:05.878
+la masa cada vez.
+
+00:00:05.928 --> 00:00:08.083
+La escribe una vez, le pone nombre y la
+
+00:00:08.133 --> 00:00:09.797
+usa siempre que la necesita.
+
+00:00:09.847 --> 00:00:11.431
+Eso es una función.
+
+00:00:11.481 --> 00:00:13.315
+Una función tiene cuatro partes:
+
+00:00:13.365 --> 00:00:15.324
+el tipo que devuelve, el nombre, los
+
+00:00:15.374 --> 00:00:17.056
+parámetros entre paréntesis y el
+
+00:00:17.106 --> 00:00:18.601
+cuerpo entre llaves.
+
+00:00:18.651 --> 00:00:21.904
+int doble(int x): recibe un int
+
+00:00:21.954 --> 00:00:23.306
+y devuelve un int.
+
+00:00:23.356 --> 00:00:25.520
+Dentro, return x * 2.
+
+00:00:25.570 --> 00:00:27.601
+Desde main la llamas: int r
+
+00:00:27.651 --> 00:00:29.217
+igual a doble(a).
+
+00:00:29.267 --> 00:00:31.324
+main se pausa, doble trabaja y
+
+00:00:31.374 --> 00:00:33.190
+return entrega el resultado, que
+
+00:00:33.240 --> 00:00:34.360
+se guarda en r.
+
+00:00:34.410 --> 00:00:35.628
+Ahora lo importante: el
+
+00:00:35.678 --> 00:00:37.226
+parámetro es una copia.
+
+00:00:37.276 --> 00:00:40.047
+Cuando llamas doble(a), x recibe una copia
+
+00:00:40.097 --> 00:00:42.262
+del valor de a en su propia caja.
+
+00:00:42.312 --> 00:00:42.797
+Pausa.
+
+00:00:42.847 --> 00:00:45.047
+Si dentro de la función haces x igual a
+
+00:00:45.097 --> 00:00:47.128
+cero, ¿cuánto vale a en main?
+
+00:00:47.178 --> 00:00:48.681
+Sigue valiendo 21.
+
+00:00:48.731 --> 00:00:50.244
+La función cambió su copia,
+
+00:00:50.294 --> 00:00:51.360
+no el original.
+
+00:00:51.410 --> 00:00:53.958
+Por eso, ft_swap recibe punteros.
+
+00:00:54.008 --> 00:00:55.128
+Con una copia no podría
+
+00:00:55.178 --> 00:00:56.476
+cambiar nada fuera.
+
+00:00:56.526 --> 00:00:57.797
+Y si la función no devuelve
+
+00:00:57.847 --> 00:00:59.779
+nada, su tipo es void.
+
+00:00:59.829 --> 00:01:01.779
+ft_putstr escribe en pantalla, pero
+
+00:01:01.829 --> 00:01:03.378
+no devuelve ningún valor.
+
+00:01:03.428 --> 00:01:04.815
+En el subject, el prototipo
+
+00:01:04.865 --> 00:01:05.788
+es un contrato:
+
+00:01:05.838 --> 00:01:08.092
+tipo de retorno, nombre y parámetros,
+
+00:01:08.142 --> 00:01:09.744
+exactamente como están escritos.
+
+00:01:09.794 --> 00:01:11.458
+El corrector llama a tu función
+
+00:01:11.508 --> 00:01:12.994
+con ese prototipo.
+
+00:01:13.044 --> 00:01:15.351
+Trampa típica: una función que no es void
+
+00:01:15.401 --> 00:01:17.378
+y llega al final sin return.
+
+00:01:17.428 --> 00:01:20.637
+Con -Wall y -Werror, ni siquiera compila.
+
+00:01:20.687 --> 00:01:22.029
+Prototipo, parámetros que son
+
+00:01:22.079 --> 00:01:23.378
+copias y return.
+
+00:01:23.428 --> 00:01:26.863
+En la siguiente lección: arrays e índices.

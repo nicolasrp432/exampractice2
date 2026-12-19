@@ -1,0 +1,17 @@
+CFG = dict(
+    id='sliding-window-flags', cat='fundamentos', titulo='Ventana deslizante y banderas', accent='blue',
+    doc='Módulo 02 · lección 4.', crumb='› Fundamentos › 02 · <b>Ventana y banderas</b>', pill='Módulo 02 · lección 4',
+    BEATS=['gancho', 'bandera', 'subject', 'ingenua', 'aplazar', 'letra', 'pausa', 'respuesta', 'final', 'ventana', 'preguntas', 'trampa', 'cierre'],
+    SPEC=[('para', 1, 0), ('caso', 1, 1), ('si', 1, 0), ('idea', 1, 1), ('miras', 1, 4), ('entrada', 1, 2), ('hi', 2, 0), ('nunca', 1, 4),
+          ('trozo', 1, 5), ('strcapitalizer', 1, 1), ('trampa', 1, 0), ('estado', 2, 3)],
+    KEY={'recordar', 'bandera', 'int', '0', '1', 'estado', 'epurstr', 'exactamente', 'espacio', 'dobles', 'final', 'aplazar', 'nada', 'flag', 'letra',
+         'levantada', 'bajas', 'hi', '42', 'solo', 'ventana', 'inicio', 'fin', 'strcapitalizer', 'expandstr', 'activo', 'reinicio', 'primera', 'principio',
+         'levantar', 'consultar', 'bajar', 'argc', 'argv'},
+    music=dict(entra='bandera', corte='trampa', vuelve='cierre', lp=('preguntas', 'trampa')),
+    CAPS={'gancho': ('Recordar lo que ya pasó', 'historia'), 'bandera': ('int flag: 0 o 1', 'entender'), 'subject': ('epur_str: el subject', 'entender'),
+          'ingenua': ('Escribir cada espacio: falla', 'trampa'), 'aplazar': ('Aplazar: levantar la bandera', 'construir'),
+          'letra': ('Al ver una letra: consultar y bajar', 'construir'), 'pausa': ('Pausa: ¿qué sale?', 'metodo'), 'respuesta': ('hi 42: un solo espacio', 'entender'),
+          'final': ('Los espacios del final', 'entender'), 'ventana': ('Ventana: inicio y fin', 'entender'),
+          'preguntas': ('Tres preguntas para cualquier estado', 'metodo'), 'trampa': ('Trampa: la primera palabra', 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    meta=dict(modulo='02'),
+)

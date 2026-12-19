@@ -1,0 +1,136 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.235
+En la pared de Rosa hay
+
+00:00:04.285 --> 00:00:05.485
+casilleros iguales.
+
+00:00:05.535 --> 00:00:07.172
+Si le dices: el pedido está en el
+
+00:00:07.222 --> 00:00:09.262
+casillero 7, no le das el pedido,
+
+00:00:09.312 --> 00:00:10.860
+le das dónde está.
+
+00:00:10.910 --> 00:00:13.110
+En C hay tres cosas que se confunden:
+
+00:00:13.160 --> 00:00:15.467
+el valor, el índice y la dirección.
+
+00:00:15.517 --> 00:00:18.556
+El valor es el dato: int x igual a 42.
+
+00:00:18.606 --> 00:00:19.663
+El índice es una posición
+
+00:00:19.713 --> 00:00:20.913
+dentro de un array:
+
+00:00:20.963 --> 00:00:21.628
+i igual a 2.
+
+00:00:21.678 --> 00:00:23.476
+Y la dirección es el lugar real
+
+00:00:23.526 --> 00:00:25.994
+de x en la memoria, &x.
+
+00:00:26.044 --> 00:00:27.351
+Un puntero es una variable que
+
+00:00:27.401 --> 00:00:28.681
+guarda una dirección.
+
+00:00:28.731 --> 00:00:33.440
+int *p = &x: p no guarda el 42.
+
+00:00:33.490 --> 00:00:35.065
+Guarda dónde está.
+
+00:00:35.115 --> 00:00:36.619
+Y para llegar al dato, sigues la
+
+00:00:36.669 --> 00:00:37.958
+flecha con el asterisco:
+
+00:00:38.008 --> 00:00:39.869
+*p es x.
+
+00:00:39.919 --> 00:00:42.628
+Si escribes *p = 99,
+
+00:00:42.678 --> 00:00:44.226
+cambias el x original.
+
+00:00:44.276 --> 00:00:44.806
+Pausa.
+
+00:00:44.856 --> 00:00:47.387
+Si haces int copia igual a x y luego
+
+00:00:47.437 --> 00:00:49.681
+copia igual a cero, ¿cambia a x?
+
+00:00:49.731 --> 00:00:50.181
+No.
+
+00:00:50.231 --> 00:00:52.235
+copia es otra caja con el mismo valor.
+
+00:00:52.285 --> 00:00:54.181
+Solo un puntero llega al original.
+
+00:00:54.231 --> 00:00:58.779
+Por eso, ft_swap recibe int *a e int *b.
+
+00:00:58.829 --> 00:01:00.146
+Para intercambiar los valores de quien
+
+00:01:00.196 --> 00:01:02.172
+la llama, necesita sus direcciones y
+
+00:01:02.222 --> 00:01:04.672
+trabajar con *a y *b.
+
+00:01:04.722 --> 00:01:06.422
+Cómo hacer el intercambio, te toca a ti.
+
+00:01:06.472 --> 00:01:08.190
+Y fíjate: en una declaración
+
+00:01:08.240 --> 00:01:09.583
+el asterisco dice:
+
+00:01:09.633 --> 00:01:10.815
+esto es un puntero.
+
+00:01:10.865 --> 00:01:13.985
+En una expresión dice: ve a esa dirección.
+
+00:01:14.035 --> 00:01:16.619
+Trampa típica: un puntero sin inicializar.
+
+00:01:16.669 --> 00:01:20.547
+int *p; y luego *p = 5 escribe en
+
+00:01:20.597 --> 00:01:21.771
+una dirección al azar.
+
+00:01:21.821 --> 00:01:23.119
+Un puntero tiene que apuntar a
+
+00:01:23.169 --> 00:01:24.663
+algo antes de usarlo.
+
+00:01:24.713 --> 00:01:27.190
+Valor, índice, dirección y puntero.
+
+00:01:27.240 --> 00:01:28.753
+Con esto cierras el módulo 00.
+
+00:01:28.803 --> 00:01:31.471
+Lo siguiente: notación Big O.

@@ -1,0 +1,68 @@
+{
+  "id": "value-vs-pointer",
+  "cat": "fundamentos",
+  "titulo": "Valor vs índice vs puntero",
+  "duracion": 91.95,
+  "src": "/videos/fundamentos/value-vs-pointer.mp4",
+  "poster": "/videos/fundamentos/value-vs-pointer.jpg",
+  "vtt": "/videos/fundamentos/value-vs-pointer.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Dar la dirección, no el pedido",
+      "tipo": "historia"
+    },
+    {
+      "t": 10.81,
+      "titulo": "Valor, índice y dirección",
+      "tipo": "entender"
+    },
+    {
+      "t": 15.42,
+      "titulo": "int x = 42 · i = 2 · &x",
+      "tipo": "entender"
+    },
+    {
+      "t": 25.94,
+      "titulo": "int *p = &x",
+      "tipo": "construir"
+    },
+    {
+      "t": 34.22,
+      "titulo": "*p sigue la flecha",
+      "tipo": "construir"
+    },
+    {
+      "t": 44.18,
+      "titulo": "Pausa: ¿cambia x?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 49.63,
+      "titulo": "Una copia no llega al original",
+      "tipo": "entender"
+    },
+    {
+      "t": 54.13,
+      "titulo": "ft_swap(int *a, int *b)",
+      "tipo": "metodo"
+    },
+    {
+      "t": 66.37,
+      "titulo": "El * en declaración y en expresión",
+      "tipo": "entender"
+    },
+    {
+      "t": 73.94,
+      "titulo": "Trampa: puntero sin inicializar",
+      "tipo": "trampa"
+    },
+    {
+      "t": 84.61,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "00",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

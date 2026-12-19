@@ -1,0 +1,73 @@
+{
+  "id": "arrays-indices",
+  "cat": "fundamentos",
+  "titulo": "Arrays e índices (0 .. n - 1)",
+  "duracion": 80.19,
+  "src": "/videos/fundamentos/arrays-indices.mp4",
+  "poster": "/videos/fundamentos/arrays-indices.jpg",
+  "vtt": "/videos/fundamentos/arrays-indices.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Una bandeja de huecos iguales",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.84,
+      "titulo": "int a[4]: valores seguidos",
+      "tipo": "entender"
+    },
+    {
+      "t": 16.77,
+      "titulo": "El índice empieza en 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 22.9,
+      "titulo": "¿Por qué 0? Saltos desde el inicio",
+      "tipo": "entender"
+    },
+    {
+      "t": 29.38,
+      "titulo": "inicio + i × sizeof",
+      "tipo": "entender"
+    },
+    {
+      "t": 36.2,
+      "titulo": "Pausa: ¿último índice?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 39.97,
+      "titulo": "De 0 a n − 1",
+      "tipo": "entender"
+    },
+    {
+      "t": 45.48,
+      "titulo": "El recorrido clásico",
+      "tipo": "construir"
+    },
+    {
+      "t": 51.11,
+      "titulo": "sort_int_tab: tab + size",
+      "tipo": "metodo"
+    },
+    {
+      "t": 60.02,
+      "titulo": "Un string es un array de char",
+      "tipo": "entender"
+    },
+    {
+      "t": 66.3,
+      "titulo": "Trampa: off by one",
+      "tipo": "trampa"
+    },
+    {
+      "t": 72.5,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "00",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

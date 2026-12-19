@@ -1,0 +1,48 @@
+{
+  "id": "bandera",
+  "cat": "herramientas",
+  "titulo": "La bandera de estado",
+  "duracion": 42.03,
+  "src": "/videos/herramientas/bandera.mp4",
+  "poster": "/videos/herramientas/bandera.jpg",
+  "vtt": "/videos/herramientas/bandera.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Cómo reconocerla en el subject",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.61,
+      "titulo": "Lo que viste antes",
+      "tipo": "entender"
+    },
+    {
+      "t": 15.88,
+      "titulo": "int flag: levantar, consultar, bajar",
+      "tipo": "construir"
+    },
+    {
+      "t": 21.98,
+      "titulo": "Pausa: ¿qué recuerda?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 26.0,
+      "titulo": "¿El anterior era separador?",
+      "tipo": "entender"
+    },
+    {
+      "t": 31.18,
+      "titulo": "Trampa: sin inicializar o sin bajar",
+      "tipo": "trampa"
+    },
+    {
+      "t": 36.29,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "herramienta": 4,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

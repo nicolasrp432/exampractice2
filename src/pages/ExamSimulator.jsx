@@ -144,7 +144,7 @@ function fireSuccessConfetti() {
         particleCount: 55,
         spread: 65,
         origin: { y: 0.65 },
-        colors: ['#2f7d4f', '#d9614a', '#e8a027', '#5cb57d'],
+        colors: ['#2f7d4f', '#2563eb', '#e8a027', '#5cb57d'],
       })
     })
     .catch(() => {})

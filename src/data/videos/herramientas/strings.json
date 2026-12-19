@@ -1,0 +1,48 @@
+{
+  "id": "strings",
+  "cat": "herramientas",
+  "titulo": "Strings y char *",
+  "duracion": 39.55,
+  "src": "/videos/herramientas/strings.mp4",
+  "poster": "/videos/herramientas/strings.jpg",
+  "vtt": "/videos/herramientas/strings.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Recorrer un string: char * sin tamaño",
+      "tipo": "historia"
+    },
+    {
+      "t": 8.44,
+      "titulo": "El bucle: while (s[i]) … i++",
+      "tipo": "construir"
+    },
+    {
+      "t": 17.01,
+      "titulo": "Pistas en el subject",
+      "tipo": "metodo"
+    },
+    {
+      "t": 22.42,
+      "titulo": "Pausa: ¿cuánto vale i con \"hola\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 25.49,
+      "titulo": "i = 4: justo en '\\0' (la longitud)",
+      "tipo": "entender"
+    },
+    {
+      "t": 29.43,
+      "titulo": "Trampa: copia sin '\\0'",
+      "tipo": "trampa"
+    },
+    {
+      "t": 33.31,
+      "titulo": "Dónde la usarás",
+      "tipo": "codigo"
+    }
+  ],
+  "herramienta": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

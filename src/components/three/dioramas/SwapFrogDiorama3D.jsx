@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { attachRenderPause } from '../renderLifecycle'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
@@ -123,7 +124,7 @@ function getPhaseInfo(cycleTime) {
 }
 
 /** Etiqueta 3D nítida sobre cada posavasos (`*a = 42`, `tmp`, `*b = 7`). */
-function makeVesselLabelTexture(title, value, accentHex = '#d9614a') {
+function makeVesselLabelTexture(title, value, accentHex = '#2563eb') {
   const c = document.createElement('canvas')
   c.width = 256
   c.height = 104
@@ -713,7 +714,18 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
     let lastReportedPhase = -1
     const wandTipWorld = new THREE.Vector3()
 
+    const lifecycle = attachRenderPause(el, {
+      onResume: () => {
+        if (!disposed) {
+          lastNow = performance.now()
+          if (!raf) raf = requestAnimationFrame(animate)
+        }
+      },
+    })
+
     const animate = (now) => {
+      raf = 0
+      if (disposed || !lifecycle.isActive()) return
       raf = requestAnimationFrame(animate)
       const dt = Math.min(0.05, (now - lastNow) / 1000)
       lastNow = now
@@ -915,6 +927,7 @@ export default function SwapFrogDiorama3D({ height = 470 }) {
 
     return () => {
       disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()
       dom.removeEventListener('pointerdown', onPointerDown)

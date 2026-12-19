@@ -1,0 +1,1 @@
+IMGS = {'sapo': ('SCENE: next to a kitchen sink, a small green ceramic frog figurine wearing a tiny wizard hat sits between two clear drinking glasses, one full of water and one empty, plus a third empty glass behind; seen from the front on the RIGHT third; soft daylight; left two thirds: plain white tiles, lots of empty space. Photographic, no text.', None)}

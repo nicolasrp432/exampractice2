@@ -232,11 +232,17 @@ export default function VideoIntroPlayer({
                       ref={videoRef}
                       key={source.src}
                       src={source.src}
+                      poster={source.src.startsWith('/videos/') ? source.src.replace(/\.mp4$/, '.jpg') : undefined}
                       controls
                       playsInline
                       preload="metadata"
                       className="h-full w-full object-contain bg-black"
-                    />
+                    >
+                      {/* Vídeos propios (reels/): llevan subtítulos quemados; el .vtt queda como pista opcional (accesibilidad/búsqueda) */}
+                      {source.src.startsWith('/videos/') && (
+                        <track kind="subtitles" srcLang="es" label="Español" src={source.src.replace(/\.mp4$/, '.vtt')} />
+                      )}
+                    </video>
                   ) : (
                     <iframe
                       key={source.embedUrl}

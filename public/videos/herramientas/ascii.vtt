@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:03.060 --> 00:00:04.941
+Herramienta: aritmética ASCII.
+
+00:00:04.991 --> 00:00:06.105
+La reconoces cuando el subject
+
+00:00:06.155 --> 00:00:07.648
+habla de letras que cambian:
+
+00:00:07.698 --> 00:00:09.622
+uppercase, lowercase, rotate.
+
+00:00:09.672 --> 00:00:10.717
+O de dígitos que hay que
+
+00:00:10.767 --> 00:00:12.027
+convertir en números.
+
+00:00:12.077 --> 00:00:14.320
+Primero, el rango: c mayor o igual que la
+
+00:00:14.370 --> 00:00:16.018
+'a' y menor o igual que la 'z'.
+
+00:00:16.068 --> 00:00:17.087
+Para cambiar de mayúscula a
+
+00:00:17.137 --> 00:00:19.044
+minúscula, más o menos 32.
+
+00:00:19.094 --> 00:00:21.165
+Para un dígito, menos el carácter '0'.
+
+00:00:21.215 --> 00:00:23.346
+Y para rotar: la posición más el
+
+00:00:23.396 --> 00:00:24.794
+desplazamiento, módulo 26.
+
+00:00:24.844 --> 00:00:25.639
+Pausa.
+
+00:00:25.689 --> 00:00:28.260
+¿Qué carácter es la 'B' mayúscula, más 32?
+
+00:00:28.310 --> 00:00:29.346
+La 'b' minúscula.
+
+00:00:29.396 --> 00:00:32.182
+66, más 32: 98.
+
+00:00:32.232 --> 00:00:33.630
+Trampa: aplicar la cuenta sin
+
+00:00:33.680 --> 00:00:34.648
+comprobar el rango.
+
+00:00:34.698 --> 00:00:36.725
+El resto de caracteres no debe cambiar.
+
+00:00:36.775 --> 00:00:39.872
+La usarás en ulstr, rot_13, rotone,
+
+00:00:39.922 --> 00:00:42.658
+repeat_alpha y ft_atoi.

@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.333
+ft_putstr.
+
+00:00:04.383 --> 00:00:06.378
+La Tele que grita letras recibe un
+
+00:00:06.428 --> 00:00:08.413
+texto, y lo grita letra a letra,
+
+00:00:08.463 --> 00:00:09.663
+sin añadir nada.
+
+00:00:09.713 --> 00:00:11.931
+El subject pide una función que muestra un
+
+00:00:11.981 --> 00:00:13.574
+string en la salida estándar.
+
+00:00:13.624 --> 00:00:15.744
+Recibe la dirección del primer carácter.
+
+00:00:15.794 --> 00:00:19.717
+Prototipo: void ft_putstr(char *str);
+
+00:00:19.767 --> 00:00:21.619
+Es una función, no un programa:
+
+00:00:21.669 --> 00:00:23.226
+no hay main ni argv.
+
+00:00:23.276 --> 00:00:25.217
+Y es void: no devuelve nada.
+
+00:00:25.267 --> 00:00:25.815
+Pausa.
+
+00:00:25.865 --> 00:00:28.047
+Si llamas a ft_putstr con "hola",
+
+00:00:28.097 --> 00:00:30.012
+y después con "42", ¿qué aparece
+
+00:00:30.062 --> 00:00:31.012
+en la pantalla?
+
+00:00:31.062 --> 00:00:33.047
+hola42, todo pegado.
+
+00:00:33.097 --> 00:00:35.208
+ft_putstr no añade salto de línea:
+
+00:00:35.258 --> 00:00:36.922
+eso lo decide quien la llama.
+
+00:00:36.972 --> 00:00:38.449
+El plan: recorrer el string
+
+00:00:38.499 --> 00:00:40.297
+hasta la '\0', y escribir cada
+
+00:00:40.347 --> 00:00:41.574
+carácter con write:
+
+00:00:41.624 --> 00:00:43.717
+1, la dirección del carácter, y un byte.
+
+00:00:43.767 --> 00:00:46.092
+La herramienta es recorrer un string.
+
+00:00:46.142 --> 00:00:47.226
+El esqueleto: mientras
+
+00:00:47.276 --> 00:00:50.021
+str[i], un write, e i++.
+
+00:00:50.071 --> 00:00:51.735
+Trampas: añadir un salto de línea
+
+00:00:51.785 --> 00:00:53.494
+al final, o usar printf, que no
+
+00:00:53.544 --> 00:00:54.476
+está permitido.
+
+00:00:54.526 --> 00:00:55.279
+Solo write.
+
+00:00:55.329 --> 00:00:57.449
+Tu turno: escribe el bucle, y compáralo
+
+00:00:57.499 --> 00:00:59.935
+con la animación del ejercicio.

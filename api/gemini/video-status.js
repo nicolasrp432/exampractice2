@@ -1,4 +1,5 @@
 import { GoogleGenAI, GenerateVideosOperation } from '@google/genai';
+import { isValidGeminiOperationName } from '../../src/utils/security.js';
 
 function getAiClient(customKey) {
   const rawKey = customKey?.trim() || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
@@ -15,14 +16,18 @@ export default async function handler(req, res) {
 
   try {
     const { operationName, customKey } = req.body || {};
+    if (!isValidGeminiOperationName(operationName)) {
+      return res.status(400).json({ error: 'Identificador de operación inválido.' });
+    }
     const ai = getAiClient(customKey);
     if (!ai) return res.status(400).json({ error: 'API Key no configurada' });
 
     const op = new GenerateVideosOperation();
-    op.name = operationName;
+    op.name = operationName.trim();
     const updated = await ai.operations.getVideosOperation({ operation: op });
-    return res.status(200).json({ done: updated.done });
+    return res.status(200).json({ done: Boolean(updated.done) });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Error in Vercel api/gemini/video-status:', err);
+    return res.status(500).json({ error: 'Error al consultar el estado del video.' });
   }
 }

@@ -1,0 +1,139 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.779
+Para dar la vuelta a una fila de libros
+
+00:00:04.829 --> 00:00:06.681
+no necesitas otra estantería.
+
+00:00:06.731 --> 00:00:08.315
+Pones una mano en cada extremo,
+
+00:00:08.365 --> 00:00:10.172
+cambias los dos libros, y las manos
+
+00:00:10.222 --> 00:00:11.770
+avanzan hacia el centro.
+
+00:00:11.820 --> 00:00:13.967
+Esa es la técnica de los dos punteros:
+
+00:00:14.017 --> 00:00:16.262
+dos índices sobre el mismo array, que se
+
+00:00:16.312 --> 00:00:17.869
+mueven de forma coordinada.
+
+00:00:17.919 --> 00:00:20.851
+El caso clásico: left empieza en 0 y
+
+00:00:20.901 --> 00:00:23.922
+right en len - 1, es decir, en el último
+
+00:00:23.972 --> 00:00:25.440
+carácter, no en el '\0'.
+
+00:00:25.490 --> 00:00:27.342
+En cada vuelta, trabajas con
+
+00:00:27.392 --> 00:00:29.270
+s[left] y s[right].
+
+00:00:29.320 --> 00:00:31.788
+Luego left++, y right--.
+
+00:00:31.838 --> 00:00:32.824
+¿Cuándo paras?
+
+00:00:32.874 --> 00:00:35.520
+Mientras left < right, sigues.
+
+00:00:35.570 --> 00:00:36.762
+Cuando se encuentran o se
+
+00:00:36.812 --> 00:00:38.619
+cruzan, ya está todo hecho.
+
+00:00:38.669 --> 00:00:39.137
+Pausa.
+
+00:00:39.187 --> 00:00:40.869
+Con "hola", que tiene cuatro letras,
+
+00:00:40.919 --> 00:00:42.458
+¿cuántos intercambios haces?
+
+00:00:42.508 --> 00:00:42.976
+Dos.
+
+00:00:43.026 --> 00:00:45.315
+La h con la a, y la o con la l.
+
+00:00:45.365 --> 00:00:47.351
+Cada intercambio coloca dos letras, así
+
+00:00:47.401 --> 00:00:49.012
+que solo recorres la mitad.
+
+00:00:49.062 --> 00:00:53.735
+Esto es ft_strrev: invertir el string en
+
+00:00:53.785 --> 00:00:55.556
+el sitio, sin memoria extra.
+
+00:00:55.606 --> 00:00:57.610
+Cómo intercambiar dos chars, ya lo sabes:
+
+00:00:57.660 --> 00:00:59.101
+con una variable temporal.
+
+00:00:59.151 --> 00:01:00.431
+Los dos punteros no siempre van
+
+00:01:00.481 --> 00:01:01.663
+en sentidos opuestos.
+
+00:01:01.713 --> 00:01:04.244
+En last_word, avanzas hasta el final,
+
+00:01:04.294 --> 00:01:06.387
+retrocedes saltando los espacios, y un
+
+00:01:06.437 --> 00:01:08.387
+segundo índice marca dónde empieza la
+
+00:01:08.437 --> 00:01:09.512
+última palabra.
+
+00:01:09.562 --> 00:01:11.244
+Antes de escribir, pregúntate:
+
+00:01:11.294 --> 00:01:13.583
+¿dónde empieza cada índice, cuándo se
+
+00:01:13.633 --> 00:01:15.672
+mueve cada uno, y cuándo paro?
+
+00:01:15.722 --> 00:01:16.520
+Trampa típica:
+
+00:01:16.570 --> 00:01:19.271
+poner right = len, sin el - 1.
+
+00:01:19.321 --> 00:01:21.074
+El primer intercambio mueve el '\0' al
+
+00:01:21.124 --> 00:01:23.458
+principio y el string queda vacío.
+
+00:01:23.508 --> 00:01:25.387
+Dos índices, un movimiento para cada
+
+00:01:25.437 --> 00:01:27.244
+uno, y una condición de parada.
+
+00:01:27.294 --> 00:01:28.860
+En la siguiente lección: ventana
+
+00:01:28.910 --> 00:01:31.221
+deslizante y banderas.

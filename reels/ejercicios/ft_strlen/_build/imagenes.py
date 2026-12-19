@@ -1,0 +1,1 @@
+IMGS = {'alien': ('SCENE: inside an open bright refrigerator, a small cute green rubbery toy alien figure with long stretchy arms reaching sideways along a glass shelf, touching a row of small identical jars, seen from the front on the RIGHT half; cool white fridge light; left part: plain white fridge wall, empty space. Photographic, no text.', None)}

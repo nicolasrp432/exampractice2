@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:05.753
+El Alien Elástico se estira por el string.
+
+00:00:05.803 --> 00:00:08.154
+Cada celda que toca suma 1, y al
+
+00:00:08.204 --> 00:00:10.360
+tocar la '\0', se congela.
+
+00:00:10.410 --> 00:00:12.288
+El subject pide una función que
+
+00:00:12.338 --> 00:00:14.369
+devuelve la longitud de un string.
+
+00:00:14.419 --> 00:00:19.128
+Prototipo: int ft_strlen(char *str).
+
+00:00:19.178 --> 00:00:20.342
+Longitud significa
+
+00:00:20.392 --> 00:00:22.592
+caracteres antes del '\0'.
+
+00:00:22.642 --> 00:00:24.512
+El '\0' no se cuenta.
+
+00:00:24.562 --> 00:00:25.083
+Pausa.
+
+00:00:25.133 --> 00:00:27.244
+¿Qué devuelve ft_strlen de un string
+
+00:00:27.294 --> 00:00:28.958
+vacío, solo las comillas?
+
+00:00:29.008 --> 00:00:29.565
+0.
+
+00:00:29.615 --> 00:00:31.851
+El primer carácter ya es el '\0', así que
+
+00:00:31.901 --> 00:00:33.788
+el bucle no da ni una vuelta.
+
+00:00:33.838 --> 00:00:36.021
+El plan: un contador que empieza en
+
+00:00:36.071 --> 00:00:39.007
+cero, avanza mientras str[i] no sea
+
+00:00:39.057 --> 00:00:41.753
+'\0', y al final se devuelve.
+
+00:00:41.803 --> 00:00:43.913
+Fíjate: el mismo índice que recorre
+
+00:00:43.963 --> 00:00:45.512
+el string es la respuesta.
+
+00:00:45.562 --> 00:00:47.271
+Cuando el bucle para, i vale
+
+00:00:47.321 --> 00:00:49.092
+exactamente la longitud.
+
+00:00:49.142 --> 00:00:51.788
+Trampas: no inicializar i a 0;
+
+00:00:51.838 --> 00:00:54.610
+devolver i - 1; o llamar a strlen,
+
+00:00:54.660 --> 00:00:56.038
+que no está permitida.
+
+00:00:56.088 --> 00:00:57.976
+Tu turno: son cuatro líneas.
+
+00:00:58.026 --> 00:00:59.654
+Escríbelas y compáralas con la
+
+00:00:59.704 --> 00:01:01.979
+animación del ejercicio.

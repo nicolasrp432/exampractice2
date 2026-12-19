@@ -1,0 +1,1 @@
+IMGS = {'loro': ('SCENE: a colorful parrot (green and red feathers) perched on the edge of a wooden kitchen shelf next to a small pile of wooden alphabet blocks with blank faces (no letters), seen on the RIGHT third, beak open as if squawking; soft daylight; left two thirds: plain pale kitchen wall, lots of empty space. Photographic, no text.', None)}

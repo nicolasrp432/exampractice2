@@ -1,0 +1,154 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:05.503
+Para el ordenador no existen las letras.
+
+00:00:05.553 --> 00:00:07.431
+Un char es un número pequeño, de un
+
+00:00:07.481 --> 00:00:10.110
+byte, y la tabla ASCII dice qué letra
+
+00:00:10.160 --> 00:00:11.735
+corresponde a cada número.
+
+00:00:11.785 --> 00:00:13.663
+No hace falta memorizar la tabla.
+
+00:00:13.713 --> 00:00:15.994
+Basta con tres anclas: el carácter
+
+00:00:16.044 --> 00:00:19.619
+'0' es 48, la 'A' mayúscula, 65, y
+
+00:00:19.669 --> 00:00:21.985
+la 'a' minúscula, 97.
+
+00:00:22.035 --> 00:00:23.869
+Cada bloque es consecutivo: los
+
+00:00:23.919 --> 00:00:26.529
+dígitos van del 48 al 57, las
+
+00:00:26.579 --> 00:00:29.065
+mayúsculas del 65 al 90, y las
+
+00:00:29.115 --> 00:00:32.012
+minúsculas del 97 al 122.
+
+00:00:32.062 --> 00:00:34.279
+Como son números, puedes compararlos.
+
+00:00:34.329 --> 00:00:36.770
+c es minúscula si es mayor o igual que la
+
+00:00:36.820 --> 00:00:38.708
+'a', y menor o igual que la 'z'.
+
+00:00:38.758 --> 00:00:39.762
+Escríbelo con comillas
+
+00:00:39.812 --> 00:00:41.422
+simples, no con números.
+
+00:00:41.472 --> 00:00:42.565
+Y puedes hacer cuentas.
+
+00:00:42.615 --> 00:00:44.217
+Entre una minúscula y su
+
+00:00:44.267 --> 00:00:46.270
+mayúscula hay siempre 32.
+
+00:00:46.320 --> 00:00:48.271
+La 'a' minúscula, menos 32, es
+
+00:00:48.321 --> 00:00:49.529
+la 'A' mayúscula.
+
+00:00:49.579 --> 00:00:52.396
+¿Cuánto vale la expresión: 'c' - 'a'?
+
+00:00:52.446 --> 00:00:52.735
+2.
+
+00:00:52.785 --> 00:00:54.137
+Es la posición de la 'c' en el
+
+00:00:54.187 --> 00:00:55.779
+alfabeto, contando desde 0.
+
+00:00:55.829 --> 00:00:56.940
+Con esa posición se
+
+00:00:56.990 --> 00:00:59.565
+construyen rot_13 y rotone.
+
+00:00:59.615 --> 00:01:00.708
+Para dar la vuelta al final del
+
+00:01:00.758 --> 00:01:03.110
+alfabeto, se usa el módulo 26, la
+
+00:01:03.160 --> 00:01:04.860
+posición más el desplazamiento, módulo
+
+00:01:04.910 --> 00:01:07.360
+26, y vuelves a sumar la 'a'.
+
+00:01:07.410 --> 00:01:08.976
+Y los dígitos: el carácter '7'
+
+00:01:09.026 --> 00:01:10.413
+no es el número 7.
+
+00:01:10.463 --> 00:01:11.503
+Es 55.
+
+00:01:11.553 --> 00:01:12.771
+Para obtener el número, le
+
+00:01:12.821 --> 00:01:14.154
+restas el carácter '0'.
+
+00:01:14.204 --> 00:01:16.163
+Así trabaja ft_atoi.
+
+00:01:16.213 --> 00:01:17.994
+En el examen, ulstr te pide cambiar
+
+00:01:18.044 --> 00:01:20.021
+mayúsculas por minúsculas, y al revés.
+
+00:01:20.071 --> 00:01:22.190
+Antes de escribir código, pregúntate:
+
+00:01:22.240 --> 00:01:23.708
+¿en qué rango está el carácter?
+
+00:01:23.758 --> 00:01:25.306
+¿Y cuánto le sumo o le resto?
+
+00:01:25.356 --> 00:01:27.154
+Trampa típica: sumar 32 sin
+
+00:01:27.204 --> 00:01:28.190
+comprobar el rango.
+
+00:01:28.240 --> 00:01:30.137
+Un espacio, un dígito o un signo
+
+00:01:30.187 --> 00:01:31.815
+también cambiarían, y el corrector
+
+00:01:31.865 --> 00:01:33.378
+compara byte a byte.
+
+00:01:33.428 --> 00:01:35.503
+Tres anclas, rangos consecutivos, más o
+
+00:01:35.553 --> 00:01:37.663
+menos 32, y menos el carácter '0'.
+
+00:01:37.713 --> 00:01:40.488
+En la siguiente lección: dos punteros.

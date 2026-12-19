@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadCachedGlb } from '../glbCache'
+import { attachRenderPause } from '../renderLifecycle'
 import {
   Play,
   Pause,
@@ -52,21 +53,6 @@ import { TouchWalkJoystick, CollapsibleLociHud, WorldStepBar } from './MobileWal
         `← Anterior / Siguiente → / Auto-tour` con HUD de código C.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const glbCache = new Map()
-const sharedLoader = new GLTFLoader()
-
-function loadCachedGlb(url) {
-  if (!glbCache.has(url)) {
-    glbCache.set(
-      url,
-      new Promise((resolve, reject) => {
-        sharedLoader.load(url, resolve, undefined, reject)
-      })
-    )
-  }
-  return glbCache.get(url)
-}
-
 function findByPrefix(root, prefix) {
   let found = null
   root.traverse((obj) => {
@@ -76,7 +62,11 @@ function findByPrefix(root, prefix) {
 }
 
 function isDarkMode() {
-  return typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  return (
+    typeof document !== 'undefined' &&
+    (document.documentElement.dataset.theme === 'dark' ||
+      document.documentElement.classList.contains('dark'))
+  )
 }
 
 // Distribución 2×2 con frentes abiertos mirando al pasillo central (z ∈ [-1.8, +1.8])
@@ -660,7 +650,7 @@ export default function CasaCompletaWorld3D({
       syncThemeBg()
       renderer.toneMappingExposure = isDarkMode() ? 0.96 : 0.88
     })
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] })
 
     // ── Pasillo Central Conectado & Plataforma Jardín de la Casa ──
     const terrace = new THREE.Mesh(
@@ -787,10 +777,10 @@ export default function CasaCompletaWorld3D({
       })
     })
 
-    // 1) Cargar las 4 habitaciones esculpidas en Blender en paralelo
+    // 1) Cargar las 4 habitaciones esculpidas en Blender con prioridad
     let rCount = 0
     HOUSE_ROOMS.forEach((rm) => {
-      loadCachedGlb(rm.modelUrl)
+      loadCachedGlb(rm.modelUrl, { priority: true })
         .then((gltf) => {
           if (disposed) return
           const clone = gltf.scene.clone(true)
@@ -1042,8 +1032,18 @@ export default function CasaCompletaWorld3D({
     let lastNearby = null
     let lastRoomLbl = 'Pasillo Central'
 
+    const lifecycle = attachRenderPause(el, {
+      onResume: () => {
+        if (!disposed) {
+          lastNow = performance.now()
+          if (!raf) raf = requestAnimationFrame(animate)
+        }
+      },
+    })
+
     const animate = (now) => {
-      if (disposed) return
+      raf = 0
+      if (disposed || !lifecycle.isActive()) return
       raf = requestAnimationFrame(animate)
 
       const dt = Math.min(0.05, (now - lastNow) / 1000)
@@ -1191,6 +1191,7 @@ export default function CasaCompletaWorld3D({
 
     return () => {
       disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(raf)
       themeObs.disconnect()
       ro.disconnect()

@@ -1,0 +1,1 @@
+IMGS = {'tren': ('SCENE: a long wooden toy train on a pale wooden table, seen from a low three-quarter angle: five small identical open wagons in one straight row, the first four each carrying one blank wooden block, the LAST wagon empty and painted dark grey acting as a buffer stop; soft daylight; the train occupies the RIGHT two thirds, left third plain blurred wall.', None)}

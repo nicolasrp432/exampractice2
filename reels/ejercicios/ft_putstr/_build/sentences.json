@@ -1,0 +1,11 @@
+[
+ "ft_putstr. La Tele que grita letras recibe un texto, y lo grita letra a letra, sin añadir nada.",
+ "El subject pide una función que muestra un string en la salida estándar. Recibe la dirección del primer carácter. Prototipo: void ft_putstr, char asterisco str.",
+ "Es una función, no un programa: no hay main ni argv. Y es void: no devuelve nada.",
+ "Pausa. Si llamas a ft_putstr con \"hola\", y después con \"42\", ¿qué aparece en la pantalla?",
+ "hola42, todo pegado. ft_putstr no añade salto de línea: eso lo decide quien la llama.",
+ "El plan: recorrer el string hasta la barra cero, y escribir cada carácter con write: uno, la dirección del carácter, y un byte.",
+ "La herramienta es recorrer un string. El esqueleto: mientras str de i, un write, e i más más.",
+ "Trampas: añadir un salto de línea al final, o usar printf, que no está permitido. Solo write.",
+ "Tu turno: escribe el bucle, y compáralo con la animación del ejercicio."
+]

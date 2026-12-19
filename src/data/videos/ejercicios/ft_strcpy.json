@@ -1,0 +1,58 @@
+{
+  "id": "ft_strcpy",
+  "cat": "ejercicios",
+  "titulo": "ft_strcpy",
+  "duracion": 72.13,
+  "src": "/videos/ejercicios/ft_strcpy.mp4",
+  "poster": "/videos/ejercicios/ft_strcpy.jpg",
+  "vtt": "/videos/ejercicios/ft_strcpy.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "La Fotocopiadora: letra a letra",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.52,
+      "titulo": "Qué pide el subject: manda el man",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.68,
+      "titulo": "s1 = destino, s2 = origen",
+      "tipo": "entender"
+    },
+    {
+      "t": 28.77,
+      "titulo": "Copia el '\\0' y devuelve s1",
+      "tipo": "entender"
+    },
+    {
+      "t": 34.69,
+      "titulo": "Pausa: ¿cuántos bytes?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 40.65,
+      "titulo": "5 bytes: 4 letras + '\\0'",
+      "tipo": "entender"
+    },
+    {
+      "t": 46.57,
+      "titulo": "El plan en 3 pasos",
+      "tipo": "construir"
+    },
+    {
+      "t": 56.1,
+      "titulo": "Trampas del tester",
+      "tipo": "trampa"
+    },
+    {
+      "t": 65.28,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

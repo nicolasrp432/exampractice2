@@ -1,0 +1,58 @@
+{
+  "id": "ft_putstr",
+  "cat": "ejercicios",
+  "titulo": "ft_putstr",
+  "duracion": 60.42,
+  "src": "/videos/ejercicios/ft_putstr.mp4",
+  "poster": "/videos/ejercicios/ft_putstr.jpg",
+  "vtt": "/videos/ejercicios/ft_putstr.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "La Tele: letra a letra, sin añadir nada",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.61,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 19.67,
+      "titulo": "Función void, no programa",
+      "tipo": "entender"
+    },
+    {
+      "t": 25.17,
+      "titulo": "Pausa: ¿qué sale?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 30.96,
+      "titulo": "hola42: sin salto de línea",
+      "tipo": "entender"
+    },
+    {
+      "t": 36.87,
+      "titulo": "El plan: recorrer y write",
+      "tipo": "metodo"
+    },
+    {
+      "t": 43.67,
+      "titulo": "Herramienta y esqueleto",
+      "tipo": "construir"
+    },
+    {
+      "t": 49.97,
+      "titulo": "Trampas: \"\\n\" extra y printf",
+      "tipo": "trampa"
+    },
+    {
+      "t": 55.23,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

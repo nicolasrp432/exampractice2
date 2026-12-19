@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadCachedGlb } from '../glbCache'
+import { attachRenderPause } from '../renderLifecycle'
 import {
   Play,
   Pause,
@@ -31,19 +32,7 @@ import { COCINA_SCENES } from './cocinaScenes'
      cambiar al instante entre los 12 ejercicios de la Cocina.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const sharedLoader = new GLTFLoader()
-const glbPromiseCache = new Map()
-
-function loadCachedGlb(url) {
-  if (!glbPromiseCache.has(url)) {
-    const p = sharedLoader.loadAsync(url).catch((err) => {
-      glbPromiseCache.delete(url)
-      throw err
-    })
-    glbPromiseCache.set(url, p)
-  }
-  return glbPromiseCache.get(url)
-}
+/* Caché global compartida importada desde ../glbCache */
 
 /** Busca un nodo Blender tolerando sufijos automáticos `.001`, `.002`, etc. */
 function findByPrefix(root, prefix) {
@@ -382,7 +371,18 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
     let elapsed = 0
     let lastReportedPhase = -1
 
+    const lifecycle = attachRenderPause(el, {
+      onResume: () => {
+        if (!disposed) {
+          lastNow = performance.now()
+          if (!raf) raf = requestAnimationFrame(animate)
+        }
+      },
+    })
+
     const animate = (now) => {
+      raf = 0
+      if (disposed || !lifecycle.isActive()) return
       raf = requestAnimationFrame(animate)
       const dt = Math.min(0.05, (now - lastNow) / 1000)
       lastNow = now
@@ -425,6 +425,7 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
 
     return () => {
       disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()
       dom.removeEventListener('pointerdown', onPointerDown)

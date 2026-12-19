@@ -1,0 +1,1 @@
+IMGS = {'bandera': ('SCENE: a railway crossing guard hand holding a small square yellow signal flag raised up, seen from the side, against a softly blurred empty railway track at golden hour; only the forearm, hand and flag visible on the RIGHT third; the rest is calm blurred background with lots of negative space on the left.', None)}

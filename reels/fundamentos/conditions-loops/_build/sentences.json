@@ -1,0 +1,16 @@
+[
+ "Todo programa en C, desde el más fácil hasta ft_split, se construye con solo tres piezas. Hoy las vas a ver en una panadería.",
+ "Rosa abre a las cinco de la mañana. Y su día entero... es un programa.",
+ "Primera pieza: la variable. Rosa guarda todo en frascos con etiqueta. Cada frasco tiene un tamaño, un nombre, y algo dentro.",
+ "En C es igual. int masas igual a doce. int es el tamaño: un número entero. masas es la etiqueta. Y doce, lo que hay dentro.",
+ "Si cambias lo de dentro, el frasco sigue siendo el mismo: masas igual a masas menos uno. Ahora quedan once.",
+ "Segunda pieza: el if. Antes de hornear, Rosa mira la masa. Si ha subido, al horno. Si no, espera.",
+ "En C: if, y entre paréntesis, la condición. Si es verdadera, se ejecuta lo que hay entre llaves. Si es falsa, salta al else.",
+ "Tercera pieza: el while. Rosa no forma una sola barra: forma barras mientras le quede masa.",
+ "while, masas mayor que cero: forma una barra, y resta uno. Cuando la condición deja de cumplirse, el bucle termina.",
+ "Ojo: si olvidas restar, masas nunca cambia, la condición siempre es verdadera... y Rosa no sale nunca de la panadería. Un bucle infinito.",
+ "Casi siempre, el while va con un contador: i empieza en uno, y en cada vuelta, i más más.",
+ "Ahora, el método. Mira fizzbuzz, del examen. Antes de escribir, pregunta. ¿Qué se repite? Contar del uno al cien: un while con un contador. ¿Qué se decide? Si es múltiplo de tres, de cinco, o de los dos: un if, con el operador módulo. ¿Qué se guarda? El número actual: una variable.",
+ "Prueba a mano. Tres: fizz. Cinco: buzz. Quince es múltiplo de los dos: fizzbuzz. Por eso ese if va primero: si preguntas antes por el tres, el quince nunca llega a fizzbuzz.",
+ "Variable, if, while. Con estas tres piezas puedes leer cualquier ejercicio. Practícalas con fizzbuzz, ft_strlen y ft_putstr. Y en el siguiente fundamento: argc y argv."
+]

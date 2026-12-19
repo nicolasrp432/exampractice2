@@ -1,0 +1,1 @@
+IMGS = {'espejo': ('SCENE: a tall vintage mirror leaning against a kitchen wall, reflecting a pair of polished black shoes and white socks mid moonwalk dance step on a checkered floor (only legs and shoes visible, no face); the mirror stands on the RIGHT third; warm light; left two thirds: plain wall, empty space. Photographic, no text.', None)}

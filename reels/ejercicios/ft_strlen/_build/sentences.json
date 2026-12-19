@@ -1,0 +1,11 @@
+[
+ "ft_strlen. El Alien Elástico se estira por el string: cada celda que toca suma uno, y al tocar la barra cero se congela.",
+ "El subject pide una función que devuelve la longitud de un string. Prototipo: int ft_strlen, char asterisco str.",
+ "Longitud significa caracteres antes de la barra cero. La barra cero no se cuenta.",
+ "Pausa. ¿Qué devuelve ft_strlen de un string vacío, solo las comillas?",
+ "Cero. El primer carácter ya es la barra cero, así que el bucle no da ni una vuelta.",
+ "El plan: un contador que empieza en cero, avanza mientras str de i no sea la barra cero, y al final se devuelve.",
+ "Fíjate: el mismo índice que recorre el string es la respuesta. Cuando el bucle para, i vale exactamente la longitud.",
+ "Trampas: no inicializar i a cero, devolver i menos uno, o llamar a strlen, que no está permitida.",
+ "Tu turno: son cuatro líneas. Escríbelas, y compáralas con la animación del ejercicio."
+]

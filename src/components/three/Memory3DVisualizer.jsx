@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { attachRenderPause } from './renderLifecycle'
 import { Play, RotateCcw, Plus, Minus, Info, Sparkles } from 'lucide-react'
 
 /**
@@ -191,11 +192,19 @@ export default function Memory3DVisualizer({ initialType = 'string', initialText
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
 
-    // 9. Loop de animación
-    let animationFrameId
+    // 9. Loop de animación (pausa automática fuera de vista / pestaña oculta)
+    let disposed = false
+    let animationFrameId = 0
     const startTime = performance.now()
+    const lifecycle = attachRenderPause(container, {
+      onResume: () => {
+        if (!disposed && !animationFrameId) animationFrameId = requestAnimationFrame(animate)
+      },
+    })
 
     const animate = () => {
+      animationFrameId = 0
+      if (disposed || !lifecycle.isActive()) return
       animationFrameId = requestAnimationFrame(animate)
       const elapsed = (performance.now() - startTime) * 0.001
 
@@ -221,6 +230,8 @@ export default function Memory3DVisualizer({ initialType = 'string', initialText
     window.addEventListener('resize', handleResize)
 
     return () => {
+      disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(animationFrameId)
       window.removeEventListener('resize', handleResize)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)

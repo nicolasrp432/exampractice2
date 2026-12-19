@@ -1,0 +1,139 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.538
+Leo, el recepcionista, empieza
+
+00:00:04.588 --> 00:00:05.699
+cada turno igual:
+
+00:00:05.749 --> 00:00:07.538
+cuenta cuántas personas llegan, y apunta
+
+00:00:07.588 --> 00:00:09.565
+sus nombres en el libro, en orden.
+
+00:00:09.615 --> 00:00:11.458
+Tu programa hace lo mismo al arrancar.
+
+00:00:11.508 --> 00:00:13.476
+main puede recibir dos parámetros:
+
+00:00:13.526 --> 00:00:16.735
+int argc, y char **argv.
+
+00:00:16.785 --> 00:00:19.012
+argc es el contador: cuántas palabras se
+
+00:00:19.062 --> 00:00:20.440
+escribieron en la terminal.
+
+00:00:20.490 --> 00:00:22.574
+argv es la lista: un puntero
+
+00:00:22.624 --> 00:00:23.217
+a cada palabra.
+
+00:00:23.267 --> 00:00:26.253
+Si ejecutas ./a.out hola mundo:
+
+00:00:26.303 --> 00:00:28.503
+argv[0] es el nombre del programa,
+
+00:00:28.553 --> 00:00:31.646
+argv[1] es hola, y argv[2] es mundo.
+
+00:00:31.696 --> 00:00:34.119
+Y argv[argc] vale NULL.
+
+00:00:34.169 --> 00:00:34.717
+Pausa.
+
+00:00:34.767 --> 00:00:37.326
+Si ejecutas ./a.out, con "hola mundo"
+
+00:00:37.376 --> 00:00:39.690
+entre comillas, ¿cuánto vale argc?
+
+00:00:39.740 --> 00:00:40.262
+2.
+
+00:00:40.312 --> 00:00:41.610
+Las comillas lo unen todo en
+
+00:00:41.660 --> 00:00:42.771
+un solo argumento:
+
+00:00:42.821 --> 00:00:45.672
+argv[1] es hola, espacio, mundo.
+
+00:00:45.722 --> 00:00:47.092
+Cada argv[k] es un string
+
+00:00:47.142 --> 00:00:49.199
+normal, terminado en '\0'.
+
+00:00:49.249 --> 00:00:51.744
+Así que argv[1][i] es el carácter
+
+00:00:51.794 --> 00:00:53.074
+i del primer argumento.
+
+00:00:53.124 --> 00:00:54.342
+Ahora, el subject.
+
+00:00:54.392 --> 00:00:55.449
+Casi todos los programas del
+
+00:00:55.499 --> 00:00:56.717
+examen lo dicen igual:
+
+00:00:56.767 --> 00:00:57.860
+if the number of parameters
+
+00:00:57.910 --> 00:01:00.333
+is not 1, display a newline.
+
+00:01:00.383 --> 00:01:02.896
+Traducido: si argc es distinto de 2,
+
+00:01:02.946 --> 00:01:04.458
+escribe solo un salto de línea.
+
+00:01:04.508 --> 00:01:05.583
+2, porque el nombre del
+
+00:01:05.633 --> 00:01:06.619
+programa también cuenta.
+
+00:01:06.669 --> 00:01:08.994
+El esqueleto se repite: comprobar argc,
+
+00:01:09.044 --> 00:01:11.521
+recorrer argv[1], y escribir el salto de
+
+00:01:11.571 --> 00:01:13.708
+línea al final, en todos los casos.
+
+00:01:13.758 --> 00:01:16.038
+Trampa típica: leer argv[1] sin
+
+00:01:16.088 --> 00:01:17.521
+comprobar argc antes.
+
+00:01:17.571 --> 00:01:20.074
+Si no te pasaron argumentos, argv[1] es
+
+00:01:20.124 --> 00:01:21.797
+NULL, y el programa se cae.
+
+00:01:21.847 --> 00:01:23.797
+argc cuenta, argv apunta, y tus
+
+00:01:23.847 --> 00:01:25.387
+argumentos empiezan en el 1.
+
+00:01:25.437 --> 00:01:26.931
+Con esto cierras el módulo 02.
+
+00:01:26.981 --> 00:01:29.881
+Lo siguiente: listas enlazadas.

@@ -91,7 +91,7 @@ export const PERSONAS = {
 const DEFAULT_PERSONA = {
   motion: 'rhythm',
   regla: '',
-  tint: '#d9614a',
+  tint: '#2563eb',
 }
 
 export function personaDe(id) {

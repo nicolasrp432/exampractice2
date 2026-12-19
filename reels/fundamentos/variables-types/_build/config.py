@@ -1,0 +1,16 @@
+CFG = dict(
+    id='variables-types', cat='fundamentos', titulo='Variables y tipos de datos', accent='blue',
+    doc='Módulo 00 · lección 2. Rosa, la panadera (personaje ficticio IA) como guía del módulo.',
+    crumb='› Fundamentos › 00 · <b>Variables y tipos</b>', pill='Módulo 00 · lección 2',
+    BEATS=['gancho', 'caja', 'tipos', 'asignar', 'char', 'pausa', 'long', 'subject', 'trampa', 'cierre'],
+    SPEC=[('variable', 1, 1), ('decide', 1, 2), ('declarar', 1, 0), ('tambien', 1, 2), ('pausa', 1, 0), ('cuando', 1, 2), ('aplicarlo', 1, 1), ('trampa', 1, 0), ('caja', 5, 0)],
+    KEY={'frasco', 'tamano', 'variable', 'caja', 'memoria', 'nombre', 'tipo', 'valor', 'char', 'int', 'long', 'byte', 'bytes', '4', '8', 'declarar', 'asignar', '5', '3',
+         'desaparece', '65', 'ascii', '2147483647', 'negativo', 'indefinido', 'ftitoa', 'prototipo', 'ftstrlen', 'ftswap', 'ftputstr', 'inicializar', 'cero', 'cabe'},
+    music=dict(entra='caja', corte='trampa', vuelve='cierre', lp=('subject', 'trampa')),
+    poster_t=1.5,
+    CAPS={'gancho': ('Frascos de tamaños distintos', 'historia'), 'caja': ('Una variable: nombre, tipo y valor', 'entender'), 'tipos': ('char 1 · int 4 · long 8 bytes', 'entender'),
+          'asignar': ('Declarar y asignar', 'construir'), 'char': ("Un char es un número: 'A' = 65", 'entender'), 'pausa': ('Pausa: el int más grande', 'metodo'),
+          'long': ('Cuándo usar long (ft_itoa)', 'construir'), 'subject': ('El prototipo trae los tipos', 'metodo'), 'trampa': ('Trampa: variable sin inicializar', 'trampa'),
+          'cierre': ('Resumen', 'codigo')},
+    meta=dict(modulo='00', personaje='Rosa, la panadera'),
+)

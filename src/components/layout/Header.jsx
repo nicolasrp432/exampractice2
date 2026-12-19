@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
-import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu, Search } from 'lucide-react'
+import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu, Search, HelpCircle } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
+import { useUiModalsStore } from '@/store/uiModalsStore'
 import AuthModal from './AuthModal'
 import CommandSearch from './CommandSearch'
 import { catalogo } from '@/data/catalogo'
@@ -71,6 +72,7 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
   const racha = useProgressStore(s => s.racha)
   const user = useProgressStore(s => s.user)
   const logout = useProgressStore(s => s.logout)
+  const openOnboarding = useUiModalsStore(s => s.openOnboarding)
   
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -158,6 +160,7 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
       {/* Buscador rápido global ⌘K */}
       <button
         type="button"
+        data-tour="header-search"
         onClick={() => setIsSearchOpen(true)}
         className="flex items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs text-ink-soft transition-colors hover:border-line-strong hover:text-ink shrink-0"
         title="Buscar ejercicios, Libft o secciones (⌘K)"
@@ -168,6 +171,18 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
         <kbd className="hidden sm:inline-flex items-center rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-faint">
           ⌘K
         </kbd>
+      </button>
+
+      {/* Botón discreto para reabrir la guía / tutorial inicial */}
+      <button
+        type="button"
+        onClick={openOnboarding}
+        className="flex items-center justify-center gap-1 rounded-lg border border-line bg-paper px-2 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-accent-line hover:bg-accent-soft hover:text-accent-ink shrink-0"
+        title="Cómo funciona 42 Prep Studio (Guía rápida)"
+        aria-label="Abrir guía rápida de la plataforma"
+      >
+        <HelpCircle size={14} className="shrink-0" />
+        <span className="hidden xl:inline">Guía</span>
       </button>
 
       {/* Progreso global */}

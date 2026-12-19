@@ -1,0 +1,79 @@
+{
+  "id": "conditions-loops",
+  "cat": "fundamentos",
+  "titulo": "Decisiones (if) y bucles (while)",
+  "duracion": 105.58,
+  "src": "/videos/fundamentos/conditions-loops.mp4",
+  "poster": "/videos/fundamentos/conditions-loops.jpg",
+  "vtt": "/videos/fundamentos/conditions-loops.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Tres piezas",
+      "tipo": "historia"
+    },
+    {
+      "t": 10.43,
+      "titulo": "El día de Rosa es un programa",
+      "tipo": "historia"
+    },
+    {
+      "t": 14.02,
+      "titulo": "Repaso · la variable",
+      "tipo": "entender"
+    },
+    {
+      "t": 21.05,
+      "titulo": "int masas = 12;",
+      "tipo": "construir"
+    },
+    {
+      "t": 34.99,
+      "titulo": "El if: decidir",
+      "tipo": "entender"
+    },
+    {
+      "t": 41.29,
+      "titulo": "if (condición) … else",
+      "tipo": "construir"
+    },
+    {
+      "t": 48.53,
+      "titulo": "El while: repetir",
+      "tipo": "entender"
+    },
+    {
+      "t": 53.36,
+      "titulo": "while (masas > 0)",
+      "tipo": "construir"
+    },
+    {
+      "t": 59.78,
+      "titulo": "Trampa: el bucle infinito",
+      "tipo": "trampa"
+    },
+    {
+      "t": 67.21,
+      "titulo": "El contador: i++",
+      "tipo": "construir"
+    },
+    {
+      "t": 72.01,
+      "titulo": "El método con fizzbuzz",
+      "tipo": "metodo"
+    },
+    {
+      "t": 86.81,
+      "titulo": "Prueba a mano: el orden del if",
+      "tipo": "entender"
+    },
+    {
+      "t": 97.02,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "00",
+  "personaje": "Rosa, la panadera",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

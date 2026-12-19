@@ -1,0 +1,14 @@
+[
+ "Un string en C no sabe cuánto mide. No hay ningún campo con la longitud: solo hay letras seguidas, y un tope al final.",
+ "Piensa en un tren: un vagón por letra, y al final, un vagón vacío que hace de tope. Ese tope es el byte cero: barra cero.",
+ "char asterisco s igual a \"hola\": en memoria son cinco bytes. h, o, l, a, y la barra cero que el compilador añade solo.",
+ "Ojo: barra cero no es el carácter cero. El carácter cero vale cuarenta y ocho en ASCII. La barra cero vale cero de verdad.",
+ "Por eso todos los recorridos tienen la misma forma: mientras s de i sea distinto de barra cero, avanza.",
+ "Y como la barra cero vale cero, que en C es falso, puedes escribirlo más corto: mientras s de i.",
+ "Pausa. ¿Cuántos bytes ocupa la cadena \"42!\" en memoria?",
+ "Cuatro. Tres caracteres y la barra cero. Pero ft_strlen devuelve tres: cuenta hasta el tope, sin contarlo.",
+ "En el subject lo verás en el prototipo: char asterisco str. Solo te dan la dirección del primer carácter. El final lo encuentras tú, buscando la barra cero.",
+ "Y si creas un string nuevo con malloc, reserva longitud más uno. Ese uno es para la barra cero, y tienes que escribirla tú.",
+ "Trampa típica: olvidar esa barra cero al final de una copia. ft_strlen o printf seguirán leyendo memoria que no es tuya, hasta encontrar un cero por casualidad.",
+ "Letras seguidas, un tope, y bucles que paran en el tope. En la siguiente lección: el código ASCII."
+]

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { attachRenderPause } from './renderLifecycle'
 import {
   RotateCcw,
   ZoomIn,
@@ -150,7 +151,7 @@ function computeTotemSlots(count, w, d) {
 /** Dibuja una placa de una línea (sala) en CanvasTexture. */
 function makePillTexture(
   text,
-  { bg = '#1e1f26', fg = '#fffdf8', border = '#d9614a', fontSize = 28, w = 480, h = 84 } = {}
+  { bg = '#1e1f26', fg = '#fffdf8', border = '#2563eb', fontSize = 28, w = 480, h = 84 } = {}
 ) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -186,7 +187,7 @@ function makePillTexture(
 function makeLocusLabelTexture(
   nombre,
   locusLine,
-  { bg = '#fffdf8', fg = '#181a20', subFg = '#8f3522', border = '#7c3aed', w = 512, h = 118 } = {}
+  { bg = '#fffdf8', fg = '#181a20', subFg = '#1e40af', border = '#7c3aed', w = 512, h = 118 } = {}
 ) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -1421,7 +1422,7 @@ export default function Palace3DScene({
         const lblTex = makeLocusLabelTexture(ex.nombre, `#${locusMeta.order} · ${locusMeta.locus}`, {
           bg: isDark ? '#1c1e26' : '#fffdf8',
           fg: isDark ? '#f4f0e8' : '#181a20',
-          subFg: isDark ? '#f3a690' : '#8f3522',
+          subFg: isDark ? '#93c5fd' : '#1e40af',
           border: statusBorderHex,
         })
         explicitTexs.push(lblTex)
@@ -1609,8 +1610,18 @@ export default function Palace3DScene({
 
     let raf = 0
     const clock = new THREE.Clock()
+    const lifecycle = attachRenderPause(el, {
+      onResume: () => {
+        if (!unmounted) {
+          clock.getDelta()
+          if (!raf) raf = requestAnimationFrame(animate)
+        }
+      },
+    })
 
     const animate = () => {
+      raf = 0
+      if (unmounted || !lifecycle.isActive()) return
       raf = requestAnimationFrame(animate)
       const dt = Math.min(clock.getDelta(), 0.05)
       const t = clock.elapsedTime
@@ -1703,6 +1714,7 @@ export default function Palace3DScene({
 
     return () => {
       unmounted = true
+      lifecycle.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()
       dom.removeEventListener('pointerdown', onPointerDown)

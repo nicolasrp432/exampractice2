@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -17,11 +17,15 @@ import {
   Play,
   ArrowRight,
   Timer,
+  Heart,
+  MessageSquarePlus,
+  Compass,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
 import { useLibftStore } from '@/store/libftStore'
 import { useFundamentosStore } from '@/store/fundamentosStore'
+import { useUiModalsStore } from '@/store/uiModalsStore'
 import { catalogo, catalogoPorNivel } from '@/data/catalogo'
 import { catalogoLibft } from '@/data/libft/catalogo'
 import { TODAS_LAS_LECCIONES_IDS } from '@/data/fundamentos'
@@ -96,7 +100,7 @@ const cellVariants = {
 }
 
 // ─── Componentes internos ─────────────────────────────────────────────────────
-function RoomCard({ room, dominados }) {
+const RoomCard = memo(function RoomCard({ room, dominados }) {
   const total = totalDe(room.nivel)
   const pct = total ? Math.round((dominados / total) * 100) : 0
   const completada = total > 0 && dominados >= total
@@ -161,9 +165,9 @@ function RoomCard({ room, dominados }) {
       </Link>
     </motion.div>
   )
-}
+})
 
-function ExerciseCell({ exercise, estado }) {
+const ExerciseCell = memo(function ExerciseCell({ exercise, estado }) {
   const style = STATUS_STYLE[estado] ?? STATUS_STYLE.no_iniciado
   const persona = personaDe(exercise.id)
 
@@ -190,7 +194,7 @@ function ExerciseCell({ exercise, estado }) {
       <span className={clsx('h-1.5 w-1.5 rounded-full', style.bg)} />
     </Link>
   )
-}
+})
 
 function ReviewCard({ exercise, progreso }) {
   const diasDesde = progreso.ultimaVez
@@ -229,6 +233,9 @@ export default function Home() {
   const racha = useProgressStore((s) => s.racha)
   const libftProgreso = useLibftStore((s) => s.progreso)
   const fundamentosCompletadas = useFundamentosStore((s) => s.completadas)
+  const openSupport = useUiModalsStore((s) => s.openSupport)
+  const openSuggestions = useUiModalsStore((s) => s.openSuggestions)
+  const openOnboarding = useUiModalsStore((s) => s.openOnboarding)
 
   const [estadoFiltro, setEstadoFiltro] = useState('todos') // 'todos' | 'pendientes' | 'dominados'
 
@@ -674,6 +681,40 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* ── Pie discreto de comunidad, guía, sugerencias y apoyo voluntario ── */}
+      <footer className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/80 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-ink-soft leading-relaxed">
+          <span className="font-semibold text-ink">42 Prep Studio</span> es 100 % gratuito para la comunidad 42.
+          ¿Tienes una idea o quieres ayudar a mantenerlo vivo?
+        </p>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openOnboarding}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-medium text-ink-soft hover:border-line-strong hover:text-ink transition-colors"
+          >
+            <Compass size={13} className="text-accent" />
+            <span>Guía rápida</span>
+          </button>
+          <button
+            type="button"
+            onClick={openSuggestions}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-medium text-ink-soft hover:border-line-strong hover:text-ink transition-colors"
+          >
+            <MessageSquarePlus size={13} className="text-ink-faint" />
+            <span>Sugerencias</span>
+          </button>
+          <button
+            type="button"
+            onClick={openSupport}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-accent-line bg-accent-soft px-2.5 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent hover:text-white transition-colors"
+          >
+            <Heart size={13} />
+            <span>Apoyar</span>
+          </button>
+        </div>
+      </footer>
 
     </div>
   )

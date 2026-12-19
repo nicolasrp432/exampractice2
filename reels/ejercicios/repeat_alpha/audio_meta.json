@@ -1,0 +1,311 @@
+{
+ "voice": {
+  "path": "assets/voice/vo-final.wav",
+  "volume": 1,
+  "note": "Gemini TTS Orus (voz IA)"
+ },
+ "bgm": {
+  "path": "assets/bgm/bed.wav",
+  "volume": 0.2
+ },
+ "sfx_scaling": 0.62,
+ "sfx": [
+  {
+   "name": "whoosh-low",
+   "event_s": 0.02,
+   "peak_at": 0.203,
+   "offset_s": 0.0,
+   "duration_s": 1.3,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/whoosh-low.wav"
+  },
+  {
+   "name": "pop-b",
+   "event_s": 5.709,
+   "peak_at": 0.008,
+   "offset_s": 5.701,
+   "duration_s": 0.126,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/pop-b.wav"
+  },
+  {
+   "name": "pop-b",
+   "event_s": 6.727,
+   "peak_at": 0.008,
+   "offset_s": 6.719,
+   "duration_s": 0.126,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/pop-b.wav"
+  },
+  {
+   "name": "pop-b",
+   "event_s": 7.602,
+   "peak_at": 0.008,
+   "offset_s": 7.594,
+   "duration_s": 0.126,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/pop-b.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 8.823,
+   "peak_at": 0.058,
+   "offset_s": 8.765,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "page-flip",
+   "event_s": 8.973,
+   "peak_at": 0.182,
+   "offset_s": 8.791,
+   "duration_s": 0.552,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/page-flip.wav"
+  },
+  {
+   "name": "ui-click",
+   "event_s": 12.08,
+   "peak_at": 0.045,
+   "offset_s": 12.035,
+   "duration_s": 0.159,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/ui-click.wav"
+  },
+  {
+   "name": "ui-click",
+   "event_s": 18.027,
+   "peak_at": 0.045,
+   "offset_s": 17.982,
+   "duration_s": 0.159,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/ui-click.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 19.055,
+   "peak_at": 0.058,
+   "offset_s": 18.997,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "blip-mid",
+   "event_s": 22.277,
+   "peak_at": 0.009,
+   "offset_s": 22.268,
+   "duration_s": 0.084,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/blip-mid.wav"
+  },
+  {
+   "name": "blip-mid",
+   "event_s": 23.277,
+   "peak_at": 0.009,
+   "offset_s": 23.268,
+   "duration_s": 0.084,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/blip-mid.wav"
+  },
+  {
+   "name": "key-press",
+   "event_s": 25.393,
+   "peak_at": 0.056,
+   "offset_s": 25.337,
+   "duration_s": 0.3,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/key-press.wav"
+  },
+  {
+   "name": "key-press",
+   "event_s": 28.038,
+   "peak_at": 0.056,
+   "offset_s": 27.982,
+   "duration_s": 0.3,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/key-press.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 30.511,
+   "peak_at": 0.058,
+   "offset_s": 30.453,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "riser",
+   "event_s": 30.611,
+   "peak_at": 1.735,
+   "offset_s": 28.876,
+   "duration_s": 1.762,
+   "volume": 0.037,
+   "file": "assets/sfx-stock/riser.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 33.546,
+   "peak_at": 0.058,
+   "offset_s": 33.488,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "typing",
+   "event_s": 33.796,
+   "peak_at": 0.555,
+   "offset_s": 33.241,
+   "duration_s": 1.573,
+   "volume": 0.05,
+   "file": "assets/sfx-stock/typing.wav"
+  },
+  {
+   "name": "chime",
+   "event_s": 35.848,
+   "peak_at": 0.02,
+   "offset_s": 35.828,
+   "duration_s": 0.324,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/chime.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 38.52,
+   "peak_at": 0.058,
+   "offset_s": 38.462,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "ui-click",
+   "event_s": 39.571,
+   "peak_at": 0.045,
+   "offset_s": 39.526,
+   "duration_s": 0.159,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/ui-click.wav"
+  },
+  {
+   "name": "ui-click",
+   "event_s": 42.571,
+   "peak_at": 0.045,
+   "offset_s": 42.526,
+   "duration_s": 0.159,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/ui-click.wav"
+  },
+  {
+   "name": "ui-click",
+   "event_s": 45.446,
+   "peak_at": 0.045,
+   "offset_s": 45.401,
+   "duration_s": 0.159,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/ui-click.wav"
+  },
+  {
+   "name": "stamp",
+   "event_s": 47.259,
+   "peak_at": 0.062,
+   "offset_s": 47.197,
+   "duration_s": 0.541,
+   "volume": 0.062,
+   "file": "assets/sfx-stock/stamp.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 48.546,
+   "peak_at": 0.058,
+   "offset_s": 48.488,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "menu-select",
+   "event_s": 50.339,
+   "peak_at": 0.004,
+   "offset_s": 50.335,
+   "duration_s": 0.216,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/menu-select.wav"
+  },
+  {
+   "name": "menu-select",
+   "event_s": 51.821,
+   "peak_at": 0.004,
+   "offset_s": 51.817,
+   "duration_s": 0.216,
+   "volume": 0.074,
+   "file": "assets/sfx-stock/menu-select.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 53.448,
+   "peak_at": 0.058,
+   "offset_s": 53.39,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "buzzer",
+   "event_s": 54.268,
+   "peak_at": 0.161,
+   "offset_s": 54.107,
+   "duration_s": 0.446,
+   "volume": 0.037,
+   "file": "assets/sfx-stock/buzzer.wav"
+  },
+  {
+   "name": "buzzer",
+   "event_s": 56.554,
+   "peak_at": 0.161,
+   "offset_s": 56.393,
+   "duration_s": 0.446,
+   "volume": 0.037,
+   "file": "assets/sfx-stock/buzzer.wav"
+  },
+  {
+   "name": "buzzer",
+   "event_s": 58.455,
+   "peak_at": 0.161,
+   "offset_s": 58.294,
+   "duration_s": 0.446,
+   "volume": 0.037,
+   "file": "assets/sfx-stock/buzzer.wav"
+  },
+  {
+   "name": "swipe-whoosh",
+   "event_s": 59.627,
+   "peak_at": 0.058,
+   "offset_s": 59.569,
+   "duration_s": 0.438,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/swipe-whoosh.wav"
+  },
+  {
+   "name": "pop-a",
+   "event_s": 60.759,
+   "peak_at": 0.035,
+   "offset_s": 60.724,
+   "duration_s": 0.132,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/pop-a.wav"
+  },
+  {
+   "name": "pop-b",
+   "event_s": 62.759,
+   "peak_at": 0.008,
+   "offset_s": 62.751,
+   "duration_s": 0.126,
+   "volume": 0.087,
+   "file": "assets/sfx-stock/pop-b.wav"
+  }
+ ]
+}

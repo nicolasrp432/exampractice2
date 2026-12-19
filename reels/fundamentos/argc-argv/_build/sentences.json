@@ -1,0 +1,14 @@
+[
+ "Leo, el recepcionista, empieza cada turno igual: cuenta cuántas personas llegan, y apunta sus nombres en el libro, en orden.",
+ "Tu programa hace lo mismo al arrancar. main puede recibir dos parámetros: int argc, y char asterisco asterisco argv.",
+ "argc es el contador: cuántas palabras se escribieron en la terminal. argv es la lista: un puntero a cada palabra.",
+ "Si ejecutas a punto out, hola, mundo: argv de cero es el nombre del programa, argv de uno es hola, y argv de dos es mundo. Y argv de argc vale NULL.",
+ "Pausa. Si ejecutas a punto out, con \"hola mundo\" entre comillas, ¿cuánto vale argc?",
+ "Dos. Las comillas lo unen todo en un solo argumento: argv de uno es hola, espacio, mundo.",
+ "Cada argv de k es un string normal, terminado en barra cero. Así que argv de uno, de i, es el carácter i del primer argumento.",
+ "Ahora, el subject. Casi todos los programas del examen lo dicen igual: if the number of parameters is not 1, display a newline.",
+ "Traducido: si argc es distinto de dos, escribe solo un salto de línea. Dos, porque el nombre del programa también cuenta.",
+ "El esqueleto se repite: comprobar argc, recorrer argv de uno, y escribir el salto de línea al final, en todos los casos.",
+ "Trampa típica: leer argv de uno sin comprobar argc antes. Si no te pasaron argumentos, argv de uno es NULL, y el programa se cae.",
+ "argc cuenta, argv apunta, y tus argumentos empiezan en el uno. Con esto cierras el módulo dos. Lo siguiente: listas enlazadas."
+]

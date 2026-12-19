@@ -1,0 +1,73 @@
+{
+  "id": "ascii-numbers",
+  "cat": "fundamentos",
+  "titulo": "Código ASCII y caracteres",
+  "duracion": 100.95,
+  "src": "/videos/fundamentos/ascii-numbers.mp4",
+  "poster": "/videos/fundamentos/ascii-numbers.jpg",
+  "vtt": "/videos/fundamentos/ascii-numbers.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Un char es un número",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.68,
+      "titulo": "Tres anclas: '0', 'A', 'a'",
+      "tipo": "entender"
+    },
+    {
+      "t": 21.93,
+      "titulo": "Rangos consecutivos",
+      "tipo": "entender"
+    },
+    {
+      "t": 31.96,
+      "titulo": "c >= 'a' && c <= 'z'",
+      "tipo": "construir"
+    },
+    {
+      "t": 41.37,
+      "titulo": "Minúscula − 32 = mayúscula",
+      "tipo": "entender"
+    },
+    {
+      "t": 49.48,
+      "titulo": "Pausa: ¿'c' - 'a'?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 52.35,
+      "titulo": "La posición en el alfabeto",
+      "tipo": "entender"
+    },
+    {
+      "t": 59.52,
+      "titulo": "Dar la vuelta con % 26",
+      "tipo": "construir"
+    },
+    {
+      "t": 67.31,
+      "titulo": "c - '0': del carácter al número",
+      "tipo": "construir"
+    },
+    {
+      "t": 76.11,
+      "titulo": "ulstr: rango y cuánto sumar",
+      "tipo": "metodo"
+    },
+    {
+      "t": 85.26,
+      "titulo": "Trampa: ±32 sin mirar el rango",
+      "tipo": "trampa"
+    },
+    {
+      "t": 93.33,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "02",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

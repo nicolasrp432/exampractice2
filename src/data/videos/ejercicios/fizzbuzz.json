@@ -1,0 +1,58 @@
+{
+  "id": "fizzbuzz",
+  "cat": "ejercicios",
+  "titulo": "fizzbuzz",
+  "duracion": 69.91,
+  "src": "/videos/ejercicios/fizzbuzz.mp4",
+  "poster": "/videos/ejercicios/fizzbuzz.jpg",
+  "vtt": "/videos/ejercicios/fizzbuzz.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Microondas que cuenta mal",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.13,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 22.07,
+      "titulo": "Múltiplo = n % 3 == 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 26.06,
+      "titulo": "Pausa: ¿qué imprime el 30?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 28.89,
+      "titulo": "El orden importa: 15 primero",
+      "tipo": "entender"
+    },
+    {
+      "t": 37.53,
+      "titulo": "Solo write: los dígitos",
+      "tipo": "construir"
+    },
+    {
+      "t": 50.42,
+      "titulo": "Plan y esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 56.73,
+      "titulo": "Trampas del tester",
+      "tipo": "trampa"
+    },
+    {
+      "t": 63.61,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

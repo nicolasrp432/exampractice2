@@ -1,4 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
+import { createRateLimiter, getClientIp } from '../../src/utils/security.js';
+
+const imageLimiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
 function getAiClient(customKey) {
   const rawKey = customKey?.trim() || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
@@ -13,9 +16,16 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const rl = imageLimiter.check(getClientIp(req));
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({ error: `Demasiadas solicitudes de imagen. Espera ${rl.retryAfterSec}s.` });
+  }
+
   try {
     const { prompt, aspectRatio = '1:1', inputImage, customKey } = req.body || {};
-    if (!prompt) {
+    const cleanPromptInput = String(prompt || '').trim().slice(0, 1500);
+    if (!cleanPromptInput) {
       return res.status(400).json({ error: 'Se requiere un prompt para la imagen.' });
     }
 
@@ -38,7 +48,7 @@ export default async function handler(req, res) {
           }
         }
 
-        parts.push({ text: prompt });
+        parts.push({ text: cleanPromptInput });
 
         const response = await ai.models.generateContent({
           model: modelName,
@@ -67,7 +77,7 @@ export default async function handler(req, res) {
 
     // Fallback robusto con Pollinations.ai
     const cleanPrompt = encodeURIComponent(
-      prompt
+      cleanPromptInput
         .replace(/[\\/()[\]{}"']/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
@@ -78,6 +88,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ imageUrl: pollinationsUrl, provider: 'fallback' });
   } catch (err) {
     console.error('Error in Vercel api/gemini/generate-image:', err);
-    res.status(500).json({ error: err.message || 'Error al generar imagen' });
+    res.status(500).json({ error: 'Error al generar imagen.' });
   }
 }

@@ -1,0 +1,1 @@
+IMGS = {'tele': ('SCENE: a vintage 1970s wooden-cabinet television set on a small table by a window, seen from the front-left on the RIGHT third, its curved screen glowing with soft abstract colored light and NO letters or text, warm evening light; left two thirds: calm blurred living-room wall, lots of empty space. No text.', None)}

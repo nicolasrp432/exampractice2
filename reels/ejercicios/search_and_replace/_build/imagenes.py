@@ -1,0 +1,1 @@
+IMGS = {'ninja': ('SCENE: a small black ninja action figure standing on a wooden cutting board, holding a tiny knife, between a row of chopped vegetables where one carrot slice is being swapped for a cucumber slice; seen on the RIGHT third; bright kitchen light; left two thirds: plain marble counter, empty space. Photographic, no text.', None)}

@@ -1,0 +1,1 @@
+IMGS = {'fotocopiadora': ('SCENE: a compact office photocopier in a cozy pantry room, seen at an angle on the RIGHT third, a sheet of paper with blurry unreadable handwritten lines sliding out of the output tray next to a blank white sheet; warm side light; left two thirds: plain softly blurred shelves, lots of empty space. No readable text.', None)}

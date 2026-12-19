@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.137
+repeat_alpha.
+
+00:00:04.187 --> 00:00:06.003
+El Loro Alfa repite cada letra
+
+00:00:06.053 --> 00:00:07.770
+tantas veces como su posición en
+
+00:00:07.820 --> 00:00:08.592
+el abecedario:
+
+00:00:08.642 --> 00:00:11.931
+la a una vez, la b dos, la z 26.
+
+00:00:11.981 --> 00:00:13.628
+El subject pide un programa que recibe
+
+00:00:13.678 --> 00:00:15.985
+un string, y lo muestra repitiendo cada
+
+00:00:16.035 --> 00:00:18.056
+carácter alfabético tantas veces como
+
+00:00:18.106 --> 00:00:19.913
+su índice alfabético, seguido de un
+
+00:00:19.963 --> 00:00:20.860
+salto de línea.
+
+00:00:20.910 --> 00:00:22.163
+Las mayúsculas se quedan como están.
+
+00:00:22.213 --> 00:00:25.128
+El índice alfabético, aquí, empieza en 1:
+
+00:00:25.178 --> 00:00:27.288
+la a es 1, la e es 5.
+
+00:00:27.338 --> 00:00:30.395
+Para calcularlo: c - 'a' + 1.
+
+00:00:30.445 --> 00:00:33.619
+En mayúsculas: c - 'A' + 1.
+
+00:00:33.669 --> 00:00:34.217
+Pausa.
+
+00:00:34.267 --> 00:00:36.654
+¿Qué sale con "ab.c"?
+
+00:00:36.704 --> 00:00:38.565
+abb.ccc.
+
+00:00:38.615 --> 00:00:40.199
+El punto no es una letra: se
+
+00:00:40.249 --> 00:00:41.628
+escribe una sola vez.
+
+00:00:41.678 --> 00:00:44.851
+El plan: recorrer argv[1]; si el carácter
+
+00:00:44.901 --> 00:00:46.806
+es una letra, calcular cuántas veces, y
+
+00:00:46.856 --> 00:00:48.842
+escribirlo en un segundo bucle; si no,
+
+00:00:48.892 --> 00:00:50.137
+escribirlo una vez.
+
+00:00:50.187 --> 00:00:51.654
+Al final, el salto de línea.
+
+00:00:51.704 --> 00:00:53.601
+Son dos bucles anidados: el de afuera
+
+00:00:53.651 --> 00:00:55.065
+recorre el string, el de dentro
+
+00:00:55.115 --> 00:00:56.556
+cuenta las repeticiones.
+
+00:00:56.606 --> 00:00:58.547
+Trampas: olvidar el +1, que hace
+
+00:00:58.597 --> 00:01:00.038
+desaparecer la a; tratar igual
+
+00:01:00.088 --> 00:01:01.860
+mayúsculas y minúsculas; o repetir
+
+00:01:01.910 --> 00:01:02.735
+también los símbolos.
+
+00:01:02.785 --> 00:01:04.967
+Tu turno: escribe los dos bucles, y
+
+00:01:05.017 --> 00:01:07.935
+compáralos con la animación del ejercicio.

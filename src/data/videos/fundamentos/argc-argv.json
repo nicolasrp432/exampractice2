@@ -1,0 +1,73 @@
+{
+  "id": "argc-argv",
+  "cat": "fundamentos",
+  "titulo": "argc y argv",
+  "duracion": 90.35,
+  "src": "/videos/fundamentos/argc-argv.mp4",
+  "poster": "/videos/fundamentos/argc-argv.jpg",
+  "vtt": "/videos/fundamentos/argc-argv.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Contar y apuntar en orden",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.52,
+      "titulo": "int main(int argc, char **argv)",
+      "tipo": "entender"
+    },
+    {
+      "t": 16.68,
+      "titulo": "argc cuenta · argv apunta",
+      "tipo": "entender"
+    },
+    {
+      "t": 23.17,
+      "titulo": "./a.out hola mundo",
+      "tipo": "construir"
+    },
+    {
+      "t": 34.07,
+      "titulo": "Pausa: ¿cuánto vale argc?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 39.64,
+      "titulo": "Las comillas unen: argc = 2",
+      "tipo": "entender"
+    },
+    {
+      "t": 45.62,
+      "titulo": "argv[1][i]: el carácter i",
+      "tipo": "construir"
+    },
+    {
+      "t": 53.02,
+      "titulo": "El subject: not 1 → newline",
+      "tipo": "metodo"
+    },
+    {
+      "t": 60.28,
+      "titulo": "if (argc != 2)",
+      "tipo": "codigo"
+    },
+    {
+      "t": 66.57,
+      "titulo": "El esqueleto de siempre",
+      "tipo": "metodo"
+    },
+    {
+      "t": 73.66,
+      "titulo": "Trampa: argv[1] sin comprobar",
+      "tipo": "trampa"
+    },
+    {
+      "t": 81.75,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "02",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

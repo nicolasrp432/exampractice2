@@ -1,0 +1,11 @@
+[
+ "rotone. El Ratón Teletransportador mueve cada letra un peldaño hacia delante en el abecedario.",
+ "El subject pide un programa que sustituye cada letra por la siguiente. La z pasa a ser la a, y la Z mayúscula, la A. Las mayúsculas se conservan.",
+ "Es rot_13 con un desplazamiento de uno. Para casi todas las letras basta con sumar uno.",
+ "Pausa. Si a la z le sumas uno, sin más, ¿qué carácter sale?",
+ "La llave abierta. La z es el ciento veintidós; el ciento veintitrés ya no es una letra.",
+ "Por eso la z, y la Z mayúscula, son casos aparte: vuelven a la a. Todo lo demás, más uno; y lo que no es letra, igual.",
+ "Fíjate en el orden: primero preguntas por la z, y después por el resto de letras.",
+ "Trampas: olvidar la Z mayúscula, convertirla en a minúscula, o modificar también espacios y cifras.",
+ "Tu turno: escribe las condiciones, y compáralas con la animación del ejercicio."
+]

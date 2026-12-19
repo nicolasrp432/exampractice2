@@ -1,0 +1,64 @@
+{
+  "id": "variables-types",
+  "cat": "fundamentos",
+  "titulo": "Variables y tipos de datos",
+  "duracion": 94.0,
+  "src": "/videos/fundamentos/variables-types.mp4",
+  "poster": "/videos/fundamentos/variables-types.jpg",
+  "vtt": "/videos/fundamentos/variables-types.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "Frascos de tamaños distintos",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.71,
+      "titulo": "Una variable: nombre, tipo y valor",
+      "tipo": "entender"
+    },
+    {
+      "t": 14.5,
+      "titulo": "char 1 · int 4 · long 8 bytes",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.46,
+      "titulo": "Declarar y asignar",
+      "tipo": "construir"
+    },
+    {
+      "t": 33.14,
+      "titulo": "Un char es un número: 'A' = 65",
+      "tipo": "entender"
+    },
+    {
+      "t": 40.87,
+      "titulo": "Pausa: el int más grande",
+      "tipo": "metodo"
+    },
+    {
+      "t": 56.75,
+      "titulo": "Cuándo usar long (ft_itoa)",
+      "tipo": "construir"
+    },
+    {
+      "t": 65.79,
+      "titulo": "El prototipo trae los tipos",
+      "tipo": "metodo"
+    },
+    {
+      "t": 78.02,
+      "titulo": "Trampa: variable sin inicializar",
+      "tipo": "trampa"
+    },
+    {
+      "t": 86.26,
+      "titulo": "Resumen",
+      "tipo": "codigo"
+    }
+  ],
+  "modulo": "00",
+  "personaje": "Rosa, la panadera",
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

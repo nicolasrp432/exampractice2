@@ -1,390 +1,195 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useLocation } from 'react-router-dom';
-import { 
-  Bot, 
-  Sparkles, 
-  X, 
-  Send, 
-  Trash2, 
-  Code2, 
-  AlertTriangle, 
-  Lightbulb, 
-  BookOpen, 
-  Maximize2, 
-  Minimize2,
-  HelpCircle,
-  Zap,
-  Flame,
-  CheckCircle2
-} from 'lucide-react';
-import clsx from 'clsx';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { catalogo } from '@/data/catalogo';
-import { useEjercicio } from '@/hooks/useEjercicio';
-import { generateSocraticResponse } from '@/utils/socraticTutor';
-import { useSettingsStore } from '@/store/settingsStore';
+import { useEffect, useMemo, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useLocation } from 'react-router-dom'
+import { Maximize2, Minimize2, X } from 'lucide-react'
+import clsx from 'clsx'
+import { catalogo } from '@/data/catalogo'
+import { catalogoLibft, fichaLibftDe } from '@/data/libft/catalogo'
+import { FUNDAMENTOS_INDICE, TODAS_LAS_LECCIONES_IDS } from '@/data/fundamentos/curso'
+import { useEjercicio } from '@/hooks/useEjercicio'
+import { useProgressStore } from '@/store/progressStore'
+import { useLibftStore } from '@/store/libftStore'
+import { useFundamentosStore } from '@/store/fundamentosStore'
+import TutorChatCore from './TutorChatCore'
+
+function detectSelectionFromLocation(pathname, search, ultimaLeccion) {
+  const rankMatch = pathname.match(/\/(?:ejercicio|practicar)\/([a-zA-Z0-9_-]+)/)
+  if (rankMatch?.[1]) {
+    return { kind: 'rank02', id: rankMatch[1] }
+  }
+
+  const libftMatch = pathname.match(/\/libft\/([a-zA-Z0-9_-]+)/)
+  if (libftMatch?.[1]) {
+    return { kind: 'libft', id: libftMatch[1] }
+  }
+
+  if (pathname.startsWith('/fundamentos')) {
+    const params = new URLSearchParams(search)
+    const lec = params.get('leccion') || ultimaLeccion || 'what-is-program'
+    return { kind: 'fundamentos', id: lec }
+  }
+
+  if (pathname.startsWith('/herramientas')) {
+    return { kind: 'herramientas', id: 'herramientas' }
+  }
+
+  return { kind: 'platform', id: '' }
+}
 
 export default function GlobalAiTutorDrawer({ abierto = false, onCerrar = () => {} }) {
-  const geminiApiKey = useSettingsStore((s) => s.geminiApiKey);
-  // Abrir y cerrar lo lleva `TutorFab`, que es lo único siempre montado.
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [messages, setMessages] = useState(() => {
-    try {
-      const saved = localStorage.getItem('42prep-tutor-global-chat');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [selectedExerciseId, setSelectedExerciseId] = useState('');
-  const location = useLocation();
-  const chatEndRef = useRef(null);
+  const location = useLocation()
+  const [isExpanded, setIsExpanded] = useState(false)
 
-  // Detect current exercise from URL (/ejercicio/:id or /practicar/:id)
+  const ejerciciosProg = useProgressStore((s) => s.ejercicios)
+  const libftProg = useLibftStore((s) => s.progreso)
+  const fundamentosDoneMap = useFundamentosStore((s) => s.completadas)
+  const ultimaLeccion = useFundamentosStore((s) => s.ultimaLeccion)
+
+  const [selection, setSelection] = useState(() =>
+    detectSelectionFromLocation(location.pathname, location.search, ultimaLeccion)
+  )
+
+  // Sincronizar automáticamente cuando el estudiante navega a otro ejercicio/proyecto
   useEffect(() => {
-    const match = location.pathname.match(/\/(?:ejercicio|practicar)\/([a-zA-Z0-9_-]+)/);
-    if (match && match[1]) {
-      setSelectedExerciseId(match[1]);
-    }
-  }, [location.pathname]);
+    setSelection(detectSelectionFromLocation(location.pathname, location.search, ultimaLeccion))
+  }, [location.pathname, location.search, ultimaLeccion])
 
+  // Cerrar con Escape
   useEffect(() => {
-    try {
-      localStorage.setItem('42prep-tutor-global-chat', JSON.stringify(messages));
-    } catch (e) {}
-  }, [messages]);
-
-  useEffect(() => {
-    if (abierto) {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!abierto) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCerrar()
     }
-  }, [messages, abierto]);
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [abierto, onCerrar])
 
-  // El desplegable sale del catálogo —nivel, nombre y tipo— y el ejercicio
-  // entero se baja solo cuando se elige uno. Antes, abrir el tutor traía los
-  // 56 completos para enseñar una lista de nombres.
-  const { ejercicio: activeExercise } = useEjercicio(selectedExerciseId);
+  // Cargar detalle completo solo cuando el contexto seleccionado es Rank 02
+  const { ejercicio: activeRank02 } = useEjercicio(
+    selection.kind === 'rank02' ? selection.id : ''
+  )
 
-  const handleSend = async (customPrompt = null) => {
-    const text = (customPrompt || input).trim();
-    if (!text || isLoading) return;
-
-    setInput('');
-    setIsLoading(true);
-
-    const userMessage = { role: 'user', text, timestamp: Date.now() };
-    const newHistory = [...messages, userMessage];
-    setMessages(newHistory);
-
-    // Get current code if available from localStorage
-    let currentCode = '';
-    if (activeExercise) {
-      currentCode = localStorage.getItem(`42prep-code-${activeExercise.id}`) || '';
+  const activeContext = useMemo(() => {
+    if (selection.kind === 'rank02' && activeRank02) {
+      return { kind: 'rank02', ...activeRank02 }
     }
-
-    try {
-      const res = await fetch('/api/gemini/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          history: newHistory.slice(-8), // mantener contexto reciente compacto
-          exerciseContext: activeExercise,
-          codeContext: currentCode,
-          customKey: geminiApiKey || undefined,
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.reply) {
-          const modelMessage = {
-            role: 'model',
-            text: data.reply,
-            timestamp: Date.now(),
-          };
-          setMessages((prev) => [...prev, modelMessage]);
-          return;
-        }
+    if (selection.kind === 'libft') {
+      const fn = fichaLibftDe(selection.id)
+      if (fn) return { kind: 'libft', ...fn }
+    }
+    if (selection.kind === 'fundamentos') {
+      const lec = FUNDAMENTOS_INDICE.find((l) => l.id === selection.id)
+      if (lec) return { kind: 'fundamentos', ...lec }
+    }
+    if (selection.kind === 'herramientas') {
+      return {
+        kind: 'herramientas',
+        id: 'herramientas',
+        titulo: '7 Herramientas Universales de C',
       }
-      throw new Error(`HTTP ${res.status}`);
-    } catch (err) {
-      console.warn('Network fallback for tutor:', err);
-      // Fallback socrático ultra-inteligente contextualizado a la pregunta y código
-      const fallbackReply = generateSocraticResponse(text, activeExercise, currentCode);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'model',
-          text: fallbackReply,
-          timestamp: Date.now(),
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
     }
-  };
+    return {
+      kind: 'platform',
+      route: location.pathname,
+      label: 'Plataforma 42 Prep Studio',
+    }
+  }, [selection, activeRank02, location.pathname])
 
-  const handleClear = () => {
-    setMessages([]);
-    localStorage.removeItem('42prep-tutor-global-chat');
-  };
+  // Leer código actual del estudiante si existe para Rank 02 o Libft
+  const codePreview = useMemo(() => {
+    if (selection.kind === 'rank02' && selection.id) {
+      try {
+        return localStorage.getItem(`42prep-code-${selection.id}`) || ''
+      } catch {
+        return ''
+      }
+    }
+    if (selection.kind === 'libft' && selection.id) {
+      return libftProg[selection.id]?.codigo || ''
+    }
+    return ''
+  }, [selection, libftProg, abierto])
 
-  const quickPrompts = [
-    {
-      label: 'Explicar lógica',
-      icon: <Lightbulb size={12} className="text-amber-500" />,
-      prompt: `Profesor, explícame paso a paso cómo razonar la lógica de ${activeExercise ? activeExercise.nombre : 'este ejercicio'} sin darme el código completo.`,
-    },
-    {
-      label: '¿Por qué da Segfault?',
-      icon: <AlertTriangle size={12} className="text-red-500" />,
-      prompt: `Profesor, ¿cuáles son las causas más probables de Segfault en ${activeExercise ? activeExercise.nombre : 'los exámenes de C'}?`,
-    },
-    {
-      label: 'Mnemotecnia y Palacio',
-      icon: <BookOpen size={12} className="text-purple-500" />,
-      prompt: `Profesor, ¿cómo uso el palacio de la memoria para recordar el algoritmo de ${activeExercise ? activeExercise.nombre : 'este ejercicio'}?`,
-    },
-    {
-      label: 'Caso trampa Moulinette',
-      icon: <Zap size={12} className="text-sky-500" />,
-      prompt: `Profesor, dame un caso de prueba extremo o trampa que Moulinette probará en ${activeExercise ? activeExercise.nombre : 'este ejercicio'}.`,
-    },
-  ];
+  const platformProgress = useMemo(() => {
+    const rank02Done = catalogo.filter((ex) => ejerciciosProg[ex.id]?.estado === 'dominado').length
+    const libftDone = catalogoLibft.filter((fn) => libftProg[fn.id]?.estado === 'dominado').length
+    const fundamentosDone = TODAS_LAS_LECCIONES_IDS.filter((id) => fundamentosDoneMap[id]).length
+    return {
+      rank02Done,
+      rank02Total: catalogo.length,
+      libftDone,
+      libftTotal: catalogoLibft.length,
+      fundamentosDone,
+      fundamentosTotal: TODAS_LAS_LECCIONES_IDS.length,
+    }
+  }, [ejerciciosProg, libftProg, fundamentosDoneMap])
 
   return (
-    <>
-      {/* Slide-over / Modal Chat Window */}
-      <AnimatePresence>
-        {abierto && (
+    <AnimatePresence>
+      {abierto && (
+        <>
           <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => (isExpanded ? setIsExpanded(false) : onCerrar())}
             className={clsx(
-              'fixed z-50 bg-white rounded-3xl shadow-2xl border border-zinc-200/80 flex flex-col overflow-hidden',
+              'fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px]',
+              !isExpanded && 'sm:hidden'
+            )}
+          />
+
+          <motion.aside
+            role="dialog"
+            aria-label="Profesor 42 IA"
+            initial={{ opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className={clsx(
+              'fixed z-50 flex flex-col overflow-hidden border border-line-strong bg-paper shadow-pop max-w-[calc(100vw-1rem)]',
               isExpanded
-                ? 'inset-4 md:inset-10'
-                : 'bottom-20 right-4 sm:right-6 w-[94vw] sm:w-[480px] h-[620px] max-h-[84vh]'
+                ? 'inset-2.5 sm:inset-6 md:inset-y-8 md:inset-x-auto md:left-1/2 md:w-[min(740px,92vw)] md:-translate-x-1/2 rounded-2xl sm:rounded-3xl'
+                : 'inset-x-2 bottom-[4.5rem] h-[min(450px,68dvh)] sm:inset-x-auto sm:bottom-[4.75rem] sm:right-5 sm:w-[360px] sm:h-[min(510px,74dvh)] rounded-2xl'
             )}
           >
-            {/* Header */}
-            <div className="bg-zinc-900 text-white px-5 py-3.5 flex items-center justify-between border-b border-zinc-800 shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300">
-                  <Bot size={20} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-sm text-zinc-100">Profesor 42</h3>
-                    <span className="px-2 py-0.5 text-[10px] bg-purple-500/30 text-purple-300 rounded-full font-bold uppercase tracking-wider">
-                      Exigente &amp; Socrático
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-zinc-400">
-                    {activeExercise ? `Contexto: ${activeExercise.nombre} (Nivel ${activeExercise.nivel})` : 'Contexto General de Examen 42'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {messages.length > 0 && (
+            <TutorChatCore
+              storageKey="42prep-tutor-global-chat"
+              context={activeContext}
+              codePreview={codePreview}
+              platformProgress={platformProgress}
+              allowContextPicker
+              compact
+              onSelectContext={(sel) => setSelection(sel)}
+              onNavigate={() => {
+                if (window.innerWidth < 768) onCerrar()
+              }}
+              headerRight={
+                <>
                   <button
-                    onClick={handleClear}
-                    title="Borrar conversación"
-                    className="p-2 rounded-xl text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition-colors"
+                    type="button"
+                    onClick={() => setIsExpanded((v) => !v)}
+                    title={isExpanded ? 'Restaurar tamaño' : 'Ampliar ventana'}
+                    aria-label={isExpanded ? 'Restaurar tamaño' : 'Ampliar ventana'}
+                    className="hidden sm:inline-flex rounded-lg p-1.5 text-ink-faint transition-colors hover:bg-sunk hover:text-ink"
                   >
-                    <Trash2 size={15} />
+                    {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                   </button>
-                )}
-                <button
-                  onClick={() => setIsExpanded((v) => !v)}
-                  title={isExpanded ? 'Restaurar tamaño' : 'Maximizar'}
-                  className="p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors hidden sm:block"
-                >
-                  {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-                </button>
-                <button
-                  onClick={() => onCerrar()}
-                  title="Cerrar"
-                  className="p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
-
-            {/* Exercise Selector Bar */}
-            <div className="bg-zinc-50 px-4 py-2 border-b border-zinc-200 flex items-center justify-between text-xs shrink-0">
-              <span className="text-zinc-500 font-medium flex items-center gap-1.5">
-                <Code2 size={13} className="text-purple-600" />
-                Ejercicio activo:
-              </span>
-              <select
-                value={selectedExerciseId}
-                onChange={(e) => setSelectedExerciseId(e.target.value)}
-                className="bg-white border border-zinc-200 rounded-lg px-2.5 py-1 text-xs text-zinc-800 font-semibold focus:outline-none focus:ring-1 focus:ring-purple-500"
-              >
-                <option value="">General (Todos los ejercicios)</option>
-                {catalogo.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    N{ex.nivel} · {ex.nombre} ({ex.tipoEntrega})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Messages Scroll Area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-zinc-50/50">
-              {messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-4 max-w-sm mx-auto my-auto text-zinc-500">
-                  <div className="h-16 w-16 rounded-3xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 shadow-sm">
-                    <Sparkles size={30} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-zinc-800 text-sm">¡A estudiar, cadete!</h4>
-                    <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-                      Soy el Profesor 42. No esperes código regalado; te enseñaré a pensar como un ingeniero para pasar la Moulinette al 100%. Pregúntame dudas de punteros, lógica o qué trampa tiene tu ejercicio.
-                    </p>
-                  </div>
-
-                  <div className="w-full space-y-1.5 pt-2 text-left">
-                    <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider px-1">
-                      Preguntas rápidas de entrenamiento:
-                    </p>
-                    {quickPrompts.map((qp, i) => (
-                      <button
-                        key={i}
-                        onClick={() => handleSend(qp.prompt)}
-                        className="w-full flex items-center gap-2 p-2.5 bg-white border border-zinc-200/80 hover:border-purple-300 rounded-xl text-xs text-zinc-700 font-medium transition-all text-left shadow-xs hover:bg-purple-50/30"
-                      >
-                        {qp.icon}
-                        <span className="flex-1 truncate">{qp.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {messages.map((msg, idx) => {
-                    const isUser = msg.role === 'user';
-                    return (
-                      <div
-                        key={idx}
-                        className={clsx('flex flex-col', isUser ? 'items-end' : 'items-start')}
-                      >
-                        <div
-                          className={clsx(
-                            'max-w-[90%] rounded-2xl px-4 py-3 text-xs leading-relaxed shadow-sm space-y-1.5',
-                            isUser
-                              ? 'bg-zinc-900 text-white rounded-tr-none'
-                              : 'bg-white border border-zinc-200 text-zinc-800 rounded-tl-none'
-                          )}
-                        >
-                          {!isUser && (
-                            <div className="flex items-center gap-1.5 font-bold text-purple-600 text-[11px] mb-1">
-                              <Bot size={13} /> Profesor 42
-                            </div>
-                          )}
-                          <div className="markdown-body text-xs leading-relaxed overflow-x-auto">
-                            <ReactMarkdown
-                              remarkPlugins={[remarkGfm]}
-                              components={{
-                                p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                                ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
-                                ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
-                                li: ({ children }) => <li className="text-zinc-700">{children}</li>,
-                                h3: ({ children }) => <h3 className="font-bold text-zinc-900 text-sm mt-2 mb-1">{children}</h3>,
-                                code: ({ inline, className, children, ...props }) => {
-                                  return inline ? (
-                                    <code className="bg-zinc-100 text-purple-700 px-1 py-0.5 rounded font-mono text-[11px] font-semibold border border-zinc-200" {...props}>
-                                      {children}
-                                    </code>
-                                  ) : (
-                                    <pre className="bg-zinc-900 text-emerald-400 p-2.5 rounded-xl font-mono text-[11px] my-2 overflow-x-auto border border-zinc-800">
-                                      <code>{children}</code>
-                                    </pre>
-                                  );
-                                }
-                              }}
-                            >
-                              {msg.text}
-                            </ReactMarkdown>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {isLoading && (
-                    <div className="flex items-start">
-                      <div className="bg-white border border-zinc-200 rounded-2xl rounded-tl-none px-4 py-3 text-xs text-zinc-500 shadow-sm flex items-center gap-2">
-                        <Sparkles size={14} className="text-purple-600 animate-spin" />
-                        <span>Analizando con criterio de Moulinette...</span>
-                      </div>
-                    </div>
-                  )}
-
-                  <div ref={chatEndRef} />
-                </div>
-              )}
-            </div>
-
-            {/* Quick Action Chips */}
-            <div className="px-3 py-2 bg-white border-t border-zinc-100 flex gap-1.5 overflow-x-auto shrink-0 no-scrollbar">
-              {quickPrompts.map((qp, i) => (
-                <button
-                  key={i}
-                  disabled={isLoading}
-                  onClick={() => handleSend(qp.prompt)}
-                  className="shrink-0 flex items-center gap-1 px-2.5 py-1 bg-zinc-100 hover:bg-purple-50 hover:text-purple-700 text-zinc-600 rounded-lg text-[11px] font-medium transition-colors border border-transparent hover:border-purple-200 disabled:opacity-50"
-                >
-                  {qp.icon}
-                  <span>{qp.label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Input Bar */}
-            <div className="p-3 bg-white border-t border-zinc-200 shrink-0">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSend();
-                }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={
-                    activeExercise
-                      ? `Pregunta sobre ${activeExercise.nombre} o tu código...`
-                      : 'Pregunta al Profesor 42...'
-                  }
-                  disabled={isLoading}
-                  className="flex-1 px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs text-zinc-800 focus:outline-none focus:border-purple-500 focus:bg-white transition-all disabled:opacity-60"
-                />
-                <button
-                  type="submit"
-                  disabled={isLoading || !input.trim()}
-                  className="h-9 w-9 bg-purple-600 hover:bg-purple-700 disabled:bg-zinc-200 text-white rounded-xl flex items-center justify-center transition-colors shadow-sm disabled:cursor-not-allowed shrink-0"
-                >
-                  <Send size={14} />
-                </button>
-              </form>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
+                  <button
+                    type="button"
+                    onClick={onCerrar}
+                    title="Cerrar (Esc)"
+                    aria-label="Cerrar Profesor 42"
+                    className="rounded-lg p-1.5 text-ink-faint transition-colors hover:bg-sunk hover:text-ink"
+                  >
+                    <X size={16} />
+                  </button>
+                </>
+              }
+            />
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
+  )
 }

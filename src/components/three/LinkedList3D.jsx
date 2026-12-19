@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { attachRenderPause } from './renderLifecycle'
 import { Plus, Trash2, ArrowRight, Play, RotateCcw, Sparkles } from 'lucide-react'
 
 /**
@@ -125,9 +126,17 @@ export default function LinkedList3D({ initialValues = [42, 13, 7, 99] }) {
     scene.add(pointerGroup)
     pointerGroupRef.current = pointerGroup
 
-    let animationFrameId
+    let disposed = false
+    let animationFrameId = 0
     const startTime = performance.now()
+    const lifecycle = attachRenderPause(container, {
+      onResume: () => {
+        if (!disposed && !animationFrameId) animationFrameId = requestAnimationFrame(animate)
+      },
+    })
     const animate = () => {
+      animationFrameId = 0
+      if (disposed || !lifecycle.isActive()) return
       animationFrameId = requestAnimationFrame(animate)
       const t = (performance.now() - startTime) * 0.001
       if (pointerGroupRef.current) {
@@ -148,6 +157,8 @@ export default function LinkedList3D({ initialValues = [42, 13, 7, 99] }) {
     window.addEventListener('resize', handleResize)
 
     return () => {
+      disposed = true
+      lifecycle.dispose()
       cancelAnimationFrame(animationFrameId)
       window.removeEventListener('resize', handleResize)
       texturesRef.current.forEach((t) => t.dispose())

@@ -1,0 +1,106 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.565
+search_and_replace.
+
+00:00:04.615 --> 00:00:06.824
+El Ninja Reemplazador recorre la lista de
+
+00:00:06.874 --> 00:00:09.235
+ingredientes, y cambia uno por otro.
+
+00:00:09.285 --> 00:00:10.717
+El subject pide un programa que
+
+00:00:10.767 --> 00:00:12.342
+recibe tres argumentos:
+
+00:00:12.392 --> 00:00:14.449
+un string, una letra a buscar, y otra
+
+00:00:14.499 --> 00:00:15.922
+letra para reemplazarla.
+
+00:00:15.972 --> 00:00:18.279
+Tres argumentos: argc igual a 4.
+
+00:00:18.329 --> 00:00:20.288
+Si no, solo un salto de línea.
+
+00:00:20.338 --> 00:00:21.753
+Y si la letra no aparece, se
+
+00:00:21.803 --> 00:00:23.565
+escribe el string tal cual.
+
+00:00:23.615 --> 00:00:24.146
+Pausa.
+
+00:00:24.196 --> 00:00:25.610
+En el ejemplo del subject:
+
+00:00:25.660 --> 00:00:27.244
+"zaz", "art", "zul".
+
+00:00:27.294 --> 00:00:28.029
+¿Qué sale?
+
+00:00:28.079 --> 00:00:29.565
+Solo un salto de línea.
+
+00:00:29.615 --> 00:00:31.628
+"art" no es una letra: el segundo y
+
+00:00:31.678 --> 00:00:33.074
+el tercer argumento deben tener
+
+00:00:33.124 --> 00:00:35.092
+exactamente un carácter.
+
+00:00:35.142 --> 00:00:39.369
+Lo compruebas con argv[2][1] igual a '\0'.
+
+00:00:39.419 --> 00:00:41.681
+El plan: validar argc y las dos
+
+00:00:41.731 --> 00:00:44.458
+letras; recorrer argv[1]; si el
+
+00:00:44.508 --> 00:00:47.003
+carácter es argv[2][0], escribir
+
+00:00:47.053 --> 00:00:49.904
+argv[3][0]; si no, el original.
+
+00:00:49.954 --> 00:00:51.074
+Y el salto de línea.
+
+00:00:51.124 --> 00:00:52.922
+No modifiques nada en memoria:
+
+00:00:52.972 --> 00:00:54.592
+basta con decidir qué escribes
+
+00:00:54.642 --> 00:00:55.896
+en cada posición.
+
+00:00:55.946 --> 00:00:58.199
+Trampas: comprobar argc igual a 3,
+
+00:00:58.249 --> 00:01:00.387
+olvidando el nombre del programa; aceptar
+
+00:01:00.437 --> 00:01:02.512
+argumentos de más de una letra; o perder
+
+00:01:02.562 --> 00:01:04.012
+el salto de línea final.
+
+00:01:04.062 --> 00:01:06.092
+Tu turno: escribe la validación y
+
+00:01:06.142 --> 00:01:07.592
+el bucle, y compáralos con la
+
+00:01:07.642 --> 00:01:09.899
+animación del ejercicio.

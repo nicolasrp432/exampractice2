@@ -24,6 +24,8 @@
 
 const FLAG_VALIDO = /^-[A-Za-z0-9][A-Za-z0-9_=+,.:/-]*$/
 const ES_SALIDA = /^--?o(utput)?(=|$)/
+// Bloquea flags de gcc capaces de leer archivos arbitrarios del host o cargar plugins
+const FLAG_PELIGROSO = /^(?:-specs(?:=|$)|-B|--sysroot(?:=|$)|-isysroot|-include|-imacros|-iquote|-isystem|-I|-L|-fplugin(?:=|$)|-wrapper|--param(?:=|$))/
 
 /**
  * @param {unknown} raw lo que el alumno escribió, separado por espacios o saltos
@@ -35,7 +37,7 @@ export function filtrarFlagsGcc(raw, yaPuestos = []) {
   const ignorados = []
   if (!raw || typeof raw !== 'string') return { flags, ignorados }
   for (const ef of raw.split(/[\n\s]+/).map((f) => f.trim()).filter(Boolean)) {
-    if (!FLAG_VALIDO.test(ef) || ES_SALIDA.test(ef)) {
+    if (!FLAG_VALIDO.test(ef) || ES_SALIDA.test(ef) || FLAG_PELIGROSO.test(ef) || ef.includes('..')) {
       ignorados.push(ef)
       continue
     }

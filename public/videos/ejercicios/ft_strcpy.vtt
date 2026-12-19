@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.904
+ft_strcpy.
+
+00:00:03.954 --> 00:00:06.565
+La Fotocopiadora de recetas copia
+
+00:00:06.615 --> 00:00:07.869
+el original en un papel en
+
+00:00:07.919 --> 00:00:09.574
+blanco, letra a letra.
+
+00:00:09.624 --> 00:00:12.021
+El subject solo dice: reproduce el
+
+00:00:12.071 --> 00:00:13.869
+comportamiento de strcpy.
+
+00:00:13.919 --> 00:00:15.913
+Así que lo que manda es el man.
+
+00:00:15.963 --> 00:00:20.726
+Prototipo: char *ft_strcpy(s1, s2).
+
+00:00:20.776 --> 00:00:22.949
+Y aquí está la primera trampa:
+
+00:00:22.999 --> 00:00:25.708
+s1 es el destino, y s2 el origen.
+
+00:00:25.758 --> 00:00:28.824
+Se copia s2 dentro de s1.
+
+00:00:28.874 --> 00:00:31.172
+El man dice dos cosas más: copia
+
+00:00:31.222 --> 00:00:33.279
+también el '\0' final, y devuelve
+
+00:00:33.329 --> 00:00:34.744
+el destino, s1.
+
+00:00:34.794 --> 00:00:35.360
+Pausa.
+
+00:00:35.410 --> 00:00:37.976
+Si s2 es "hola", ¿cuántos bytes
+
+00:00:38.026 --> 00:00:40.699
+escribe ft_strcpy en s1?
+
+00:00:40.749 --> 00:00:41.404
+5.
+
+00:00:41.454 --> 00:00:43.422
+4 letras, más el '\0'.
+
+00:00:43.472 --> 00:00:46.619
+Sin ella, s1 no sería un string válido.
+
+00:00:46.669 --> 00:00:49.404
+El plan: recorrer s2 copiando cada
+
+00:00:49.454 --> 00:00:51.940
+carácter en la misma posición de s1;
+
+00:00:51.990 --> 00:00:54.396
+al salir del bucle, escribir el '\0';
+
+00:00:54.446 --> 00:00:56.146
+y devolver s1.
+
+00:00:56.196 --> 00:00:58.610
+Trampas: olvidar el '\0', porque el
+
+00:00:58.660 --> 00:01:00.619
+bucle para justo antes de copiarla;
+
+00:01:00.669 --> 00:01:04.012
+devolver s2 en lugar de s1; o cambiar el
+
+00:01:04.062 --> 00:01:05.333
+orden de los parámetros.
+
+00:01:05.383 --> 00:01:07.324
+Tu turno: escribe el bucle y la
+
+00:01:07.374 --> 00:01:09.306
+línea que falta, y compáralo con la
+
+00:01:09.356 --> 00:01:11.649
+animación del ejercicio.

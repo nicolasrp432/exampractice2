@@ -1,0 +1,1 @@
+IMGS = {'rotulo': ('SCENE: an old hotel corridor door painted deep green, with a tarnished brass number plate hanging crooked from one screw, the plate is BLANK (no digits), a small brass key on the floor; the door is on the RIGHT third; moody warm light; left two thirds: dim plain corridor wall, empty space. Photographic, no text, no numbers.', None)}

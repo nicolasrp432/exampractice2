@@ -1,0 +1,1 @@
+IMGS = {'raton': ('SCENE: a small grey toy mouse figurine standing on the top step of a wooden spice rack shaped like a little staircase of identical blank jars, seen on the RIGHT third, a faint motion blur trail behind it as if teleporting one step; warm kitchen light; left two thirds: plain pale wall, empty space. Photographic, no text, no labels.', None)}

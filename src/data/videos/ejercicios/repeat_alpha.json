@@ -1,0 +1,58 @@
+{
+  "id": "repeat_alpha",
+  "cat": "ejercicios",
+  "titulo": "repeat_alpha",
+  "duracion": 68.42,
+  "src": "/videos/ejercicios/repeat_alpha.mp4",
+  "poster": "/videos/ejercicios/repeat_alpha.jpg",
+  "vtt": "/videos/ejercicios/repeat_alpha.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Loro Alfa: cada letra, n veces",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.88,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 22.11,
+      "titulo": "Índice: c - 'a' + 1",
+      "tipo": "entender"
+    },
+    {
+      "t": 33.57,
+      "titulo": "Pausa: ¿qué sale con \"ab.c\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 36.6,
+      "titulo": "abb.ccc: el punto, una vez",
+      "tipo": "entender"
+    },
+    {
+      "t": 41.58,
+      "titulo": "El plan",
+      "tipo": "metodo"
+    },
+    {
+      "t": 51.6,
+      "titulo": "Dos bucles anidados",
+      "tipo": "construir"
+    },
+    {
+      "t": 56.51,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 62.69,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

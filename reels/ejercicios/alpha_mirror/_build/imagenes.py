@@ -1,0 +1,1 @@
+IMGS = {'espejo': ('SCENE: an ornate antique gold-framed oval mirror hanging on a living-room wall, seen on the RIGHT third, reflecting a soft blurred room with a lamp; elegant warm light; left two thirds: plain sage-green wall with lots of empty space. Photographic, no text, no letters.', None)}

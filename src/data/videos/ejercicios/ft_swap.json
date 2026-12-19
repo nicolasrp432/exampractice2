@@ -1,0 +1,58 @@
+{
+  "id": "ft_swap",
+  "cat": "ejercicios",
+  "titulo": "ft_swap",
+  "duracion": 65.88,
+  "src": "/videos/ejercicios/ft_swap.mp4",
+  "poster": "/videos/ejercicios/ft_swap.jpg",
+  "vtt": "/videos/ejercicios/ft_swap.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Sapo Mago y los dos vasos",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.99,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.13,
+      "titulo": "Direcciones: trabajas con *a y *b",
+      "tipo": "entender"
+    },
+    {
+      "t": 26.79,
+      "titulo": "Pausa: ¿qué pasa?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 33.5,
+      "titulo": "Sin tmp, el valor de a se pierde",
+      "tipo": "entender"
+    },
+    {
+      "t": 38.2,
+      "titulo": "El tercer vaso: int tmp",
+      "tipo": "construir"
+    },
+    {
+      "t": 44.09,
+      "titulo": "El plan en 3 movimientos",
+      "tipo": "metodo"
+    },
+    {
+      "t": 51.27,
+      "titulo": "Trampas del tester",
+      "tipo": "trampa"
+    },
+    {
+      "t": 59.92,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 1,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

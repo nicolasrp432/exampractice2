@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.119
+rot_13.
+
+00:00:04.169 --> 00:00:06.672
+En la Habitación 13, el rótulo está roto:
+
+00:00:06.722 --> 00:00:08.003
+cada letra se ha movido 13
+
+00:00:08.053 --> 00:00:09.770
+posiciones en el abecedario.
+
+00:00:09.820 --> 00:00:11.253
+El subject pide un programa que
+
+00:00:11.303 --> 00:00:13.146
+sustituye cada letra por la que está
+
+00:00:13.196 --> 00:00:15.083
+13 posiciones más adelante.
+
+00:00:15.133 --> 00:00:17.167
+La 'z' pasa a ser la 'm', y la
+
+00:00:17.217 --> 00:00:18.610
+'Z' mayúscula, la 'M'.
+
+00:00:18.660 --> 00:00:20.315
+Las mayúsculas se conservan.
+
+00:00:20.365 --> 00:00:21.717
+Como el abecedario tiene 26
+
+00:00:21.767 --> 00:00:23.940
+letras, 13 es justo la mitad:
+
+00:00:23.990 --> 00:00:26.083
+de la 'a' a la 'm' sumas 13, de la
+
+00:00:26.133 --> 00:00:28.074
+'n' a la 'z' restas 13.
+
+00:00:28.124 --> 00:00:28.708
+Pausa.
+
+00:00:28.758 --> 00:00:30.244
+¿En qué se convierte la 'n'?
+
+00:00:30.294 --> 00:00:31.012
+En la 'a'.
+
+00:00:31.062 --> 00:00:33.003
+La 'n' está en la posición 13; 13 más
+
+00:00:33.053 --> 00:00:36.404
+13, 26; y 26 módulo 26 es 0:
+
+00:00:36.454 --> 00:00:37.145
+la 'a'.
+
+00:00:37.195 --> 00:00:38.235
+Hay dos caminos.
+
+00:00:38.285 --> 00:00:40.803
+Con rangos: sumas 13 de la 'a' a la 'm', y
+
+00:00:40.853 --> 00:00:42.690
+restas 13 de la 'n' a la 'z'.
+
+00:00:42.740 --> 00:00:44.583
+Con módulo: la posición más 13,
+
+00:00:44.633 --> 00:00:46.413
+módulo 26, más la 'a'.
+
+00:00:46.463 --> 00:00:48.869
+Y lo mismo, aparte, para las mayúsculas.
+
+00:00:48.919 --> 00:00:51.181
+El resto de caracteres, espacios, cifras
+
+00:00:51.231 --> 00:00:53.315
+y signos, se escribe tal cual.
+
+00:00:53.365 --> 00:00:55.119
+Trampas: sumar 13 sin volver al
+
+00:00:55.169 --> 00:00:56.262
+principio, que se sale del
+
+00:00:56.312 --> 00:00:58.190
+abecedario; o usar la 'a' minúscula
+
+00:00:58.240 --> 00:01:00.003
+como base para las mayúsculas.
+
+00:01:00.053 --> 00:01:02.333
+Tu turno: elige un camino, escríbelo, y
+
+00:01:02.383 --> 00:01:05.337
+compáralo con la animación del ejercicio.

@@ -1,0 +1,18 @@
+CFG = dict(
+    id='what-is-program', cat='fundamentos', titulo='¿Qué es un programa?', accent='blue',
+    doc='Módulo 00 · lección 1. Rosa, la panadera (personaje ficticio IA) como guía del módulo.',
+    crumb='› Fundamentos › 00 · <b>¿Qué es un programa?</b>', pill='Módulo 00 · lección 1',
+    BEATS=['gancho', 'receta', 'fuente', 'compilar', 'main', 'write', 'pausa', 'return', 'subject', 'progfunc', 'trampa', 'cierre'],
+    SPEC=[('receta', 2, 1), ('pasa', 1, 2), ('compilas', 1, 3), ('ejecutar', 1, 1), ('escribe', 1, 1), ('pausa', 1, 0), ('return', 1, 1),
+          ('ahora', 1, 0), ('clave', 1, 3), ('trampa', 1, 0), ('compilar', 1, 1)],
+    KEY={'programa', 'receta', 'texto', 'orden', 'fuente', 'cpu', 'compilas', 'cc', 'ejecutable', 'aout', 'wall', 'wextra', 'werror', 'error', 'main', 'write', 'bytes',
+         'destino', 'uno', 'texto', 'exactamente', 'ho', 'return', '0', 'bien', 'subject', 'name', 'files', 'functions', 'program', 'function', 'prototipo', 'n', 'byte', 'falla', 'compilar'},
+    FORCE=(),
+    music=dict(entra='receta', corte='trampa', vuelve='cierre', lp=('subject', 'trampa')),
+    poster_t=1.5,
+    CAPS={'gancho': ('¿Qué es un programa?', 'historia'), 'receta': ('Una receta es solo texto', 'historia'), 'fuente': ('Código fuente', 'entender'),
+          'compilar': ('Compilar: cc -Wall -Wextra -Werror', 'construir'), 'main': ('./a.out entra por main', 'entender'), 'write': ('write(1, texto, bytes)', 'construir'),
+          'pausa': ('Pausa: write(1, "hola", 2)', 'metodo'), 'return': ('return (0)', 'construir'), 'subject': ('Cómo se lee un subject', 'metodo'),
+          'progfunc': ('Write a program vs write a function', 'entender'), 'trampa': ('Trampa: el \\n final', 'trampa'), 'cierre': ('Resumen', 'codigo')},
+    meta=dict(modulo='00', personaje='Rosa, la panadera'),
+)
