@@ -17,6 +17,11 @@ const SAFE_PAYMENT_LINK = isValidStripePaymentLink(PAYMENT_LINK_RAW) ? PAYMENT_L
 /**
  * Modal sutil, voluntario y transparente para apoyar el mantenimiento del proyecto vía Stripe.
  * Nunca se abre solo ni bloquea ninguna función de la plataforma.
+ *
+ * · Si el servidor tiene STRIPE_SECRET_KEY activa (`/api/health` -> `hasStripeCheckout`),
+ *   permite elegir importe exacto en el modal y crea una Stripe Checkout Session.
+ * · Si se usa Stripe Payment Link (`VITE_STRIPE_PAYMENT_LINK_URL`), ofrece un enlace
+ *   directo nativo sin bloqueo de popups en móvil ni peticiones 503 innecesarias.
  */
 export default function SupportModal({ open, onClose }) {
   const [selectedEuros, setSelectedEuros] = useState(5)
@@ -24,6 +29,7 @@ export default function SupportModal({ open, onClose }) {
   const [note, setNote] = useState('')
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [hasServerCheckout, setHasServerCheckout] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -35,9 +41,21 @@ export default function SupportModal({ open, onClose }) {
   }, [open, onClose])
 
   useEffect(() => {
-    if (open) setErrorMsg('')
+    if (!open) return
+    setErrorMsg('')
+    let active = true
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data) setHasServerCheckout(Boolean(data.hasStripeCheckout))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
   }, [open])
 
+  const useDirectPaymentLink = Boolean(SAFE_PAYMENT_LINK) && !hasServerCheckout
   const effectiveEuros = customEuros.trim()
     ? Number(customEuros.replace(',', '.'))
     : selectedEuros
@@ -66,21 +84,19 @@ export default function SupportModal({ open, onClose }) {
         return
       }
 
-      // Fallback automático a Stripe Payment Link oficial si el servidor no tiene STRIPE_SECRET_KEY aún
       if (SAFE_PAYMENT_LINK) {
-        window.open(SAFE_PAYMENT_LINK, '_blank', 'noopener,noreferrer')
-        setLoading(false)
+        window.location.assign(SAFE_PAYMENT_LINK)
         return
       }
 
       setErrorMsg(
         data?.code === 'stripe_not_configured'
-          ? 'La pasarela de Stripe está lista para conectarse (añade STRIPE_SECRET_KEY o VITE_STRIPE_PAYMENT_LINK_URL en las variables de entorno).'
+          ? 'La pasarela de Stripe aún no está conectada en este entorno.'
           : data?.error || 'No se pudo conectar con Stripe en este momento. Inténtalo de nuevo más tarde.'
       )
     } catch {
       if (SAFE_PAYMENT_LINK) {
-        window.open(SAFE_PAYMENT_LINK, '_blank', 'noopener,noreferrer')
+        window.location.assign(SAFE_PAYMENT_LINK)
       } else {
         setErrorMsg('Sin conexión con el servidor de pagos. Inténtalo de nuevo más tarde.')
       }
@@ -139,120 +155,164 @@ export default function SupportModal({ open, onClose }) {
               </button>
             </div>
 
-            <form onSubmit={handleDonate} className="space-y-4 p-5">
-              <p className="text-xs sm:text-[13px] leading-relaxed text-ink-soft">
-                Todo el contenido —los 56 ejercicios, el Palacio 3D, Libft, Fundamentos y el simulador— es y seguirá siendo{' '}
-                <strong className="font-semibold text-ink">totalmente gratis</strong>. Si la plataforma te ha ayudado y
-                quieres aportar algo, ayudas a cubrir servidores, compiladores, API de IA y nuevas mejoras.
-              </p>
+            {useDirectPaymentLink ? (
+              <div className="space-y-4 p-5">
+                <p className="text-xs sm:text-[13px] leading-relaxed text-ink-soft">
+                  Todo el contenido —los 56 ejercicios, el Palacio 3D, Libft, Fundamentos y el simulador— es y seguirá siendo{' '}
+                  <strong className="font-semibold text-ink">totalmente gratis</strong>. Si la plataforma te ha ayudado y
+                  quieres colaborar, puedes elegir el importe que prefieras directamente en la página segura de Stripe para
+                  ayudar a mantener servidores, compiladores, IA y futuras mejoras.
+                </p>
 
-              {/* Presets de importe */}
-              <div className="space-y-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
-                  Elige un aporte puntual
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {PRESETS.map((p) => {
-                    const active = !customEuros.trim() && selectedEuros === p.euros
-                    return (
-                      <button
-                        key={p.euros}
-                        type="button"
-                        onClick={() => {
-                          setSelectedEuros(p.euros)
-                          setCustomEuros('')
-                        }}
-                        className={clsx(
-                          'flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 transition-all',
-                          active
-                            ? 'border-accent bg-accent-soft text-accent-ink shadow-2xs'
-                            : 'border-line bg-paper text-ink hover:border-line-strong hover:bg-sunk'
-                        )}
-                      >
-                        <span className="font-mono text-sm font-bold">{p.label}</span>
-                        <span className="mt-0.5 text-[10px] text-ink-faint">{p.tag}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Importe libre + mensaje opcional */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label htmlFor="donate-custom" className="mb-1 block text-[11px] font-medium text-ink-soft">
-                    Otra cantidad (EUR)
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="donate-custom"
-                      type="number"
-                      min="1"
-                      max="500"
-                      step="1"
-                      inputMode="numeric"
-                      value={customEuros}
-                      onChange={(e) => setCustomEuros(e.target.value)}
-                      placeholder="Ej. 15"
-                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 pr-7 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
-                    />
-                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-ink-faint">
-                      €
-                    </span>
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-paper p-2.5 text-center">
+                  <div>
+                    <p className="font-mono text-xs font-bold text-ink">3 €</p>
+                    <p className="text-[10.5px] text-ink-faint">Un café</p>
+                  </div>
+                  <div className="border-x border-line">
+                    <p className="font-mono text-xs font-bold text-accent-ink">5 €</p>
+                    <p className="text-[10.5px] text-ink-faint">Sugerido</p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-xs font-bold text-ink">Libre</p>
+                    <p className="text-[10.5px] text-ink-faint">Tú eliges</p>
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="donate-note" className="mb-1 block text-[11px] font-medium text-ink-soft">
-                    Nota opcional (campus / ánimo)
+                <div className="space-y-2.5 pt-1">
+                  <a
+                    href={SAFE_PAYMENT_LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-accent-hover"
+                  >
+                    <Sparkles size={15} />
+                    <span>Donar voluntariamente con Stripe</span>
+                    <ExternalLink size={13} className="opacity-80" />
+                  </a>
+
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-ink-faint">
+                    <ShieldCheck size={13} className="text-ok shrink-0" />
+                    <span>Pago seguro gestionado por Stripe · Nunca guardamos tus datos bancarios</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleDonate} className="space-y-4 p-5">
+                <p className="text-xs sm:text-[13px] leading-relaxed text-ink-soft">
+                  Todo el contenido —los 56 ejercicios, el Palacio 3D, Libft, Fundamentos y el simulador— es y seguirá siendo{' '}
+                  <strong className="font-semibold text-ink">totalmente gratis</strong>. Si la plataforma te ha ayudado y
+                  quieres aportar algo, ayudas a cubrir servidores, compiladores, API de IA y nuevas mejoras.
+                </p>
+
+                {/* Presets de importe */}
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
+                    Elige un aporte puntual
                   </label>
-                  <input
-                    id="donate-note"
-                    type="text"
-                    maxLength={140}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ej. ¡Aprobé Rank 02 en 42 Madrid!"
-                    className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
-                  />
+                  <div className="grid grid-cols-4 gap-2">
+                    {PRESETS.map((p) => {
+                      const active = !customEuros.trim() && selectedEuros === p.euros
+                      return (
+                        <button
+                          key={p.euros}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEuros(p.euros)
+                            setCustomEuros('')
+                          }}
+                          className={clsx(
+                            'flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 transition-all',
+                            active
+                              ? 'border-accent bg-accent-soft text-accent-ink shadow-2xs'
+                              : 'border-line bg-paper text-ink hover:border-line-strong hover:bg-sunk'
+                          )}
+                        >
+                          <span className="font-mono text-sm font-bold">{p.label}</span>
+                          <span className="mt-0.5 text-[10px] text-ink-faint">{p.tag}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              {errorMsg && (
-                <div className="rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-xs leading-relaxed text-warn">
-                  {errorMsg}
-                </div>
-              )}
-
-              {/* Acción Stripe */}
-              <div className="space-y-2.5 pt-1">
-                <button
-                  type="submit"
-                  disabled={!validAmount || loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 size={15} className="animate-spin" />
-                      <span>Conectando con Stripe…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={15} />
-                      <span>
-                        Donar {validAmount ? `${effectiveEuros} €` : ''} con Stripe
+                {/* Importe libre + mensaje opcional */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label htmlFor="donate-custom" className="mb-1 block text-[11px] font-medium text-ink-soft">
+                      Otra cantidad (EUR)
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="donate-custom"
+                        type="number"
+                        min="1"
+                        max="500"
+                        step="1"
+                        inputMode="numeric"
+                        value={customEuros}
+                        onChange={(e) => setCustomEuros(e.target.value)}
+                        placeholder="Ej. 15"
+                        className="w-full rounded-xl border border-line bg-paper px-3 py-2 pr-7 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+                      />
+                      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-ink-faint">
+                        €
                       </span>
-                      <ExternalLink size={13} className="opacity-80" />
-                    </>
-                  )}
-                </button>
+                    </div>
+                  </div>
 
-                <div className="flex items-center justify-center gap-1.5 text-[11px] text-ink-faint">
-                  <ShieldCheck size={13} className="text-ok shrink-0" />
-                  <span>Pago seguro gestionado por Stripe · Nunca guardamos tus datos bancarios</span>
+                  <div>
+                    <label htmlFor="donate-note" className="mb-1 block text-[11px] font-medium text-ink-soft">
+                      Nota opcional (campus / ánimo)
+                    </label>
+                    <input
+                      id="donate-note"
+                      type="text"
+                      maxLength={140}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Ej. ¡Aprobé Rank 02 en 42 Madrid!"
+                      className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+                    />
+                  </div>
                 </div>
-              </div>
-            </form>
+
+                {errorMsg && (
+                  <div className="rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-xs leading-relaxed text-warn">
+                    {errorMsg}
+                  </div>
+                )}
+
+                {/* Acción Stripe */}
+                <div className="space-y-2.5 pt-1">
+                  <button
+                    type="submit"
+                    disabled={!validAmount || loading}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-card transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" />
+                        <span>Conectando con Stripe…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={15} />
+                        <span>
+                          Donar {validAmount ? `${effectiveEuros} €` : ''} con Stripe
+                        </span>
+                        <ExternalLink size={13} className="opacity-80" />
+                      </>
+                    )}
+                  </button>
+
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-ink-faint">
+                    <ShieldCheck size={13} className="text-ok shrink-0" />
+                    <span>Pago seguro gestionado por Stripe · Nunca guardamos tus datos bancarios</span>
+                  </div>
+                </div>
+              </form>
+            )}
           </motion.div>
         </div>
       )}
