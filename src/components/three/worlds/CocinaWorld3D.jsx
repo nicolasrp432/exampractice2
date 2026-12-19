@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { COCINA_SCENES, createCharTile, smoothstep } from '../dioramas/cocinaScenes'
+import { createStationAuraVfx, createFocusSpotlightRig } from './palaceVfx'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CocinaWorld3D · Mundo 3D Completo y Recorrible · Nivel 1: La Cocina
@@ -2544,6 +2545,7 @@ export default function CocinaWorld3D({
 
     // Construir las 12 estaciones (grupos anclados + utilería 3D + marcadores + volúmenes clicables)
     const animators = createStationAnimators(scene)
+    const focusLight = createFocusSpotlightRig(scene)
     const stationRuntimes = []
     const interactiveMeshes = []
     const clonedMaterials = []
@@ -2581,6 +2583,7 @@ export default function CocinaWorld3D({
 
       const anim = animators[st.id]
       const animState = anim ? anim.setup(stationGroup, rig) : {}
+      const auraVfx = createStationAuraVfx(stationGroup, st.accent)
 
       // Marcador flotante sutil encima de la estación (en coordenadas mundo para escala uniforme)
       const marker = createStationMarker(st)
@@ -2611,6 +2614,7 @@ export default function CocinaWorld3D({
         rig,
         anim,
         animState,
+        auraVfx,
         marker,
         markerBaseY: st.anchor[1] + st.markerY,
       })
@@ -3023,12 +3027,18 @@ export default function CocinaWorld3D({
 
         // Actualizar píldora flotante sutil (resalta al hacer hover o foco)
         const highlighted = id === hoveredStationId || isHudTarget
+        rt.auraVfx?.update(elapsed + i * 0.43, highlighted)
         rt.marker.setActive(highlighted)
         const targetScale = highlighted ? 1.14 : curMode === 'overview' ? 1.0 : 0.88
         rt.marker.sprite.scale.set(1.36 * targetScale, 0.34 * targetScale, 1)
         rt.marker.sprite.position.y =
           rt.markerBaseY + Math.sin(elapsed * 2.1 + i * 0.9) * 0.045
       }
+
+      const spotId = hoveredStationId || (curMode === 'focus' ? focusedIdRef.current : null)
+      const spotSt = spotId ? STATION_BY_ID[spotId] : null
+      focusLight.setTarget(spotSt?.anchor, spotSt?.accent, Boolean(spotSt))
+      focusLight.update(dt)
 
       renderer.render(scene, camera)
     }
@@ -3053,7 +3063,7 @@ export default function CocinaWorld3D({
           obj.userData.extraTextures.forEach((t) => t.dispose())
         }
         if (obj.userData?.isSharedGltf) return
-        if (obj.geometry) obj.geometry.dispose()
+        if (obj.geometry && !obj.userData?.isSharedGeo) obj.geometry.dispose()
         if (obj.material) {
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
           mats.forEach((m) => {

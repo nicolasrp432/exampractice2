@@ -30,6 +30,7 @@ import {
   GARAJE_STATION_BY_ID,
   createGarajeAnimators,
 } from './garajeScenes'
+import { createStationAuraVfx, createFocusSpotlightRig } from './palaceVfx'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    GarajeWorld3D · Mundo 3D Completo y Recorrible · Nivel 4: El Garaje
@@ -325,6 +326,7 @@ export default function GarajeWorld3D({
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     const animators = createGarajeAnimators()
+    const focusLight = createFocusSpotlightRig(scene)
     const stationRuntimes = []
     const interactiveMeshes = []
 
@@ -355,6 +357,7 @@ export default function GarajeWorld3D({
 
       const anim = animators[st.id]
       const animState = anim ? anim.setup(stationGroup, rig) : {}
+      const auraVfx = createStationAuraVfx(stationGroup, st.accent)
 
       const marker = createStationMarker(st)
       marker.sprite.position.set(st.anchor[0], st.anchor[1] + st.markerY, st.anchor[2])
@@ -377,6 +380,7 @@ export default function GarajeWorld3D({
         rig,
         anim,
         animState,
+        auraVfx,
         marker,
         markerBaseY: st.anchor[1] + st.markerY,
       })
@@ -721,6 +725,7 @@ export default function GarajeWorld3D({
         }
 
         const isHighlighted = rt.def.id === activeHudId || rt.def.id === hoveredStationId
+        rt.auraVfx?.update(elapsed + i * 0.43, isHighlighted)
         rt.marker.setActive(isHighlighted)
         rt.marker.sprite.position.y =
           rt.markerBaseY + Math.sin(elapsed * 2.4 + i) * 0.045 + (isHighlighted ? 0.08 : 0)
@@ -731,6 +736,11 @@ export default function GarajeWorld3D({
           setActivePhase(phaseIdx)
         }
       }
+
+      const spotId = activeHudId || hoveredStationId
+      const spotSt = spotId ? GARAJE_STATION_BY_ID[spotId] : null
+      focusLight.setTarget(spotSt?.anchor, spotSt?.accent, Boolean(spotSt))
+      focusLight.update(dt)
 
       renderer.render(scene, camera)
     }

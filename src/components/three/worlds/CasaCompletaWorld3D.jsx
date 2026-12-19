@@ -40,6 +40,7 @@ import {
   GARAJE_STATIONS,
   createGarajeAnimators,
 } from './garajeScenes'
+import { createStationAuraVfx, createFocusSpotlightRig } from './palaceVfx'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CasaCompletaWorld3D · Palacio de la Memoria Completo (4 Salas · 56 Loci)
@@ -727,6 +728,7 @@ export default function CasaCompletaWorld3D({
       dormitorio: createDormitorioAnimators(),
       garaje: createGarajeAnimators(),
     }
+    const focusLight = createFocusSpotlightRig(scene)
 
     const stationRuntimes = []
     const interactiveMeshes = []
@@ -759,6 +761,7 @@ export default function CasaCompletaWorld3D({
 
       const anim = animatorsByRoom[st.roomId]?.[st.id]
       const animState = anim ? anim.setup(stationGroup, rig) : {}
+      const auraVfx = createStationAuraVfx(stationGroup, st.accent)
 
       const marker = createStationMarker(st)
       marker.sprite.position.set(
@@ -785,6 +788,7 @@ export default function CasaCompletaWorld3D({
         rig,
         anim,
         animState,
+        auraVfx,
         marker,
         markerBaseY: st.worldAnchor[1] + st.markerY,
       })
@@ -1167,6 +1171,7 @@ export default function CasaCompletaWorld3D({
         }
 
         const isHighlighted = rt.def.id === activeHudId || rt.def.id === hoveredStationId
+        rt.auraVfx?.update(elapsed + i * 0.29, isHighlighted)
         rt.marker.setActive(isHighlighted)
         rt.marker.sprite.position.y =
           rt.markerBaseY + Math.sin(elapsed * 2.2 + i) * 0.04 + (isHighlighted ? 0.08 : 0)
@@ -1177,6 +1182,11 @@ export default function CasaCompletaWorld3D({
           setActivePhase(phaseIdx)
         }
       }
+
+      const spotId = activeHudId || hoveredStationId
+      const spotSt = spotId ? HOUSE_STATION_BY_ID[spotId] : null
+      focusLight.setTarget(spotSt?.worldAnchor, spotSt?.accent, Boolean(spotSt))
+      focusLight.update(dt)
 
       renderer.render(scene, camera)
     }

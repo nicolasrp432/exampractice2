@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { smoothstep as _smoothstep } from '../dioramas/cocinaScenes'
+import { createRichTile as makeTile } from './palaceVfx'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    garajeScenes.js · 10 estaciones y animaciones PBR del Garaje
@@ -7,83 +8,6 @@ import { smoothstep as _smoothstep } from '../dioramas/cocinaScenes'
    ──────────────────────────────────────────────────────────────────────────── */
 
 const smoothstep = (x) => _smoothstep(0, 1, x)
-
-const SHARED_TILE_BOX_GEO = new THREE.BoxGeometry(0.4, 0.4, 0.1)
-const SHARED_TILE_FACE_GEO = new THREE.PlaneGeometry(0.36, 0.36)
-
-function makeTileFaceTex(char, bg, border) {
-  const c = document.createElement('canvas')
-  c.width = 128
-  c.height = 128
-  const ctx = c.getContext('2d')
-  const grad = ctx.createLinearGradient(0, 0, 0, 128)
-  grad.addColorStop(0, bg)
-  grad.addColorStop(1, '#0f172a')
-  ctx.fillStyle = grad
-  ctx.beginPath()
-  ctx.roundRect(4, 4, 120, 120, 18)
-  ctx.fill()
-
-  ctx.strokeStyle = border
-  ctx.lineWidth = 6
-  ctx.stroke()
-
-  const label = String(char)
-  const fs = label.length >= 5 ? 22 : label.length === 4 ? 28 : label.length === 3 ? 36 : label.length === 2 ? 46 : 62
-  ctx.fillStyle = '#ffffff'
-  ctx.font = `800 ${fs}px "JetBrains Mono", ui-monospace, monospace`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(label, 64, 66)
-
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.needsUpdate = true
-  return tex
-}
-
-function makeTile(char, { bg = '#1e293b', border = '#38bdf8', size = 0.28 } = {}) {
-  const group = new THREE.Group()
-  const s = size / 0.4
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(border),
-    emissive: new THREE.Color(border),
-    emissiveIntensity: 0.16,
-    roughness: 0.24,
-    metalness: 0.25,
-  })
-  const body = new THREE.Mesh(SHARED_TILE_BOX_GEO, bodyMat)
-  body.userData.isSharedGeo = true
-  body.scale.setScalar(s)
-  group.add(body)
-
-  const faceTex = makeTileFaceTex(char, bg, border)
-  const faceMat = new THREE.MeshStandardMaterial({
-    map: faceTex,
-    roughness: 0.18,
-    metalness: 0.08,
-    emissive: new THREE.Color(border),
-    emissiveIntensity: 0.08,
-  })
-  const front = new THREE.Mesh(SHARED_TILE_FACE_GEO, faceMat)
-  front.userData.isSharedGeo = true
-  front.scale.setScalar(s)
-  front.position.z = 0.052 * s
-  const back = new THREE.Mesh(SHARED_TILE_FACE_GEO, faceMat)
-  back.userData.isSharedGeo = true
-  back.scale.setScalar(s)
-  back.rotation.y = Math.PI
-  back.position.z = -0.052 * s
-  group.add(front, back)
-
-  return {
-    mesh: group,
-    setHighlight: (on) => {
-      bodyMat.emissiveIntensity = on ? 0.85 : 0.16
-      faceMat.emissiveIntensity = on ? 0.36 : 0.08
-    },
-  }
-}
 
 function idleBob(rig, t, amp = 0.03, speed = 2.6) {
   if (!rig?.loaded || !rig.body) return
