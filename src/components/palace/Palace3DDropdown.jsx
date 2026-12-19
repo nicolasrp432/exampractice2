@@ -21,15 +21,16 @@ import { personaDe } from '@/data/exercisePersonas'
 import { locusDe, PALACE_ROOM_ORDER } from '@/data/palaceLoci'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import LeccionDelEjercicio from '@/components/lesson/LeccionDelEjercicio'
-import { hasRealDiorama } from '@/components/three/dioramas/dioramaRegistry'
 import RoomIcon, { PALACE_ROOMS, PALACE_ROOM_BY_ID } from './RoomIcon'
 
 const Palace3DScene = lazy(() => import('@/components/three/Palace3DScene'))
 const CocinaWorld3D = lazy(() => import('@/components/three/worlds/CocinaWorld3D'))
 const SalonWorld3D = lazy(() => import('@/components/three/worlds/SalonWorld3D'))
 const DormitorioWorld3D = lazy(() => import('@/components/three/worlds/DormitorioWorld3D'))
+const GarajeWorld3D = lazy(() => import('@/components/three/worlds/GarajeWorld3D'))
+const CasaCompletaWorld3D = lazy(() => import('@/components/three/worlds/CasaCompletaWorld3D'))
 
-const UNIFIED_WORLD_ROOMS = new Set(['cocina', 'salon', 'dormitorio'])
+const UNIFIED_WORLD_ROOMS = new Set(['all', 'cocina', 'salon', 'dormitorio', 'garaje'])
 
 const LEVEL_TO_ROOM = { 1: 'cocina', 2: 'salon', 3: 'dormitorio', 4: 'garaje' }
 const ROOM_RANK = Object.fromEntries(PALACE_ROOM_ORDER.map((r, i) => [r, i]))
@@ -106,10 +107,17 @@ export default function Palace3DDropdown({
 
   const selectedStatus = ejercicios[selectedExercise?.id]?.estado || 'no_iniciado'
   const selectedRoomObj = PALACE_ROOM_BY_ID[LEVEL_TO_ROOM[selectedExercise?.nivel] || 'cocina']
+  const isCasaCompletaActive = showRoomWorld && activeRoom === 'all'
   const isCocinaWorldActive = showRoomWorld && activeRoom === 'cocina'
   const isSalonWorldActive = showRoomWorld && activeRoom === 'salon'
   const isDormitorioWorldActive = showRoomWorld && activeRoom === 'dormitorio'
-  const isRoomWorldActive = isCocinaWorldActive || isSalonWorldActive || isDormitorioWorldActive
+  const isGarajeWorldActive = showRoomWorld && activeRoom === 'garaje'
+  const isRoomWorldActive =
+    isCasaCompletaActive ||
+    isCocinaWorldActive ||
+    isSalonWorldActive ||
+    isDormitorioWorldActive ||
+    isGarajeWorldActive
 
   const handleRoomSwitch = (roomId) => {
     setActiveRoom(roomId)
@@ -134,20 +142,7 @@ export default function Palace3DDropdown({
   }
 
   const toggleRoomWorld = () => {
-    if (isRoomWorldActive) {
-      setShowRoomWorld(false)
-      return
-    }
-    const targetRoom = UNIFIED_WORLD_ROOMS.has(activeRoom) ? activeRoom : 'dormitorio'
-    const targetLevel = targetRoom === 'dormitorio' ? 3 : targetRoom === 'salon' ? 2 : 1
-    setActiveRoom(targetRoom)
-    if (selectedExercise?.nivel !== targetLevel) {
-      const firstEx = catalogo
-        .filter((e) => e.nivel === targetLevel)
-        .sort((a, b) => locusDe(a.id).order - locusDe(b.id).order)[0]
-      if (firstEx) setSelectedId(firstEx.id)
-    }
-    setShowRoomWorld(true)
+    setShowRoomWorld((v) => !v)
   }
 
   const startLociWalkthrough = () => {
@@ -282,14 +277,16 @@ export default function Palace3DDropdown({
                     <Box size={14} />
                     <span>
                       {isRoomWorldActive
-                        ? 'Mapa del Palacio (4 salas)'
+                        ? 'Mapa esquemático 3D'
+                        : activeRoom === 'all'
+                        ? 'Casa Completa 3D (56 escenas)'
                         : activeRoom === 'cocina'
                         ? 'Mundo 3D Cocina (12 escenas)'
                         : activeRoom === 'salon'
                         ? 'Mundo 3D Salón (19 escenas)'
                         : activeRoom === 'dormitorio'
                         ? 'Mundo 3D Dormitorio (15 escenas)'
-                        : 'Mundo 3D · Dormitorio Completo'}
+                        : 'Mundo 3D Garaje (10 escenas)'}
                     </span>
                   </button>
 
@@ -332,7 +329,14 @@ export default function Palace3DDropdown({
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
                 <div className={clsx(showCanvas ? 'xl:col-span-7' : 'xl:col-span-12', 'min-w-0 space-y-2.5')}>
                   <Suspense fallback={<CargandoPalacio3D />}>
-                    {isCocinaWorldActive ? (
+                    {isCasaCompletaActive ? (
+                      <CasaCompletaWorld3D
+                        selectedId={selectedExercise?.id}
+                        focusNonce={worldFocusNonce}
+                        onSelectExercise={(id) => handlePickExercise(id, 'all')}
+                        height={540}
+                      />
+                    ) : isCocinaWorldActive ? (
                       <CocinaWorld3D
                         selectedId={selectedExercise?.id}
                         focusNonce={worldFocusNonce}
@@ -351,6 +355,13 @@ export default function Palace3DDropdown({
                         selectedId={selectedExercise?.id}
                         focusNonce={worldFocusNonce}
                         onSelectExercise={(id) => handlePickExercise(id, 'dormitorio')}
+                        height={540}
+                      />
+                    ) : isGarajeWorldActive ? (
+                      <GarajeWorld3D
+                        selectedId={selectedExercise?.id}
+                        focusNonce={worldFocusNonce}
+                        onSelectExercise={(id) => handlePickExercise(id, 'garaje')}
                         height={540}
                       />
                     ) : (
@@ -384,13 +395,13 @@ export default function Palace3DDropdown({
                         const isSel = ex.id === selectedExercise?.id
                         const done = ejercicios[ex.id]?.estado === 'dominado'
                         const loc = locusDe(ex.id)
-                        const has3D = hasRealDiorama(ex.id) || ex.nivel === 2 || ex.nivel === 3
+                        const has3D = true
                         return (
                           <button
                             key={ex.id}
                             type="button"
                             onClick={() => {
-                              const targetRoom = LEVEL_TO_ROOM[ex.nivel]
+                              const targetRoom = activeRoom === 'all' ? 'all' : LEVEL_TO_ROOM[ex.nivel]
                               handlePickExercise(ex.id, targetRoom)
                               if (UNIFIED_WORLD_ROOMS.has(targetRoom)) {
                                 setWorldFocusNonce((n) => n + 1)

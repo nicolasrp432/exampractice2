@@ -1,0 +1,1097 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Sparkles,
+  Maximize2,
+  Minimize2,
+  Code2,
+  Loader2,
+  Eye,
+  Footprints,
+  Compass,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  MapPin,
+} from 'lucide-react'
+import clsx from 'clsx'
+import {
+  GARAJE_WORLD_MODEL_URL,
+  GARAJE_OVERVIEW_CAM,
+  GARAJE_STATIONS,
+  GARAJE_STATION_BY_ID,
+  createGarajeAnimators,
+} from './garajeScenes'
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   GarajeWorld3D · Mundo 3D Completo y Recorrible · Nivel 4: El Garaje
+
+   · Escenario arquitectónico único esculpido en Blender (`garaje_mundo.glb`,
+     12.8m × 9.6m) con los 10 personajes esculpidos y sus 10 algoritmos en C
+     animándose simultáneamente a 60fps en sus puestos del taller.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+const glbCache = new Map()
+const sharedLoader = new GLTFLoader()
+
+function loadCachedGlb(url) {
+  if (!glbCache.has(url)) {
+    glbCache.set(
+      url,
+      new Promise((resolve, reject) => {
+        sharedLoader.load(url, resolve, undefined, reject)
+      })
+    )
+  }
+  return glbCache.get(url)
+}
+
+function findByPrefix(root, prefix) {
+  let found = null
+  root.traverse((obj) => {
+    if (!found && obj.name && obj.name.startsWith(prefix)) found = obj
+  })
+  return found
+}
+
+function isDarkMode() {
+  return typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+}
+
+function makeMarkerTexture(order, locus, accentHex, active = false) {
+  const c = document.createElement('canvas')
+  c.width = 320
+  c.height = 84
+  const ctx = c.getContext('2d')
+  ctx.clearRect(0, 0, 320, 84)
+  ctx.fillStyle = active ? '#171923' : 'rgba(23, 25, 35, 0.86)'
+  ctx.beginPath()
+  ctx.roundRect(6, 6, 308, 72, 22)
+  ctx.fill()
+  ctx.strokeStyle = active ? accentHex : 'rgba(255, 255, 255, 0.24)'
+  ctx.lineWidth = active ? 5 : 3
+  ctx.stroke()
+  ctx.fillStyle = accentHex
+  ctx.beginPath()
+  ctx.arc(40, 42, 21, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#ffffff'
+  ctx.font = '800 22px "JetBrains Mono", ui-monospace, monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(String(order), 40, 43)
+  ctx.fillStyle = '#fffdf8'
+  ctx.font = '800 22px system-ui, -apple-system, sans-serif'
+  ctx.textAlign = 'left'
+  const text = locus.length > 17 ? `${locus.slice(0, 16)}…` : locus
+  ctx.fillText(text, 74, 43)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+function createStationMarker(st) {
+  let active = false
+  const tex = makeMarkerTexture(st.order, st.locus, st.accent, false)
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true, opacity: 0.92 })
+  const sprite = new THREE.Sprite(mat)
+  sprite.scale.set(1.22, 0.32, 1)
+  sprite.userData.stationId = st.id
+  sprite.renderOrder = 10
+  const setActive = (next) => {
+    if (next === active) return
+    active = next
+    const nextTex = makeMarkerTexture(st.order, st.locus, st.accent, active)
+    mat.map?.dispose()
+    mat.map = nextTex
+    mat.needsUpdate = true
+    sprite.scale.set(active ? 1.42 : 1.22, active ? 0.37 : 0.32, 1)
+  }
+  return { sprite, setActive }
+}
+
+function clampGarajeWalkPosition(x, z) {
+  let nx = Math.max(-5.1, Math.min(5.0, x))
+  let nz = Math.max(-3.1, Math.min(4.0, z))
+  // Evitar atravesar la cinta (-1.45, 1.35) y la mesa del mecánico (1.95, 1.35)
+  if (nx > -2.75 && nx < -0.15 && nz > 0.65 && nz < 2.05) {
+    nz = nz > 1.35 ? 2.05 : 0.65
+  }
+  if (nx > 0.75 && nx < 3.15 && nz > 0.65 && nz < 2.05) {
+    nz = nz > 1.35 ? 2.05 : 0.65
+  }
+  return [nx, nz]
+}
+
+export default function GarajeWorld3D({
+  selectedId = 'ft_itoa',
+  focusNonce = 0,
+  onSelectExercise,
+  height = 540,
+}) {
+  const wrapperRef = useRef(null)
+  const containerRef = useRef(null)
+
+  const [mode, setMode] = useState('overview')
+  const [focusedId, setFocusedId] = useState(
+    GARAJE_STATION_BY_ID[selectedId] ? selectedId : 'ft_itoa'
+  )
+  const [nearbyId, setNearbyId] = useState(null)
+  const [playing, setPlaying] = useState(true)
+  const [speed, setSpeed] = useState(1)
+  const [activePhase, setActivePhase] = useState(0)
+  const [autoTour, setAutoTour] = useState(false)
+  const [worldReady, setWorldReady] = useState(false)
+  const [loadedCount, setLoadedCount] = useState(0)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+  const focusedIdRef = useRef(focusedId)
+  focusedIdRef.current = focusedId
+  const playingRef = useRef(playing)
+  playingRef.current = playing
+  const speedRef = useRef(speed)
+  speedRef.current = speed
+  const autoTourRef = useRef(autoTour)
+  autoTourRef.current = autoTour
+  const onSelectRef = useRef(onSelectExercise)
+  onSelectRef.current = onSelectExercise
+
+  const camGoalRef = useRef({ ...GARAJE_OVERVIEW_CAM })
+  const walkRef = useRef({ x: 0.0, y: 1.58, z: 3.55, yaw: 0.0, pitch: -0.04 })
+  const keysRef = useRef({ f: false, b: false, l: false, r: false })
+  const phaseJumpRef = useRef(null)
+  const lastExternalIdRef = useRef(selectedId)
+
+  const hudStation = useMemo(() => {
+    if (mode === 'focus') return GARAJE_STATION_BY_ID[focusedId] || GARAJE_STATIONS[0]
+    if (mode === 'walk' && nearbyId) return GARAJE_STATION_BY_ID[nearbyId] || null
+    return null
+  }, [mode, focusedId, nearbyId])
+
+  const hudPhaseMeta = useMemo(() => {
+    if (!hudStation) return null
+    return hudStation.phases[activePhase] || hudStation.phases[0]
+  }, [hudStation, activePhase])
+
+  const focusStation = (id, { notifyParent = true, stopTour = true } = {}) => {
+    const st = GARAJE_STATION_BY_ID[id]
+    if (!st) return
+    if (stopTour) setAutoTour(false)
+    setFocusedId(st.id)
+    setMode('focus')
+    camGoalRef.current = { ...st.cam }
+    if (notifyParent) {
+      lastExternalIdRef.current = st.id
+      onSelectRef.current?.(st.id)
+    }
+  }
+
+  const goOverview = () => {
+    setAutoTour(false)
+    setMode('overview')
+    camGoalRef.current = { ...GARAJE_OVERVIEW_CAM }
+  }
+
+  const enterWalkMode = () => {
+    setAutoTour(false)
+    setMode('walk')
+  }
+
+  const stepStation = (delta) => {
+    const idx = GARAJE_STATIONS.findIndex((s) => s.id === focusedIdRef.current)
+    const nextIdx =
+      ((idx < 0 ? 0 : idx) + delta + GARAJE_STATIONS.length) % GARAJE_STATIONS.length
+    focusStation(GARAJE_STATIONS[nextIdx].id, { notifyParent: true, stopTour: true })
+  }
+
+  const jumpToPhase = (phaseIdx) => {
+    const st = hudStation
+    if (!st) return
+    let acc = 0
+    for (let i = 0; i < phaseIdx; i += 1) acc += st.phases[i].duration
+    phaseJumpRef.current = acc + 0.05
+    setActivePhase(phaseIdx)
+  }
+
+  useEffect(() => {
+    if (!selectedId || !GARAJE_STATION_BY_ID[selectedId]) return
+    if (selectedId === lastExternalIdRef.current && focusNonce === 0) return
+    lastExternalIdRef.current = selectedId
+    if (focusNonce > 0 || modeRef.current === 'focus') {
+      focusStation(selectedId, { notifyParent: false, stopTour: true })
+    } else {
+      setFocusedId(selectedId)
+    }
+  }, [selectedId, focusNonce])
+
+  useEffect(() => {
+    if (!autoTour) return
+    if (modeRef.current !== 'focus') {
+      focusStation(focusedIdRef.current || 'ft_itoa', { notifyParent: true, stopTour: false })
+    }
+    const timer = window.setInterval(() => {
+      const idx = GARAJE_STATIONS.findIndex((s) => s.id === focusedIdRef.current)
+      const nextIdx = ((idx < 0 ? 0 : idx) + 1) % GARAJE_STATIONS.length
+      focusStation(GARAJE_STATIONS[nextIdx].id, { notifyParent: true, stopTour: false })
+    }, 6400)
+    return () => window.clearInterval(timer)
+  }, [autoTour])
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(document.fullscreenElement === wrapperRef.current)
+    document.addEventListener('fullscreenchange', onFs)
+    return () => document.removeEventListener('fullscreenchange', onFs)
+  }, [])
+
+  const toggleFullscreen = async () => {
+    if (!wrapperRef.current) return
+    try {
+      if (document.fullscreenElement === wrapperRef.current) await document.exitFullscreen()
+      else await wrapperRef.current.requestFullscreen()
+    } catch {
+      setIsFullscreen((v) => !v)
+    }
+  }
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    let disposed = false
+
+    const w = el.clientWidth || 760
+    const h = el.clientHeight || height
+
+    const scene = new THREE.Scene()
+    const syncThemeBg = () => {
+      const dark = isDarkMode()
+      scene.background = new THREE.Color(dark ? 0x13161d : 0xe9e6e0)
+      scene.fog = new THREE.Fog(dark ? 0x13161d : 0xe9e6e0, 20, 40)
+    }
+    syncThemeBg()
+
+    const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80)
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    renderer.setSize(w, h)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = isDarkMode() ? 0.98 : 0.9
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    el.innerHTML = ''
+    el.appendChild(renderer.domElement)
+
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04)
+    scene.environment = envTarget.texture
+    scene.environmentIntensity = 0.44
+
+    const hemi = new THREE.HemisphereLight(0xfff6e8, 0x3b4252, 0.62)
+    scene.add(hemi)
+
+    const keyLight = new THREE.DirectionalLight(0xfff3dd, 1.42)
+    keyLight.position.set(5.2, 11.2, 7.5)
+    keyLight.castShadow = true
+    keyLight.shadow.mapSize.set(1024, 1024)
+    keyLight.shadow.camera.near = 1
+    keyLight.shadow.camera.far = 30
+    keyLight.shadow.camera.left = -8.5
+    keyLight.shadow.camera.right = 8.5
+    keyLight.shadow.camera.top = 8.5
+    keyLight.shadow.camera.bottom = -8.5
+    keyLight.shadow.bias = -0.0004
+    scene.add(keyLight)
+
+    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 0.46)
+    rimLight.position.set(-7.0, 6.2, -6.5)
+    scene.add(rimLight)
+
+    const themeObs = new MutationObserver(() => {
+      syncThemeBg()
+      renderer.toneMappingExposure = isDarkMode() ? 0.98 : 0.9
+    })
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+
+    const animators = createGarajeAnimators()
+    const stationRuntimes = []
+    const interactiveMeshes = []
+
+    GARAJE_STATIONS.forEach((st) => {
+      const totalCycle = st.phases.reduce((sum, p) => sum + p.duration, 0)
+
+      const stationGroup = new THREE.Group()
+      stationGroup.position.set(st.anchor[0], st.anchor[1], st.anchor[2])
+      stationGroup.rotation.y = st.rotY
+      stationGroup.scale.setScalar(st.scale)
+      scene.add(stationGroup)
+
+      const rig = {
+        loaded: false,
+        root: null,
+        body: null,
+        head: null,
+        armL: null,
+        armR: null,
+        rest: {
+          bodyPos: new THREE.Vector3(),
+          bodyRot: new THREE.Euler(),
+          headRot: new THREE.Euler(),
+          armLRot: new THREE.Euler(),
+          armRRot: new THREE.Euler(),
+        },
+      }
+
+      const anim = animators[st.id]
+      const animState = anim ? anim.setup(stationGroup, rig) : {}
+
+      const marker = createStationMarker(st)
+      marker.sprite.position.set(st.anchor[0], st.anchor[1] + st.markerY, st.anchor[2])
+      scene.add(marker.sprite)
+      interactiveMeshes.push(marker.sprite)
+
+      const hitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(st.hitBox.w, st.hitBox.h, st.hitBox.d),
+        new THREE.MeshBasicMaterial({ visible: false })
+      )
+      hitMesh.position.set(st.anchor[0], st.anchor[1] + st.hitBox.y, st.anchor[2])
+      hitMesh.userData.stationId = st.id
+      scene.add(hitMesh)
+      interactiveMeshes.push(hitMesh)
+
+      stationRuntimes.push({
+        def: st,
+        totalCycle,
+        group: stationGroup,
+        rig,
+        anim,
+        animState,
+        marker,
+        markerBaseY: st.anchor[1] + st.markerY,
+      })
+    })
+
+    loadCachedGlb(GARAJE_WORLD_MODEL_URL)
+      .then((worldGltf) => {
+        if (disposed) return
+        const worldClone = worldGltf.scene.clone(true)
+        worldClone.traverse((obj) => {
+          obj.userData.isSharedGltf = true
+          if (obj.isMesh) {
+            obj.castShadow = true
+            obj.receiveShadow = true
+          }
+        })
+        scene.add(worldClone)
+        setWorldReady(true)
+      })
+      .catch(() => {
+        if (!disposed) setWorldReady(true)
+      })
+
+    let loaded = 0
+    stationRuntimes.forEach((rt) => {
+      loadCachedGlb(rt.def.modelUrl)
+        .then((gltf) => {
+          if (disposed) return
+          const actorClone = gltf.scene.clone(true)
+          actorClone.traverse((obj) => {
+            obj.userData.isSharedGltf = true
+            if (obj.isMesh) {
+              obj.castShadow = true
+              obj.receiveShadow = true
+            }
+          })
+          actorClone.updateMatrixWorld(true)
+          const box = new THREE.Box3().setFromObject(actorClone)
+          if (!box.isEmpty()) {
+            const center = box.getCenter(new THREE.Vector3())
+            actorClone.position.set(-center.x, -box.min.y, -center.z)
+          }
+          rt.group.add(actorClone)
+          actorClone.updateMatrixWorld(true)
+
+          const rig = rt.rig
+          rig.root = actorClone
+          rig.body = findByPrefix(actorClone, 'char_body') || actorClone
+          rig.head = findByPrefix(actorClone, 'char_head')
+          rig.armL = findByPrefix(actorClone, 'char_arm_L')
+          rig.armR = findByPrefix(actorClone, 'char_arm_R')
+          rig.rest = {
+            bodyPos: rig.body ? rig.body.position.clone() : new THREE.Vector3(),
+            bodyRot: rig.body ? rig.body.rotation.clone() : new THREE.Euler(),
+            headRot: rig.head ? rig.head.rotation.clone() : new THREE.Euler(),
+            armLRot: rig.armL ? rig.armL.rotation.clone() : new THREE.Euler(),
+            armRRot: rig.armR ? rig.armR.rotation.clone() : new THREE.Euler(),
+          }
+          rig.loaded = true
+
+          loaded += 1
+          setLoadedCount(loaded)
+        })
+        .catch(() => {
+          if (!disposed) {
+            loaded += 1
+            setLoadedCount(loaded)
+          }
+        })
+    })
+
+    const camState = { ...camGoalRef.current }
+    const raycaster = new THREE.Raycaster()
+    const pointerNdc = new THREE.Vector2()
+    let hoveredStationId = null
+
+    let dragging = false
+    let pointerDownX = 0
+    let pointerDownY = 0
+    let lastX = 0
+    let lastY = 0
+    const activePointers = new Map()
+    let lastPinchDist = 0
+
+    const dom = renderer.domElement
+    dom.style.cursor = 'grab'
+    dom.style.touchAction = 'none'
+
+    const pickStationAt = (clientX, clientY) => {
+      const rect = dom.getBoundingClientRect()
+      if (!rect.width || !rect.height) return null
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointerNdc, camera)
+      const hits = raycaster.intersectObjects(interactiveMeshes, false)
+      return hits[0]?.object?.userData?.stationId || null
+    }
+
+    const onPointerDown = (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (activePointers.size === 2) {
+        const [p1, p2] = [...activePointers.values()]
+        lastPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y)
+        dragging = false
+        return
+      }
+      dragging = true
+      pointerDownX = e.clientX
+      pointerDownY = e.clientY
+      lastX = e.clientX
+      lastY = e.clientY
+      dom.style.cursor = 'grabbing'
+    }
+
+    const onPointerMove = (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      }
+      if (activePointers.size === 2) {
+        const [p1, p2] = [...activePointers.values()]
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y)
+        if (lastPinchDist > 0 && modeRef.current !== 'walk') {
+          camGoalRef.current.dist = Math.max(
+            2.2,
+            Math.min(18.0, camGoalRef.current.dist - (dist - lastPinchDist) * 0.025)
+          )
+        }
+        lastPinchDist = dist
+        return
+      }
+      if (!dragging) {
+        const hit = pickStationAt(e.clientX, e.clientY)
+        hoveredStationId = hit
+        dom.style.cursor = hit ? 'pointer' : 'grab'
+        return
+      }
+
+      const dx = e.clientX - lastX
+      const dy = e.clientY - lastY
+      lastX = e.clientX
+      lastY = e.clientY
+
+      if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 6 && autoTourRef.current) {
+        setAutoTour(false)
+      }
+
+      if (modeRef.current === 'walk') {
+        walkRef.current.yaw -= dx * 0.0055
+        walkRef.current.pitch = Math.max(-0.55, Math.min(0.45, walkRef.current.pitch - dy * 0.0045))
+      } else {
+        camGoalRef.current.yaw -= dx * 0.0072
+        camGoalRef.current.pitch = Math.max(0.08, Math.min(1.18, camGoalRef.current.pitch + dy * 0.0058))
+      }
+    }
+
+    const onPointerUp = (e) => {
+      const wasSingle = activePointers.size === 1
+      activePointers.delete(e.pointerId)
+      if (activePointers.size < 2) lastPinchDist = 0
+
+      if (dragging && wasSingle) {
+        const moveDist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY)
+        if (moveDist < 7) {
+          const hitId = pickStationAt(e.clientX, e.clientY)
+          if (hitId && GARAJE_STATION_BY_ID[hitId]) {
+            setAutoTour(false)
+            setFocusedId(hitId)
+            setMode('focus')
+            camGoalRef.current = { ...GARAJE_STATION_BY_ID[hitId].cam }
+            lastExternalIdRef.current = hitId
+            onSelectRef.current?.(hitId)
+          }
+        }
+      }
+
+      dragging = false
+      dom.style.cursor = hoveredStationId ? 'pointer' : 'grab'
+    }
+
+    const onWheel = (e) => {
+      if (modeRef.current === 'walk') return
+      e.preventDefault()
+      camGoalRef.current.dist = Math.max(
+        2.2,
+        Math.min(18.0, camGoalRef.current.dist + e.deltaY * 0.0075)
+      )
+    }
+
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      const k = e.key.toLowerCase()
+      const isMoveKey =
+        k === 'w' || k === 'a' || k === 's' || k === 'd' ||
+        e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+      if (!isMoveKey) return
+      if (modeRef.current !== 'walk' && (k === 'w' || k === 'a' || k === 's' || k === 'd')) {
+        setAutoTour(false)
+        setMode('walk')
+      }
+      if (modeRef.current === 'walk' || k === 'w' || k === 'a' || k === 's' || k === 'd') {
+        if (e.key.startsWith('Arrow')) e.preventDefault()
+        if (k === 'w' || e.key === 'ArrowUp') keysRef.current.f = true
+        if (k === 's' || e.key === 'ArrowDown') keysRef.current.b = true
+        if (k === 'a' || e.key === 'ArrowLeft') keysRef.current.l = true
+        if (k === 'd' || e.key === 'ArrowRight') keysRef.current.r = true
+      }
+    }
+
+    const onKeyUp = (e) => {
+      const k = e.key.toLowerCase()
+      if (k === 'w' || e.key === 'ArrowUp') keysRef.current.f = false
+      if (k === 's' || e.key === 'ArrowDown') keysRef.current.b = false
+      if (k === 'a' || e.key === 'ArrowLeft') keysRef.current.l = false
+      if (k === 'd' || e.key === 'ArrowRight') keysRef.current.r = false
+    }
+
+    dom.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    dom.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+
+    const ro = new ResizeObserver(() => {
+      const nw = el.clientWidth || 760
+      const nh = el.clientHeight || height
+      camera.aspect = nw / nh
+      camera.updateProjectionMatrix()
+      renderer.setSize(nw, nh)
+    })
+    ro.observe(el)
+
+    let raf = 0
+    let lastNow = performance.now()
+    let elapsed = 0
+    let lastHudPhase = -1
+    let lastHudId = null
+    let lastNearby = null
+
+    const animate = (now) => {
+      if (disposed) return
+      raf = requestAnimationFrame(animate)
+
+      const dt = Math.min(0.05, (now - lastNow) / 1000)
+      lastNow = now
+
+      if (phaseJumpRef.current !== null) {
+        elapsed = phaseJumpRef.current
+        phaseJumpRef.current = null
+      } else if (playingRef.current) {
+        elapsed += dt * speedRef.current
+      }
+
+      if (modeRef.current === 'walk') {
+        const keys = keysRef.current
+        const fwd = (keys.f ? 1 : 0) - (keys.b ? 1 : 0)
+        const strafe = (keys.r ? 1 : 0) - (keys.l ? 1 : 0)
+        if (fwd !== 0 || strafe !== 0) {
+          const moveSpeed = 3.6 * dt
+          const sy = Math.sin(walkRef.current.yaw)
+          const cy = Math.cos(walkRef.current.yaw)
+          const nextX = walkRef.current.x + (-sy * fwd + cy * strafe) * moveSpeed
+          const nextZ = walkRef.current.z + (-cy * fwd - sy * strafe) * moveSpeed
+          const [cx, cz] = clampGarajeWalkPosition(nextX, nextZ)
+          walkRef.current.x = cx
+          walkRef.current.z = cz
+        }
+        const bob = keys.f || keys.b || keys.l || keys.r ? Math.sin(now * 0.011) * 0.032 : 0
+        camera.position.set(walkRef.current.x, walkRef.current.y + bob, walkRef.current.z)
+        const lx = walkRef.current.x - Math.sin(walkRef.current.yaw) * Math.cos(walkRef.current.pitch)
+        const ly = walkRef.current.y + Math.sin(walkRef.current.pitch)
+        const lz = walkRef.current.z - Math.cos(walkRef.current.yaw) * Math.cos(walkRef.current.pitch)
+        camera.lookAt(lx, ly, lz)
+
+        let closest = null
+        let bestD = 3.2
+        for (let i = 0; i < GARAJE_STATIONS.length; i += 1) {
+          const s = GARAJE_STATIONS[i]
+          const d = Math.hypot(s.anchor[0] - walkRef.current.x, s.anchor[2] - walkRef.current.z)
+          if (d < bestD) {
+            bestD = d
+            closest = s.id
+          }
+        }
+        if (closest !== lastNearby) {
+          lastNearby = closest
+          setNearbyId(closest)
+          if (closest) {
+            lastExternalIdRef.current = closest
+            onSelectRef.current?.(closest)
+          }
+        }
+      } else {
+        const g = camGoalRef.current
+        const k = 1 - Math.exp(-dt * 6.5)
+        camState.tx += (g.tx - camState.tx) * k
+        camState.ty += (g.ty - camState.ty) * k
+        camState.tz += (g.tz - camState.tz) * k
+        camState.dist += (g.dist - camState.dist) * k
+        let dyaw = g.yaw - camState.yaw
+        while (dyaw > Math.PI) dyaw -= Math.PI * 2
+        while (dyaw < -Math.PI) dyaw += Math.PI * 2
+        camState.yaw += dyaw * k
+        camState.pitch += (g.pitch - camState.pitch) * k
+
+        const horiz = Math.cos(camState.pitch) * camState.dist
+        camera.position.set(
+          camState.tx + Math.sin(camState.yaw) * horiz,
+          camState.ty + Math.sin(camState.pitch) * camState.dist,
+          camState.tz + Math.cos(camState.yaw) * horiz
+        )
+        camera.lookAt(camState.tx, camState.ty, camState.tz)
+      }
+
+      const activeHudId =
+        modeRef.current === 'focus'
+          ? focusedIdRef.current
+          : modeRef.current === 'walk'
+          ? lastNearby
+          : null
+
+      for (let i = 0; i < stationRuntimes.length; i += 1) {
+        const rt = stationRuntimes[i]
+        const cycleT = elapsed % rt.totalCycle
+        let acc = 0
+        let phaseIdx = 0
+        let p = 0
+        for (let j = 0; j < rt.def.phases.length; j += 1) {
+          const dur = rt.def.phases[j].duration
+          if (cycleT < acc + dur || j === rt.def.phases.length - 1) {
+            phaseIdx = j
+            p = Math.max(0, Math.min(1, (cycleT - acc) / dur))
+            break
+          }
+          acc += dur
+        }
+
+        if (rt.anim) {
+          rt.anim.update(rt.animState, phaseIdx, p, elapsed + i * 0.43, rt.rig)
+        }
+
+        const isHighlighted = rt.def.id === activeHudId || rt.def.id === hoveredStationId
+        rt.marker.setActive(isHighlighted)
+        rt.marker.sprite.position.y =
+          rt.markerBaseY + Math.sin(elapsed * 2.4 + i) * 0.045 + (isHighlighted ? 0.08 : 0)
+
+        if (rt.def.id === activeHudId && (phaseIdx !== lastHudPhase || activeHudId !== lastHudId)) {
+          lastHudPhase = phaseIdx
+          lastHudId = activeHudId
+          setActivePhase(phaseIdx)
+        }
+      }
+
+      renderer.render(scene, camera)
+    }
+
+    raf = requestAnimationFrame(animate)
+
+    return () => {
+      disposed = true
+      cancelAnimationFrame(raf)
+      themeObs.disconnect()
+      ro.disconnect()
+      dom.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+      dom.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+
+      scene.traverse((obj) => {
+        if (obj.userData?.isSharedGltf) return
+        if (obj.geometry && !obj.userData?.isSharedGeo) obj.geometry.dispose()
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+          mats.forEach((m) => {
+            m.map?.dispose()
+            m.dispose()
+          })
+        }
+      })
+      envTarget.dispose()
+      pmrem.dispose()
+      renderer.dispose()
+    }
+  }, [height])
+
+  const setDpad = (dir, down) => {
+    keysRef.current[dir] = down
+  }
+
+  const loadingAll = !worldReady || loadedCount < GARAJE_STATIONS.length
+  const currentIdx = GARAJE_STATIONS.findIndex((s) => s.id === (hudStation?.id || focusedId))
+
+  return (
+    <div
+      ref={wrapperRef}
+      className={clsx(
+        'rounded-2xl border border-accent-line bg-surface shadow-soft overflow-hidden flex flex-col',
+        isFullscreen ? 'h-[100dvh] rounded-none' : ''
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunk/70 px-3 py-2">
+        <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 flex-wrap">
+          <button
+            type="button"
+            onClick={goOverview}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+              mode === 'overview'
+                ? 'bg-accent text-white shadow-2xs'
+                : 'text-ink-soft hover:text-ink hover:bg-sunk'
+            )}
+          >
+            <Eye size={12} />
+            <span>Garaje completo</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => focusStation(focusedId || 'ft_itoa', { notifyParent: true, stopTour: false })}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+              mode === 'focus'
+                ? 'bg-accent text-white shadow-2xs'
+                : 'text-ink-soft hover:text-ink hover:bg-sunk'
+            )}
+          >
+            <Compass size={12} />
+            <span>Enfoque Loci</span>
+          </button>
+          <button
+            type="button"
+            onClick={enterWalkMode}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+              mode === 'walk'
+                ? 'bg-accent text-white shadow-2xs'
+                : 'text-ink-soft hover:text-ink hover:bg-sunk'
+            )}
+          >
+            <Footprints size={12} />
+            <span>Caminar</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
+            <button
+              type="button"
+              onClick={() => stepStation(-1)}
+              title="Estación anterior"
+              className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
+            >
+              <ChevronLeft size={13} />
+              <span className="hidden sm:inline">Anterior</span>
+            </button>
+            <span className="px-2 font-mono text-[10.5px] font-bold text-ink">
+              #{currentIdx >= 0 ? currentIdx + 1 : 1}/{GARAJE_STATIONS.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => stepStation(1)}
+              title="Siguiente estación"
+              className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
+            >
+              <span className="hidden sm:inline">Siguiente</span>
+              <ChevronRight size={13} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setAutoTour((v) => !v)}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors',
+              autoTour
+                ? 'border-accent bg-accent text-white shadow-2xs'
+                : 'border-line bg-surface text-ink-soft hover:text-ink hover:border-line-strong'
+            )}
+          >
+            {autoTour ? <Pause size={12} /> : <Play size={12} />}
+            <span>Auto-tour</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title="Pantalla completa"
+            aria-label="Pantalla completa"
+            className="rounded-lg border border-line bg-surface p-1.5 text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={clsx('relative w-full min-h-0', isFullscreen ? 'flex-1' : '')}
+        style={isFullscreen ? undefined : { height }}
+      >
+        <div ref={containerRef} className="h-full w-full" />
+
+        {loadingAll && (
+          <div className="pointer-events-none absolute top-3 right-3 z-10 inline-flex items-center gap-2 rounded-xl border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 text-[11px] font-semibold text-ink shadow-sm">
+            <Loader2 size={13} className="animate-spin text-accent" />
+            <span>
+              {worldReady
+                ? `Cargando personajes 3D (${loadedCount}/${GARAJE_STATIONS.length})…`
+                : 'Cargando Garaje 3D esculpido…'}
+            </span>
+          </div>
+        )}
+
+        {hudStation && hudPhaseMeta && (
+          <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-10">
+            <div className="pointer-events-auto rounded-xl border border-accent-line/80 bg-surface/95 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft border border-accent-line px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-accent-ink shrink-0">
+                    <MapPin size={9} />
+                    #{hudStation.order} · {hudStation.locus}
+                  </span>
+                  <span className="text-[11px] font-bold text-ink truncate">
+                    {hudStation.character}
+                  </span>
+                </div>
+                {mode === 'focus' ? (
+                  <button
+                    type="button"
+                    onClick={goOverview}
+                    className="shrink-0 rounded-md border border-line bg-paper px-2 py-0.5 text-[10px] font-bold text-ink-soft hover:text-ink hover:border-line-strong transition-colors"
+                  >
+                    Vista general
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => focusStation(hudStation.id, { notifyParent: true, stopTour: true })}
+                    className="shrink-0 rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-95 transition-opacity"
+                  >
+                    Acercar
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <Sparkles size={13} className="text-accent shrink-0" />
+                <code className="font-mono text-xs sm:text-[13px] font-extrabold text-ink">
+                  {hudPhaseMeta.code}
+                </code>
+              </div>
+              <p className="mt-0.5 text-[11px] leading-snug text-ink-soft">
+                {hudPhaseMeta.caption}
+              </p>
+            </div>
+
+            {hudPhaseMeta.vars?.length > 0 && (
+              <div className="hidden lg:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/95 backdrop-blur-md px-2.5 py-1.5 font-mono text-[11px] shadow-sm">
+                {hudPhaseMeta.vars.map((item, idx) => (
+                  <span key={`${item.k}-${idx}`} className="inline-flex items-center gap-1 whitespace-nowrap">
+                    {idx > 0 && <span className="text-line-strong mr-0.5">·</span>}
+                    <span className={item.accent ? 'text-accent-ink font-semibold' : 'text-ink-faint'}>
+                      {item.k}:
+                    </span>
+                    <span className={item.accent ? 'font-extrabold text-accent-ink' : 'font-bold text-ink'}>
+                      {item.v}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {mode === 'walk' && (
+          <div className="absolute bottom-3 right-3 z-10 grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface/95 backdrop-blur-md p-1.5 shadow-md">
+            <span />
+            <button
+              type="button"
+              aria-label="Avanzar"
+              onPointerDown={() => setDpad('f', true)}
+              onPointerUp={() => setDpad('f', false)}
+              onPointerLeave={() => setDpad('f', false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
+            >
+              <ArrowUp size={15} />
+            </button>
+            <span />
+            <button
+              type="button"
+              aria-label="Izquierda"
+              onPointerDown={() => setDpad('l', true)}
+              onPointerUp={() => setDpad('l', false)}
+              onPointerLeave={() => setDpad('l', false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
+            >
+              <ArrowLeft size={15} />
+            </button>
+            <button
+              type="button"
+              aria-label="Retroceder"
+              onPointerDown={() => setDpad('b', true)}
+              onPointerUp={() => setDpad('b', false)}
+              onPointerLeave={() => setDpad('b', false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
+            >
+              <ArrowDown size={15} />
+            </button>
+            <button
+              type="button"
+              aria-label="Derecha"
+              onPointerDown={() => setDpad('r', true)}
+              onPointerUp={() => setDpad('r', false)}
+              onPointerLeave={() => setDpad('r', false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
+            >
+              <ArrowRight size={15} />
+            </button>
+          </div>
+        )}
+
+        {!hudStation && (
+          <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-xl border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 text-[11px] font-medium text-ink-soft shadow-sm">
+            Haz clic en cualquier personaje para acercarte · Arrastra para{' '}
+            {mode === 'walk' ? 'mirar' : 'orbitar'} · WASD para caminar
+          </div>
+        )}
+      </div>
+
+      {hudStation ? (
+        <div className="flex flex-col gap-2 border-t border-line bg-paper px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPlaying((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:opacity-95 transition-opacity"
+              >
+                {playing ? <Pause size={13} /> : <Play size={13} />}
+                <span>{playing ? 'Pausar' : 'Reproducir'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  jumpToPhase(0)
+                  setPlaying(true)
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink hover:border-line-strong transition-colors"
+              >
+                <RotateCcw size={13} />
+                <span>Reiniciar</span>
+              </button>
+            </div>
+
+            <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
+              {[0.7, 1, 1.5].map((sp) => (
+                <button
+                  key={sp}
+                  type="button"
+                  onClick={() => setSpeed(sp)}
+                  className={clsx(
+                    'rounded-md px-2 py-1 font-mono text-[10.5px] font-bold transition-colors',
+                    speed === sp ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'
+                  )}
+                >
+                  {sp}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Code2 size={13} className="text-ink-faint shrink-0 mr-0.5" />
+            {hudStation.phases.map((p) => {
+              const on = activePhase === p.id
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => jumpToPhase(p.id)}
+                  className={clsx(
+                    'shrink-0 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-all',
+                    on
+                      ? 'border-accent bg-accent-soft text-accent-ink shadow-2xs'
+                      : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
+                  )}
+                >
+                  {p.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper px-3 py-2 text-[11px] text-ink-soft">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-2 w-2 rounded-full bg-ok animate-pulse" />
+            <span className="font-semibold text-ink">10 personajes esculpidos vivos a la vez</span>
+            <span className="hidden sm:inline">· Garaje 3D completo (12.8m × 9.6m)</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPlaying((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink transition-colors"
+            >
+              {playing ? <Pause size={12} /> : <Play size={12} />}
+              <span>{playing ? 'Pausar mundo' : 'Reanudar mundo'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
