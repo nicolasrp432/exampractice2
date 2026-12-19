@@ -145,6 +145,7 @@ export default function CampayoMethodCard({ exercise }) {
               emoji={palacio.emoji || '✨'}
               alt={palacio.personaje || exercise?.nombre}
               size="lg"
+              variant="photo"
             />
             <div className="min-w-0 space-y-0.5">
               <p className="text-[13px] font-semibold text-ink">{palacio.personaje}</p>
