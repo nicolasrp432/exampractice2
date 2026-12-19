@@ -50,7 +50,7 @@ function PalaceView({ ejercicios }) {
       >
         {/* Banner arquitectónico de la habitación con render Nano Banana 3 */}
         <div className="relative overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
-          <div className="relative h-48 sm:h-56 w-full overflow-hidden">
+          <div className="relative min-h-[215px] sm:h-56 w-full overflow-hidden">
             {roomImg && (
               <img
                 src={roomImg}
@@ -520,12 +520,12 @@ export default function MemoryPalace() {
   return (
     <div className="px-3 py-4 sm:p-6 md:p-8 max-w-7xl w-full min-w-0 mx-auto min-h-screen overflow-x-hidden">
       {/* HEADER */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-6 mb-4 sm:mb-7">
         <div className="min-w-0">
-          <h1 className="text-3xl font-extrabold text-ink tracking-tight mb-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight mb-1 sm:mb-2">
             Palacio & Flashcards
           </h1>
-          <p className="text-ink-soft">
+          <p className="text-xs sm:text-sm text-ink-soft">
             Repasa conceptos de C, lógica de examen y mnemotecnia del Método de Loci en 3D con repetición espaciada.
           </p>
         </div>
@@ -538,7 +538,7 @@ export default function MemoryPalace() {
               type="button"
               onClick={() => updateMode(tab.id)}
               className={clsx(
-                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all relative whitespace-nowrap',
+                'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all relative whitespace-nowrap',
                 mode === tab.id ? 'text-ink' : 'text-ink-soft hover:text-ink'
               )}
             >

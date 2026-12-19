@@ -5,22 +5,14 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   Play,
   Pause,
-  RotateCcw,
-  Sparkles,
   Maximize2,
   Minimize2,
-  Code2,
   Loader2,
   Eye,
   Footprints,
   Compass,
   ChevronLeft,
   ChevronRight,
-  ArrowUp,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  MapPin,
   Home,
 } from 'lucide-react'
 import clsx from 'clsx'
@@ -41,6 +33,7 @@ import {
   createGarajeAnimators,
 } from './garajeScenes'
 import { createStationAuraVfx, createFocusSpotlightRig } from './palaceVfx'
+import { TouchWalkJoystick, CollapsibleLociHud, WorldStepBar } from './MobileWalkControls'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CasaCompletaWorld3D · Palacio de la Memoria Completo (4 Salas · 56 Loci)
@@ -496,9 +489,9 @@ export default function CasaCompletaWorld3D({
   onSelectRef.current = onSelectExercise
 
   const camGoalRef = useRef({ ...HOUSE_OVERVIEW_CAM })
-  // Posición inicial en el pasillo central mirando hacia Cocina y Salón
   const walkRef = useRef({ x: 0.0, y: 1.68, z: 0.25, yaw: 0.42, pitch: -0.04 })
   const keysRef = useRef({ f: false, b: false, l: false, r: false })
+  const joyRef = useRef({ fwd: 0, strafe: 0, turn: 0 })
   const phaseJumpRef = useRef(null)
   const lastExternalIdRef = useRef(selectedId)
 
@@ -1065,10 +1058,12 @@ export default function CasaCompletaWorld3D({
 
       if (modeRef.current === 'walk') {
         const keys = keysRef.current
-        const fwd = (keys.f ? 1 : 0) - (keys.b ? 1 : 0)
-        const strafe = (keys.r ? 1 : 0) - (keys.l ? 1 : 0)
-        if (fwd !== 0 || strafe !== 0) {
-          const moveSpeed = 5.2 * dt
+        const joy = joyRef.current
+        if (joy.turn !== 0) walkRef.current.yaw += joy.turn * 2.1 * dt
+        const fwd = Math.max(-1, Math.min(1, (keys.f ? 1 : 0) - (keys.b ? 1 : 0) + joy.fwd))
+        const strafe = Math.max(-1, Math.min(1, (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + joy.strafe))
+        if (Math.abs(fwd) > 0.01 || Math.abs(strafe) > 0.01) {
+          const moveSpeed = 5.4 * dt
           const sy = Math.sin(walkRef.current.yaw)
           const cy = Math.cos(walkRef.current.yaw)
           const nextX = walkRef.current.x + (-sy * fwd + cy * strafe) * moveSpeed
@@ -1077,7 +1072,8 @@ export default function CasaCompletaWorld3D({
           walkRef.current.x = cx
           walkRef.current.z = cz
         }
-        const bob = keys.f || keys.b || keys.l || keys.r ? Math.sin(now * 0.012) * 0.036 : 0
+        const moving = Math.abs(fwd) > 0.05 || Math.abs(strafe) > 0.05
+        const bob = moving ? Math.sin(now * 0.012) * 0.036 : 0
         camera.position.set(walkRef.current.x, walkRef.current.y + bob, walkRef.current.z)
         const lx = walkRef.current.x - Math.sin(walkRef.current.yaw) * Math.cos(walkRef.current.pitch)
         const ly = walkRef.current.y + Math.sin(walkRef.current.pitch)
@@ -1223,8 +1219,12 @@ export default function CasaCompletaWorld3D({
     }
   }, [height])
 
-  const setDpad = (dir, down) => {
-    keysRef.current[dir] = down
+  const handleJoyVector = (fwd, strafe) => {
+    joyRef.current.fwd = fwd
+    joyRef.current.strafe = strafe
+  }
+  const handleJoyTurn = (dir) => {
+    joyRef.current.turn = dir
   }
 
   const loadingAll = roomsLoaded < HOUSE_ROOMS.length || loadedCount < ALL_HOUSE_STATIONS.length
@@ -1238,83 +1238,70 @@ export default function CasaCompletaWorld3D({
         isFullscreen ? 'h-[100dvh] rounded-none' : ''
       )}
     >
-      {/* Barra superior de la Casa Completa Recorrible */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunk/70 px-3 py-2">
-        <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 flex-wrap">
+      {/* Barra superior limpia y sin solapamientos en móvil */}
+      <div className="flex items-center justify-between gap-1 border-b border-line bg-sunk/70 px-1.5 sm:px-3 py-1.5 sm:py-2">
+        <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 shrink-0">
           <button
             type="button"
             onClick={enterWalkMode}
             className={clsx(
-              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+              'inline-flex items-center gap-1 rounded-md px-1.5 sm:px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap',
               mode === 'walk'
                 ? 'bg-accent text-white shadow-2xs'
                 : 'text-ink-soft hover:text-ink hover:bg-sunk'
             )}
           >
-            <Footprints size={12} />
-            <span>Caminar toda la casa</span>
+            <Footprints size={12} className="hidden sm:inline" />
+            <span className="hidden sm:inline">Caminar toda la casa</span>
+            <span className="sm:hidden">Caminar</span>
           </button>
           <button
             type="button"
             onClick={goOverview}
             className={clsx(
-              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+              'inline-flex items-center gap-1 rounded-md px-1.5 sm:px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap',
               mode === 'overview'
                 ? 'bg-accent text-white shadow-2xs'
                 : 'text-ink-soft hover:text-ink hover:bg-sunk'
             )}
           >
-            <Eye size={12} />
-            <span>Planta 3D (4 salas)</span>
+            <Eye size={12} className="hidden sm:inline" />
+            <span className="hidden sm:inline">Planta 3D</span>
+            <span className="sm:hidden">Planta</span>
           </button>
           <button
             type="button"
             onClick={() => focusStation(focusedId || 'ft_swap', { notifyParent: true, stopTour: false })}
             className={clsx(
-              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+              'inline-flex items-center gap-1 rounded-md px-1.5 sm:px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap',
               mode === 'focus'
                 ? 'bg-accent text-white shadow-2xs'
                 : 'text-ink-soft hover:text-ink hover:bg-sunk'
             )}
           >
-            <Compass size={12} />
-            <span>Enfoque Loci</span>
+            <Compass size={12} className="hidden sm:inline" />
+            <span>Enfoque</span>
           </button>
         </div>
 
-        {/* Accesos rápidos a cada sala caminando o mirando */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
-            {HOUSE_ROOMS.map((rm) => (
-              <button
-                key={rm.id}
-                type="button"
-                onClick={() => jumpToRoom(rm.id)}
-                title={`Ir a ${rm.label}`}
-                className="rounded-md px-2 py-1 text-[10.5px] font-bold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
-              >
-                {rm.short}
-              </button>
-            ))}
-          </div>
-
+        <div className="flex items-center gap-1 shrink-0">
           <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
             <button
               type="button"
               onClick={() => stepStation(-1)}
-              title="Estación anterior"
-              className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
+              aria-label="Estación anterior"
+              className="inline-flex items-center rounded-md px-1 sm:px-1.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
             >
               <ChevronLeft size={13} />
             </button>
-            <span className="px-1.5 font-mono text-[10.5px] font-bold text-ink">
-              #{currentIdx >= 0 ? currentIdx + 1 : 1}/56
+            <span className="px-1 sm:px-1.5 font-mono text-[10px] sm:text-[10.5px] font-bold text-ink whitespace-nowrap">
+              {currentIdx >= 0 ? currentIdx + 1 : 1}/56
             </span>
             <button
               type="button"
               onClick={() => stepStation(1)}
-              title="Siguiente estación"
-              className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
+              aria-label="Siguiente estación"
+              className="inline-flex items-center rounded-md px-1 sm:px-1.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
             >
               <ChevronRight size={13} />
             </button>
@@ -1324,14 +1311,14 @@ export default function CasaCompletaWorld3D({
             type="button"
             onClick={() => setAutoTour((v) => !v)}
             className={clsx(
-              'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors',
+              'hidden sm:inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors',
               autoTour
                 ? 'border-accent bg-accent text-white shadow-2xs'
                 : 'border-line bg-surface text-ink-soft hover:text-ink hover:border-line-strong'
             )}
           >
             {autoTour ? <Pause size={12} /> : <Play size={12} />}
-            <span className="hidden sm:inline">Tour</span>
+            <span>Tour</span>
           </button>
 
           <button
@@ -1341,217 +1328,97 @@ export default function CasaCompletaWorld3D({
             aria-label="Pantalla completa"
             className="rounded-lg border border-line bg-surface p-1.5 text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
           >
-            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
           </button>
+        </div>
+      </div>
+
+      {/* Accesos directos a cada sala en una única tira deslizable */}
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-paper/80 px-2.5 py-1 overflow-x-auto scrollbar-none">
+        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-ink-soft whitespace-nowrap shrink-0">
+          <Home size={11} className="text-accent" />
+          <span>{mode === 'walk' ? currentRoomLabel : 'Ir a sala:'}</span>
+        </span>
+        <div className="inline-flex items-center gap-1 shrink-0">
+          {HOUSE_ROOMS.map((rm) => (
+            <button
+              key={rm.id}
+              type="button"
+              onClick={() => jumpToRoom(rm.id)}
+              className="rounded-md border border-line bg-surface px-2 py-0.5 text-[10.5px] font-bold text-ink-soft hover:border-accent hover:text-accent-ink transition-colors whitespace-nowrap"
+            >
+              {rm.short}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Lienzo WebGL 3D único de la Casa Completa */}
       <div
-        className={clsx('relative w-full min-h-0', isFullscreen ? 'flex-1' : '')}
-        style={isFullscreen ? undefined : { height }}
+        className={clsx('relative w-full min-h-0', isFullscreen ? 'flex-1' : 'h-[420px] sm:h-[540px]')}
       >
         <div ref={containerRef} className="h-full w-full" />
 
         {loadingAll && (
-          <div className="pointer-events-none absolute top-3 right-3 z-10 inline-flex items-center gap-2 rounded-xl border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 text-[11px] font-semibold text-ink shadow-sm">
-            <Loader2 size={13} className="animate-spin text-accent" />
-            <span>
-              {roomsLoaded < 4
-                ? `Construyendo 4 salas 3D (${roomsLoaded}/4)…`
-                : `Cargando personajes (${loadedCount}/56)…`}
-            </span>
+          <div className="pointer-events-none absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/95 backdrop-blur-md px-2.5 py-1 text-[10.5px] font-semibold text-ink shadow-sm">
+            <Loader2 size={12} className="animate-spin text-accent" />
+            <span>{roomsLoaded < 4 ? `Salas ${roomsLoaded}/4` : `${loadedCount}/56`}</span>
           </div>
         )}
 
-        {/* Indicador de sala actual al caminar libremente */}
-        {mode === 'walk' && !hudStation && (
-          <div className="pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-xl border border-accent-line bg-surface/95 backdrop-blur-md px-3 py-1.5 text-xs font-bold text-ink shadow-sm">
-            <Home size={13} className="text-accent" />
-            <span>Estás en: {currentRoomLabel}</span>
-          </div>
-        )}
-
-        {hudStation && hudPhaseMeta && (
-          <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-10">
-            <div className="pointer-events-auto rounded-xl border border-accent-line/80 bg-surface/95 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft border border-accent-line px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-accent-ink shrink-0">
-                    <MapPin size={9} />
-                    {hudStation.roomLabel} · #{hudStation.order}
-                  </span>
-                  <span className="text-[11px] font-bold text-ink truncate">
-                    {hudStation.character}
-                  </span>
-                </div>
-                {mode === 'focus' ? (
-                  <button
-                    type="button"
-                    onClick={enterWalkMode}
-                    className="shrink-0 rounded-md border border-line bg-paper px-2 py-0.5 text-[10px] font-bold text-ink-soft hover:text-ink hover:border-line-strong transition-colors"
-                  >
-                    Seguir caminando
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => focusStation(hudStation.id, { notifyParent: true, stopTour: true })}
-                    className="shrink-0 rounded-md bg-accent px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-95 transition-opacity"
-                  >
-                    Acercar
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-1.5 flex items-center gap-1.5">
-                <Sparkles size={13} className="text-accent shrink-0" />
-                <code className="font-mono text-xs sm:text-[13px] font-extrabold text-ink">
-                  {hudPhaseMeta.code}
-                </code>
-              </div>
-              <p className="mt-0.5 text-[11px] leading-snug text-ink-soft">
-                {hudPhaseMeta.caption}
-              </p>
-            </div>
-          </div>
-        )}
+        <CollapsibleLociHud
+          station={hudStation}
+          phaseMeta={hudPhaseMeta}
+          mode={mode}
+          roomBadge={hudStation?.roomLabel}
+          onPrimaryAction={
+            mode === 'focus'
+              ? enterWalkMode
+              : hudStation
+              ? () => focusStation(hudStation.id, { notifyParent: true, stopTour: true })
+              : undefined
+          }
+          primaryActionLabel={mode === 'focus' ? 'Caminar' : 'Acercar'}
+        />
 
         {mode === 'walk' && (
-          <div className="absolute bottom-3 right-3 z-10 grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface/95 backdrop-blur-md p-1.5 shadow-md">
-            <span />
-            <button
-              type="button"
-              aria-label="Avanzar"
-              onPointerDown={() => setDpad('f', true)}
-              onPointerUp={() => setDpad('f', false)}
-              onPointerLeave={() => setDpad('f', false)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
-            >
-              <ArrowUp size={15} />
-            </button>
-            <span />
-            <button
-              type="button"
-              aria-label="Izquierda"
-              onPointerDown={() => setDpad('l', true)}
-              onPointerUp={() => setDpad('l', false)}
-              onPointerLeave={() => setDpad('l', false)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
-            >
-              <ArrowLeft size={15} />
-            </button>
-            <button
-              type="button"
-              aria-label="Retroceder"
-              onPointerDown={() => setDpad('b', true)}
-              onPointerUp={() => setDpad('b', false)}
-              onPointerLeave={() => setDpad('b', false)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
-            >
-              <ArrowDown size={15} />
-            </button>
-            <button
-              type="button"
-              aria-label="Derecha"
-              onPointerDown={() => setDpad('r', true)}
-              onPointerUp={() => setDpad('r', false)}
-              onPointerLeave={() => setDpad('r', false)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:bg-accent hover:text-white active:bg-accent active:text-white transition-colors"
-            >
-              <ArrowRight size={15} />
-            </button>
-          </div>
+          <TouchWalkJoystick onVector={handleJoyVector} onTurn={handleJoyTurn} />
         )}
 
-        {!hudStation && (
-          <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-xl border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 text-[11px] font-medium text-ink-soft shadow-sm">
-            {mode === 'walk'
-              ? 'WASD / flechas / D-pad para caminar por las 4 salas · Arrastra para mirar · Clic en un personaje para acercarte'
-              : 'Planta 3D completa (56 personajes) · Arrastra para orbitar · Clic en cualquier personaje o pulsa Caminar'}
+        {!hudStation && mode !== 'walk' && (
+          <div className="pointer-events-none hidden sm:block absolute bottom-3 left-3 z-10 rounded-xl border border-line bg-surface/95 backdrop-blur-md px-3 py-1.5 text-[11px] font-medium text-ink-soft shadow-sm">
+            Planta 3D completa (56 personajes) · Arrastra para orbitar · Clic en un personaje o pulsa Caminar
           </div>
         )}
       </div>
 
-      {/* Barra inferior */}
       {hudStation ? (
-        <div className="flex flex-col gap-2 border-t border-line bg-paper px-3 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPlaying((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:opacity-95 transition-opacity"
-              >
-                {playing ? <Pause size={13} /> : <Play size={13} />}
-                <span>{playing ? 'Pausar' : 'Reproducir'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  jumpToPhase(0)
-                  setPlaying(true)
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink hover:border-line-strong transition-colors"
-              >
-                <RotateCcw size={13} />
-                <span>Reiniciar</span>
-              </button>
-            </div>
-
-            <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
-              {[0.7, 1, 1.5].map((sp) => (
-                <button
-                  key={sp}
-                  type="button"
-                  onClick={() => setSpeed(sp)}
-                  className={clsx(
-                    'rounded-md px-2 py-1 font-mono text-[10.5px] font-bold transition-colors',
-                    speed === sp ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink'
-                  )}
-                >
-                  {sp}x
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Code2 size={13} className="text-ink-faint shrink-0 mr-0.5" />
-            {hudStation.phases.map((p) => {
-              const on = activePhase === p.id
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => jumpToPhase(p.id)}
-                  className={clsx(
-                    'shrink-0 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-all',
-                    on
-                      ? 'border-accent bg-accent-soft text-accent-ink shadow-2xs'
-                      : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
-                  )}
-                >
-                  {p.label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <WorldStepBar
+          phases={hudStation.phases}
+          activePhase={activePhase}
+          playing={playing}
+          speed={speed}
+          onTogglePlay={() => setPlaying((v) => !v)}
+          onRestart={() => {
+            jumpToPhase(0)
+            setPlaying(true)
+          }}
+          onSpeed={setSpeed}
+          onJumpPhase={jumpToPhase}
+        />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper px-3 py-2 text-[11px] text-ink-soft">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-2 w-2 rounded-full bg-ok animate-pulse" />
-            <span className="font-semibold text-ink">Casa Completa 3D · 4 salas · 56 personajes vivos</span>
-            <span className="hidden sm:inline">· Recorrido libre conectado</span>
+        <div className="flex items-center justify-between gap-2 border-t border-line bg-paper px-3 py-2 text-[11px] text-ink-soft">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="inline-flex h-2 w-2 rounded-full bg-ok animate-pulse shrink-0" />
+            <span className="font-semibold text-ink truncate">Casa Completa · 4 salas · 56 escenas</span>
           </div>
           <button
             type="button"
             onClick={() => setPlaying((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-soft hover:text-ink transition-colors"
           >
             {playing ? <Pause size={12} /> : <Play size={12} />}
-            <span>{playing ? 'Pausar casa' : 'Reanudar casa'}</span>
+            <span>{playing ? 'Pausar' : 'Reanudar'}</span>
           </button>
         </div>
       )}

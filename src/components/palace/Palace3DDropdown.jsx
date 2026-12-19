@@ -55,7 +55,9 @@ export default function Palace3DDropdown({
   const [open, setOpen] = useState(defaultOpen)
   const [activeRoom, setActiveRoom] = useState(initialRoom)
   const [cameraMode, setCameraMode] = useState(initialMode)
-  const [showCanvas, setShowCanvas] = useState(true)
+  const [showCanvas, setShowCanvas] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  )
   const [showRoomWorld, setShowRoomWorld] = useState(UNIFIED_WORLD_ROOMS.has(initialRoom))
   const [worldFocusNonce, setWorldFocusNonce] = useState(0)
   const ejercicios = useProgressStore((s) => s.ejercicios)
@@ -161,16 +163,16 @@ export default function Palace3DDropdown({
 
   return (
     <section className="rounded-2xl border border-line bg-surface shadow-soft overflow-hidden">
-      {/* Cabecera desplegable */}
+      {/* Cabecera desplegable compacta en móvil */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-sunk/60 transition-colors"
+        className="w-full flex items-center justify-between gap-2.5 px-3.5 sm:px-5 py-3 text-left hover:bg-sunk/60 transition-colors"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          {/* Cluster de iconos isométricos 3D */}
-          <div className="flex items-center -space-x-2 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          {/* Cluster de iconos isométricos 3D (compacto en móvil) */}
+          <div className="hidden sm:flex items-center -space-x-2 shrink-0">
             {initialRoom === 'all' ? (
               PALACE_ROOMS.map((rm) => (
                 <span
@@ -187,22 +189,22 @@ export default function Palace3DDropdown({
             )}
           </div>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-base font-extrabold text-ink tracking-tight">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h2 className="text-sm sm:text-base font-extrabold text-ink tracking-tight truncate">
                 {title}
               </h2>
-              <span className="rounded-full bg-accent-soft text-accent-ink border border-accent-line px-2 py-0.5 font-mono text-[10.5px] font-bold">
-                3D Real · {totalMastered}/{catalogo.length}
+              <span className="rounded-full bg-accent-soft text-accent-ink border border-accent-line px-2 py-0.5 font-mono text-[10px] font-bold shrink-0">
+                3D · {totalMastered}/{catalogo.length}
               </span>
             </div>
-            <p className="text-xs text-ink-soft mt-0.5 line-clamp-1">{subtitle}</p>
+            <p className="hidden sm:block text-xs text-ink-soft mt-0.5 line-clamp-1">{subtitle}</p>
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs font-bold text-ink">
+        <span className="inline-flex items-center gap-1 shrink-0 rounded-xl border border-line bg-paper px-2.5 sm:px-3 py-1.5 text-xs font-bold text-ink">
           <Box size={14} className="text-accent" />
-          <span>{open ? 'Ocultar escenario 3D' : 'Desplegar escenario 3D'}</span>
+          <span className="hidden sm:inline">{open ? 'Ocultar 3D' : 'Desplegar 3D'}</span>
           {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         </span>
       </button>
@@ -263,30 +265,24 @@ export default function Palace3DDropdown({
                   })}
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={toggleRoomWorld}
                     className={clsx(
-                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
+                      'hidden sm:inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
                       isRoomWorldActive
-                        ? 'border-accent bg-accent text-white shadow-xs'
-                        : 'border-accent-line bg-accent-soft text-accent-ink hover:opacity-90'
+                        ? 'border-line bg-surface text-ink-soft hover:text-ink'
+                        : 'border-accent bg-accent text-white shadow-xs'
                     )}
                   >
                     <Box size={14} />
                     <span>
                       {isRoomWorldActive
-                        ? 'Mapa esquemático 3D'
+                        ? 'Mapa esquemático'
                         : activeRoom === 'all'
-                        ? 'Casa Completa 3D (56 escenas)'
-                        : activeRoom === 'cocina'
-                        ? 'Mundo 3D Cocina (12 escenas)'
-                        : activeRoom === 'salon'
-                        ? 'Mundo 3D Salón (19 escenas)'
-                        : activeRoom === 'dormitorio'
-                        ? 'Mundo 3D Dormitorio (15 escenas)'
-                        : 'Mundo 3D Garaje (10 escenas)'}
+                        ? 'Casa Completa 3D'
+                        : 'Volver al 3D'}
                     </span>
                   </button>
 
@@ -298,14 +294,14 @@ export default function Palace3DDropdown({
                         else startLociWalkthrough()
                       }}
                       className={clsx(
-                        'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
+                        'hidden sm:inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors',
                         cameraMode === 'walkthrough'
                           ? 'border-accent bg-accent text-white shadow-xs'
                           : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
                       )}
                     >
                       <Footprints size={14} />
-                      <span>{cameraMode === 'walkthrough' ? 'En Recorrido Loci' : 'Recorrido Loci'}</span>
+                      <span>{cameraMode === 'walkthrough' ? 'En Recorrido' : 'Recorrido'}</span>
                     </button>
                   )}
 
@@ -320,7 +316,7 @@ export default function Palace3DDropdown({
                     )}
                   >
                     {showCanvas ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-                    <span>{showCanvas ? 'Ocultar canvas' : 'Abrir canvas'}</span>
+                    <span>{showCanvas ? 'Ocultar ficha' : 'Ver ficha'}</span>
                   </button>
                 </div>
               </div>
@@ -406,7 +402,6 @@ export default function Palace3DDropdown({
                               if (UNIFIED_WORLD_ROOMS.has(targetRoom)) {
                                 setWorldFocusNonce((n) => n + 1)
                               }
-                              setShowCanvas(true)
                             }}
                             className={clsx(
                               'shrink-0 snap-start inline-flex items-center gap-2 rounded-lg border pl-1.5 pr-2.5 py-1 text-left transition-all',

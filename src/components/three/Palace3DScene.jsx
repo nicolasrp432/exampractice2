@@ -821,7 +821,9 @@ export default function Palace3DScene({
   const [autoOrbit, setAutoOrbit] = useState(false)
   const [autoTour, setAutoTour] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [hudExpanded, setHudExpanded] = useState(true)
+  const [hudExpanded, setHudExpanded] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  )
 
   const cameraMode = controlledMode ?? internalMode
   const setCameraMode = useCallback(

@@ -13,6 +13,10 @@ import {
   Box,
   Code2,
   Loader2,
+  EyeOff,
+  FileCode2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 import clsx from 'clsx'
 import SwapFrogDiorama3D from './SwapFrogDiorama3D'
@@ -87,6 +91,9 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
   const [activeCam, setActiveCam] = useState('diorama')
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [loadingModels, setLoadingModels] = useState(true)
+  const [hudOpen, setHudOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  )
 
   const playingRef = useRef(playing)
   const speedRef = useRef(speed)
@@ -455,45 +462,45 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
       )}
     >
       {/* Cabecera Híbrida Blender GLB + Three.js PBR */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunk/70 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sunk/70 px-2.5 sm:px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent-line">
             <Box size={15} />
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs sm:text-sm font-extrabold text-ink">
-                Escena 3D Real · {sceneDef.title}
+              <span className="text-xs sm:text-sm font-extrabold text-ink truncate">
+                {sceneDef.title}
               </span>
-              <code className="rounded bg-surface border border-line px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-ink">
+              <code className="rounded bg-surface border border-line px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
                 {sceneDef.id}
               </code>
-              <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
+              <span className="hidden sm:inline-flex rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
                 Blender GLB + Three.js PBR
               </span>
             </div>
-            <p className="text-[11px] text-ink-soft">
+            <p className="hidden sm:block text-[11px] text-ink-soft">
               Arrastra 360° · Rueda o pellizco para zoom · Pulsa un paso de C para saltar
             </p>
           </div>
         </div>
 
         {/* Presets de cámara + Pantalla completa */}
-        <div className="flex items-center gap-1 flex-wrap">
-          <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
+        <div className="flex items-center gap-1 min-w-0 max-w-full">
+          <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5 overflow-x-auto scrollbar-none">
             {Object.entries(sceneDef.camPresets).map(([key, preset]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => selectCamPreset(key)}
                 className={clsx(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
+                  'shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
                   activeCam === key
                     ? 'bg-accent text-white shadow-2xs'
                     : 'text-ink-soft hover:text-ink hover:bg-sunk'
                 )}
               >
-                <Camera size={11} />
+                <Camera size={11} className="hidden sm:inline" />
                 <span>{preset.label}</span>
               </button>
             ))}
@@ -503,7 +510,7 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
             onClick={toggleFullscreen}
             title="Pantalla completa"
             aria-label="Pantalla completa"
-            className="rounded-lg border border-line bg-surface p-1.5 text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
+            className="shrink-0 rounded-lg border border-line bg-surface p-1.5 text-ink-soft hover:text-ink hover:bg-sunk transition-colors"
           >
             {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
           </button>
@@ -528,48 +535,71 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
           </div>
         )}
 
-        {/* HUD en vivo: línea de C sincronizada + variables sin saltos de línea */}
-        <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-          <div className="rounded-xl border border-accent-line/80 bg-surface/95 backdrop-blur-md px-3 py-2 shadow-md max-w-md">
-            <div className="flex items-center gap-2">
-              <Sparkles size={13} className="text-accent shrink-0" />
-              <code className="font-mono text-xs sm:text-sm font-extrabold text-ink">
-                {phaseMeta.code}
-              </code>
-            </div>
-            <p className="mt-1 text-[11px] leading-snug text-ink-soft">
-              {phaseMeta.caption}
-            </p>
+        {/* HUD plegable en vivo: en móvil arranca recogido para no tapar el 3D */}
+        {!hudOpen ? (
+          <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center">
+            <button
+              type="button"
+              onClick={() => setHudOpen(true)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-accent-line/90 bg-surface/95 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-accent-ink shadow-md hover:opacity-95 transition-opacity"
+            >
+              <FileCode2 size={12} />
+              <span>Ver texto</span>
+              <ChevronDown size={12} />
+            </button>
           </div>
-
-          {phaseMeta.vars?.length > 0 && (
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl border border-line bg-surface/95 backdrop-blur-md px-2.5 py-1.5 font-mono text-[11px] shadow-sm">
-              {phaseMeta.vars.map((item, idx) => (
-                <span key={`${item.k}-${idx}`} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  {idx > 0 && <span className="text-line-strong">·</span>}
-                  <span>
-                    <span className={item.accent ? 'text-accent-ink font-semibold' : 'text-ink-faint'}>
-                      {item.k}:{' '}
+        ) : (
+          <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-10 flex items-start justify-between gap-2">
+            <div className="pointer-events-auto rounded-xl border border-accent-line/85 bg-surface/95 backdrop-blur-md px-3 py-2 shadow-md w-full max-w-md">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Sparkles size={13} className="text-accent shrink-0" />
+                  <code className="font-mono text-xs sm:text-sm font-extrabold text-ink break-words">
+                    {phaseMeta.code}
+                  </code>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHudOpen(false)}
+                  title="Ocultar texto para ver mejor el 3D"
+                  aria-label="Ocultar texto"
+                  className="shrink-0 inline-flex items-center gap-0.5 rounded-md border border-line bg-paper px-1.5 py-0.5 text-[10px] font-bold text-ink-soft hover:text-ink transition-colors"
+                >
+                  <EyeOff size={10} />
+                  <span className="hidden sm:inline">Ocultar</span>
+                  <ChevronUp size={10} />
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] leading-snug text-ink-soft">
+                {phaseMeta.caption}
+              </p>
+              {phaseMeta.vars?.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-line/70 pt-1.5 font-mono text-[10.5px]">
+                  {phaseMeta.vars.map((item, idx) => (
+                    <span key={`${item.k}-${idx}`} className="inline-flex items-center gap-1">
+                      <span className={item.accent ? 'text-accent-ink font-semibold' : 'text-ink-faint'}>
+                        {item.k}:
+                      </span>
+                      <span className={item.accent ? 'font-bold text-accent-ink' : 'font-bold text-ink'}>
+                        {item.v}
+                      </span>
                     </span>
-                    <span className={item.accent ? 'font-bold text-accent-ink' : 'font-bold text-ink'}>
-                      {item.v}
-                    </span>
-                  </span>
-                </span>
-              ))}
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Barra inferior de 2 filas: Reproducción + Pasos C clickables */}
-      <div className="flex flex-col gap-2 border-t border-line bg-paper px-3 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Barra inferior compacta: Reproducción + Pasos C en carrusel horizontal */}
+      <div className="flex flex-col gap-1.5 border-t border-line bg-paper px-2.5 sm:px-3 py-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setPlaying((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-hover transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-hover transition-colors"
             >
               {playing ? <Pause size={13} /> : <Play size={13} />}
               <span>{playing ? 'Pausar' : 'Reproducir'}</span>
@@ -580,13 +610,14 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
                 jumpToPhase(0)
                 setPlaying(true)
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink hover:border-line-strong transition-colors"
+              aria-label="Reiniciar animación"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink hover:border-line-strong transition-colors"
             >
               <RotateCcw size={13} />
-              <span>Reiniciar</span>
+              <span className="hidden sm:inline">Reiniciar</span>
             </button>
           </div>
-          <div className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
+          <div className="hidden sm:inline-flex items-center rounded-lg border border-line bg-surface p-0.5">
             {[0.7, 1, 1.5].map((sp) => (
               <button
                 key={sp}
@@ -603,7 +634,7 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none snap-x">
           <Code2 size={13} className="text-ink-faint shrink-0 mr-0.5" />
           {phases.map((p) => {
             const on = activePhase === p.id
@@ -613,7 +644,7 @@ function GenericCocinaDiorama({ sceneDef, height = 470 }) {
                 type="button"
                 onClick={() => jumpToPhase(p.id)}
                 className={clsx(
-                  'shrink-0 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-all',
+                  'shrink-0 snap-start rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-all',
                   on
                     ? 'border-accent bg-accent-soft text-accent-ink shadow-2xs'
                     : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink'
