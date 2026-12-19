@@ -11,6 +11,9 @@ import {
   Sparkles,
   Copy,
   Check,
+  BookOpen,
+  Cpu,
+  HelpCircle,
 } from 'lucide-react'
 import clsx from 'clsx'
 import IsometricStage from '@/components/iso/IsometricStage'
@@ -18,6 +21,7 @@ import StageTransportBar from '@/components/iso/StageTransportBar'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import useStepPlayer from '@/hooks/useStepPlayer'
 import { MOTION_PROFILES, personaDe, getMnemonicImageSrc } from '@/data/exercisePersonas'
+import { buildStepDeepDive } from '@/utils/stepDeepDive'
 import { CodePanel, DataPanel } from './panels'
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -311,6 +315,7 @@ export default function LessonView({
   const [expanded, setExpanded] = useState(false)
   const [showMnemonic, setShowMnemonic] = useState(false)
   const [showCodeMobile, setShowCodeMobile] = useState(false)
+  const [showStepDetail, setShowStepDetail] = useState(false)
   const [copiedCode, setCopiedCode] = useState(false)
 
   // Detectar ancho real del contenedor (arregla tanto móvil como el sidebar de PracticeMode)
@@ -340,6 +345,17 @@ export default function LessonView({
     }
   }, [exerciseId, exercise])
   const items = useMemo(() => (step?.scene ? step.scene() : []), [step])
+  const stepDeepDive = useMemo(
+    () =>
+      buildStepDeepDive({
+        step,
+        stepIndex: player.index,
+        totalSteps: steps.length,
+        lesson,
+        exercise,
+      }),
+    [step, player.index, steps.length, lesson, exercise]
+  )
 
   if (!step) {
     return (
@@ -481,6 +497,122 @@ export default function LessonView({
                       <span>Léelo así</span>
                     </div>
                     <p className="text-[11.5px] leading-relaxed text-accent-ink">{step.aviso}</p>
+                  </div>
+                )}
+
+                {/* Desplegable opcional: profundizar en lo que ocurre en este paso concreto */}
+                {stepDeepDive && (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowStepDetail((v) => !v)}
+                      aria-expanded={showStepDetail}
+                      className={clsx(
+                        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-semibold transition-colors',
+                        showStepDetail
+                          ? 'border-accent-line bg-accent-soft text-accent-ink'
+                          : 'border-line bg-paper text-ink-soft hover:border-accent-line hover:bg-accent-soft/50 hover:text-accent-ink'
+                      )}
+                    >
+                      <BookOpen size={12.5} className="shrink-0 text-accent" />
+                      <span>{showStepDetail ? 'Ocultar explicación detallada' : '¿Qué pasa exactamente aquí?'}</span>
+                      {showStepDetail ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {showStepDetail && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.18, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-2.5 space-y-2.5 rounded-xl border border-line bg-paper/90 p-3 text-[12px] leading-relaxed text-ink-soft">
+                            {stepDeepDive.customDetail && (
+                              <p className="text-ink">{stepDeepDive.customDetail}</p>
+                            )}
+
+                            {/* Líneas C activas en este punto */}
+                            {stepDeepDive.activeLines.length > 0 && (
+                              <div className="space-y-1">
+                                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                                  <Code2 size={11} className="text-accent" />
+                                  <span>En el código C ahora mismo</span>
+                                </p>
+                                <div className="space-y-1 rounded-lg border border-line bg-code-bg px-2.5 py-2 font-mono text-[11px] text-code-ink overflow-x-auto">
+                                  {stepDeepDive.activeLines.map((l) => (
+                                    <div key={l.num} className="flex items-baseline gap-2 whitespace-pre">
+                                      <span className="select-none text-[10px] text-code-faint">L{l.num}</span>
+                                      <span>{l.text}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Por qué funciona así (desglose pedagógico del paso) */}
+                            {stepDeepDive.breakdown.length > 0 && (
+                              <div className="space-y-1.5">
+                                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                                  Por qué se hace así
+                                </p>
+                                {stepDeepDive.breakdown.map((b, i) => (
+                                  <div
+                                    key={i}
+                                    className="rounded-lg border border-line/80 bg-surface px-2.5 py-2 space-y-0.5"
+                                  >
+                                    {b.codigo && (
+                                      <code className="block font-mono text-[11px] font-semibold text-accent-ink break-all">
+                                        {b.codigo.trim()}
+                                      </code>
+                                    )}
+                                    <p className="text-[11.5px] leading-relaxed text-ink-soft">{b.porque}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Estado vivo en memoria */}
+                            {stepDeepDive.memory && (
+                              <div className="rounded-lg border border-line/80 bg-surface px-2.5 py-2 space-y-0.5">
+                                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-faint">
+                                  <Cpu size={11} className="text-accent" />
+                                  <span>{stepDeepDive.memory.label}</span>
+                                </p>
+                                <p className="font-mono text-[11px] font-semibold text-ink break-words">
+                                  {stepDeepDive.memory.detail}
+                                </p>
+                                {stepDeepDive.memory.extra && (
+                                  <p className="text-[11px] text-ink-faint">{stepDeepDive.memory.extra}</p>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Pregunta clave / decisión de diseño */}
+                            {stepDeepDive.decision && (
+                              <div className="rounded-lg border border-accent-line/60 bg-accent-soft/50 px-2.5 py-2 space-y-0.5">
+                                <p className="flex items-center gap-1.5 text-[11px] font-bold text-accent-ink">
+                                  <HelpCircle size={12} className="shrink-0 text-accent" />
+                                  <span>{stepDeepDive.decision.pregunta}</span>
+                                </p>
+                                <p className="text-[11.5px] leading-relaxed text-ink">
+                                  {stepDeepDive.decision.respuesta}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Pista visual del escenario + idea global si no hubo decisión clave */}
+                            {!stepDeepDive.decision && stepDeepDive.coreIdea && (
+                              <p className="text-[11.5px] text-ink-soft border-t border-line/70 pt-2">
+                                <strong className="font-semibold text-ink">Idea del algoritmo:</strong>{' '}
+                                {stepDeepDive.coreIdea}
+                              </p>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 )}
               </motion.div>

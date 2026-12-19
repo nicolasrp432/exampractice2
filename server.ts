@@ -788,7 +788,8 @@ int main(int argc, char **argv) {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
 
-    // Compresión gzip ligera para assets textuales en producción (JS, CSS, SVG, JSON, HTML)
+    // Compresión gzip rápida con caché en memoria para assets inmutables (/assets/*)
+    const gzipCache = new Map<string, Buffer>();
     app.use((req, res, next) => {
       if (req.method !== 'GET' || !/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
         return next();
@@ -807,7 +808,8 @@ int main(int argc, char **argv) {
         '.html': 'text/html; charset=utf-8',
         '.vtt': 'text/vtt; charset=utf-8',
       };
-      if (req.path.startsWith('/assets/')) {
+      const isImmutable = req.path.startsWith('/assets/');
+      if (isImmutable) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       } else if (ext === '.html') {
         res.setHeader('Cache-Control', 'no-cache');
@@ -815,7 +817,22 @@ int main(int argc, char **argv) {
       res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
       res.setHeader('Content-Encoding', 'gzip');
       res.setHeader('Vary', 'Accept-Encoding');
-      fs.createReadStream(target).pipe(zlib.createGzip()).pipe(res);
+
+      if (isImmutable && gzipCache.has(target)) {
+        return res.send(gzipCache.get(target));
+      }
+      if (isImmutable) {
+        fs.readFile(target, (err, raw) => {
+          if (err) return next();
+          zlib.gzip(raw, { level: 1 }, (zErr, compressed) => {
+            if (zErr) return next();
+            if (gzipCache.size < 120) gzipCache.set(target, compressed);
+            res.send(compressed);
+          });
+        });
+        return;
+      }
+      fs.createReadStream(target).pipe(zlib.createGzip({ level: 1 })).pipe(res);
     });
 
     app.use(express.static(distPath, {

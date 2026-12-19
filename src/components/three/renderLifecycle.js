@@ -3,8 +3,9 @@
  *  - La pestaña del navegador pasa a segundo plano (`document.hidden`), o
  *  - El lienzo 3D sale completamente del área visible (`IntersectionObserver`).
  *
- * Mantiene los 60 fps intactos mientras el usuario mira la escena y reduce
- * el consumo de GPU/CPU a 0 % cuando hace scroll o cambia de pestaña.
+ * · Actualiza `active` ANTES de invocar `onResume()` para evitar condiciones de carrera.
+ * · Ignora entradas con rectángulo 0×0 durante animaciones de apertura/colapso
+ *   para no congelar nunca el primer renderizado de un escenario 3D.
  */
 export function attachRenderPause(element, { onResume } = {}) {
   let inView = true
@@ -14,10 +15,11 @@ export function attachRenderPause(element, { onResume } = {}) {
 
   const update = () => {
     const next = inView && pageVisible
-    if (next && !active && typeof onResume === 'function') {
+    const shouldResume = next && !active
+    active = next
+    if (shouldResume && typeof onResume === 'function') {
       onResume()
     }
-    active = next
   }
 
   const onVisibility = () => {
@@ -34,10 +36,13 @@ export function attachRenderPause(element, { onResume } = {}) {
       (entries) => {
         const entry = entries[0]
         if (!entry) return
+        // No pausar si el contenedor aún está animando su apertura desde 0px
+        const rect = entry.boundingClientRect
+        if (rect && rect.width === 0 && rect.height === 0) return
         inView = entry.isIntersecting || entry.intersectionRatio > 0
         update()
       },
-      { rootMargin: '120px 0px' }
+      { rootMargin: '260px 0px' }
     )
     io.observe(element)
   }
