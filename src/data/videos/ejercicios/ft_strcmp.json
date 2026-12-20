@@ -1,0 +1,58 @@
+{
+  "id": "ft_strcmp",
+  "cat": "ejercicios",
+  "titulo": "ft_strcmp",
+  "duracion": 70.55,
+  "src": "/videos/ejercicios/ft_strcmp.mp4",
+  "poster": "/videos/ejercicios/ft_strcmp.jpg",
+  "vtt": "/videos/ejercicios/ft_strcmp.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "La Balanza de strings",
+      "tipo": "historia"
+    },
+    {
+      "t": 10.06,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 21.84,
+      "titulo": "man strcmp: < 0, 0, > 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 29.78,
+      "titulo": "Posición a posición",
+      "tipo": "construir"
+    },
+    {
+      "t": 36.26,
+      "titulo": "Pausa: ¿\"abc\" y \"abd\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 41.35,
+      "titulo": "'c' - 'd' = -1",
+      "tipo": "entender"
+    },
+    {
+      "t": 47.02,
+      "titulo": "El '\\0' también pesa",
+      "tipo": "entender"
+    },
+    {
+      "t": 54.19,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 64.47,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

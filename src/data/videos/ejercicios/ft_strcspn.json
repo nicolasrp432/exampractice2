@@ -1,0 +1,58 @@
+{
+  "id": "ft_strcspn",
+  "cat": "ejercicios",
+  "titulo": "ft_strcspn",
+  "duracion": 67.29,
+  "src": "/videos/ejercicios/ft_strcspn.mp4",
+  "poster": "/videos/ejercicios/ft_strcspn.jpg",
+  "vtt": "/videos/ejercicios/ft_strcspn.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Guardia de la barricada",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.74,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 24.06,
+      "titulo": "Lo que dice el man",
+      "tipo": "entender"
+    },
+    {
+      "t": 30.83,
+      "titulo": "Antes del primero de la lista",
+      "tipo": "entender"
+    },
+    {
+      "t": 35.53,
+      "titulo": "Pausa: ¿\"hello\", \"lo\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 41.38,
+      "titulo": "2: el índice de la l",
+      "tipo": "entender"
+    },
+    {
+      "t": 46.81,
+      "titulo": "Dos bucles",
+      "tipo": "metodo"
+    },
+    {
+      "t": 53.66,
+      "titulo": "Sin coincidencia · trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 61.77,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

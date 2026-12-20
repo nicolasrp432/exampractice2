@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.726
+max.
+
+00:00:03.776 --> 00:00:05.663
+El Guardián del Pico recorre una
+
+00:00:05.713 --> 00:00:07.717
+cordillera de números y solo recuerda
+
+00:00:07.767 --> 00:00:09.512
+el más alto que ha visto.
+
+00:00:09.562 --> 00:00:11.235
+El subject pide una función.
+
+00:00:11.285 --> 00:00:13.503
+Prototipo: int max(int *tab,
+
+00:00:13.553 --> 00:00:15.815
+unsigned int len).
+
+00:00:15.865 --> 00:00:17.235
+El primer parámetro es un array
+
+00:00:17.285 --> 00:00:18.949
+de enteros; el segundo, cuántos
+
+00:00:18.999 --> 00:00:19.931
+elementos tiene.
+
+00:00:19.981 --> 00:00:22.110
+Devuelve el número más grande del array.
+
+00:00:22.160 --> 00:00:24.396
+Y si el array está vacío, devuelve cero.
+
+00:00:24.446 --> 00:00:28.172
+¿Qué devuelve max {-8, -3, -5}?
+
+00:00:28.222 --> 00:00:29.003
+-3.
+
+00:00:29.053 --> 00:00:30.958
+Todos son negativos y el más grande
+
+00:00:31.008 --> 00:00:32.467
+es el más cercano a 0.
+
+00:00:32.517 --> 00:00:34.699
+El plan: si len == 0, devuelve
+
+00:00:34.749 --> 00:00:36.297
+0, antes de leer nada.
+
+00:00:36.347 --> 00:00:38.637
+Si no, el récord empieza en tab[0];
+
+00:00:38.687 --> 00:00:40.449
+recorre desde la posición 1.
+
+00:00:40.499 --> 00:00:42.128
+Si un elemento supera el récord,
+
+00:00:42.178 --> 00:00:43.574
+ese es el nuevo récord.
+
+00:00:43.624 --> 00:00:45.476
+Al final, devuelve el récord.
+
+00:00:45.526 --> 00:00:47.521
+Trampas: empezar el récord en cero, que
+
+00:00:47.571 --> 00:00:49.467
+con todos negativos devuelve cero y es
+
+00:00:49.517 --> 00:00:51.333
+falso; o leer tab[0] cuando
+
+00:00:51.383 --> 00:00:53.431
+len == 0, que no existe.
+
+00:00:53.481 --> 00:00:55.762
+Tu turno: escribe el recorrido y compáralo
+
+00:00:55.812 --> 00:00:58.301
+con la animación del ejercicio.

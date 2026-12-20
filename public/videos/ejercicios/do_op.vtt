@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.690
+do_op.
+
+00:00:03.740 --> 00:00:05.369
+La Calculadora de la mesita recibe
+
+00:00:05.419 --> 00:00:07.065
+dos números y un operador, y
+
+00:00:07.115 --> 00:00:08.458
+muestra el resultado.
+
+00:00:08.508 --> 00:00:09.958
+El subject pide un programa que
+
+00:00:10.008 --> 00:00:11.413
+recibe tres strings.
+
+00:00:11.463 --> 00:00:12.762
+El primero y el tercero son
+
+00:00:12.812 --> 00:00:14.547
+números enteros en base 10.
+
+00:00:14.597 --> 00:00:17.190
+El segundo es el operador: suma, resta,
+
+00:00:17.240 --> 00:00:19.592
+multiplicación, división o módulo.
+
+00:00:19.642 --> 00:00:22.092
+Tres parámetros: argc igual a 4.
+
+00:00:22.142 --> 00:00:24.029
+Si no, solo un salto de línea.
+
+00:00:24.079 --> 00:00:25.985
+Y fíjate en las funciones permitidas:
+
+00:00:26.035 --> 00:00:27.878
+atoi, printf y write.
+
+00:00:27.928 --> 00:00:30.413
+Con atoi, conviertes los strings en int.
+
+00:00:30.463 --> 00:00:32.699
+El operador es un string de un carácter:
+
+00:00:32.749 --> 00:00:35.217
+lo lees en argv[2][0].
+
+00:00:35.267 --> 00:00:35.753
+Pausa.
+
+00:00:35.803 --> 00:00:38.815
+¿Qué imprime do_op con "-7" "/" "2"?
+
+00:00:38.865 --> 00:00:39.610
+-3.
+
+00:00:39.660 --> 00:00:41.878
+La división entera en C trunca hacia 0:
+
+00:00:41.928 --> 00:00:43.109
+no redondea hacia abajo.
+
+00:00:43.159 --> 00:00:46.226
+Y el módulo de -7 % 2 es -1.
+
+00:00:46.276 --> 00:00:48.762
+El plan: comprobar argc; convertir los dos
+
+00:00:48.812 --> 00:00:50.681
+números; elegir la operación según el
+
+00:00:50.731 --> 00:00:52.887
+carácter; imprimir el resultado con printf
+
+00:00:52.937 --> 00:00:54.342
+y el salto de línea.
+
+00:00:54.392 --> 00:00:57.092
+Trampas: comprobar argc == 3, o comparar
+
+00:00:57.142 --> 00:00:59.592
+el operador como string con == en lugar
+
+00:00:59.642 --> 00:01:01.038
+de su primer carácter.
+
+00:01:01.088 --> 00:01:02.726
+Tu turno: escribe la elección de la
+
+00:01:02.776 --> 00:01:04.226
+operación y compárala con la
+
+00:01:04.276 --> 00:01:06.569
+animación del ejercicio.

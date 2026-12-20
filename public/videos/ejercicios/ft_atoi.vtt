@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:05.422
+El Traductor de números lee un string por
+
+00:00:05.472 --> 00:00:07.851
+fases, y lo convierte en un int.
+
+00:00:07.901 --> 00:00:09.547
+El subject pide una función que
+
+00:00:09.597 --> 00:00:11.833
+convierte el string str en un
+
+00:00:11.883 --> 00:00:13.235
+entero, y lo devuelve.
+
+00:00:13.285 --> 00:00:15.976
+Funciona como atoi: manda el man.
+
+00:00:16.026 --> 00:00:20.967
+Prototipo: int ft_atoi(const char *str);
+
+00:00:21.017 --> 00:00:23.306
+El atoi real trabaja en tres fases.
+
+00:00:23.356 --> 00:00:25.538
+Primero, salta los espacios en blanco:
+
+00:00:25.588 --> 00:00:27.896
+espacio, tabulador, salto de línea,
+
+00:00:27.946 --> 00:00:29.601
+retorno de carro, tabulador vertical
+
+00:00:29.651 --> 00:00:31.279
+y avance de página.
+
+00:00:31.329 --> 00:00:34.476
+Segundo: un signo opcional, más o menos.
+
+00:00:34.526 --> 00:00:35.512
+Solo uno.
+
+00:00:35.562 --> 00:00:37.485
+Tercero: los dígitos, hasta el primer
+
+00:00:37.535 --> 00:00:39.369
+carácter que no sea un dígito.
+
+00:00:39.419 --> 00:00:44.708
+¿Qué devuelve ft_atoi de "␣␣-42abc"?
+
+00:00:44.758 --> 00:00:46.029
+-42.
+
+00:00:46.079 --> 00:00:48.449
+Salta los espacios, lee el menos, acumula
+
+00:00:48.499 --> 00:00:50.851
+el 4 y el 2, y para en la 'a'.
+
+00:00:50.901 --> 00:00:52.512
+Para acumular: resultado por
+
+00:00:52.562 --> 00:00:54.021
+10, más el dígito.
+
+00:00:54.071 --> 00:00:56.663
+El dígito es el carácter - '0'.
+
+00:00:56.713 --> 00:00:58.904
+Al final, multiplicas por el signo.
+
+00:00:58.954 --> 00:01:01.297
+Trampas: saltar solo el espacio y olvidar
+
+00:01:01.347 --> 00:01:03.431
+los demás blancos; aceptar dos signos,
+
+00:01:03.481 --> 00:01:05.547
+cuando el atoi real devuelve 0; o sumar
+
+00:01:05.597 --> 00:01:07.521
+antes de multiplicar por 10.
+
+00:01:07.571 --> 00:01:09.529
+Tu turno: escribe las tres fases, y
+
+00:01:09.579 --> 00:01:12.658
+compáralas con la animación del ejercicio.

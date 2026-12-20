@@ -1,0 +1,97 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.931
+El Pescador de caracteres lanza
+
+00:00:04.981 --> 00:00:06.360
+su caña con un cebo:
+
+00:00:06.410 --> 00:00:08.458
+pesca el primer carácter de s1 que
+
+00:00:08.508 --> 00:00:10.574
+coincide con cualquiera del cebo.
+
+00:00:10.624 --> 00:00:11.967
+El subject pide reproducir
+
+00:00:12.017 --> 00:00:14.967
+exactamente strpbrk.
+
+00:00:15.017 --> 00:00:18.139
+Prototipo: char *ft_strpbrk(const
+
+00:00:18.189 --> 00:00:23.431
+char *s1, const char *s2).
+
+00:00:23.481 --> 00:00:25.574
+El man dice: localiza la primera
+
+00:00:25.624 --> 00:00:27.663
+aparición en s1 de cualquiera de
+
+00:00:27.713 --> 00:00:29.110
+los bytes de s2.
+
+00:00:29.160 --> 00:00:31.015
+Devuelve un puntero a ese byte, o
+
+00:00:31.065 --> 00:00:32.601
+NULL si no hay ninguno.
+
+00:00:32.651 --> 00:00:33.226
+Pausa.
+
+00:00:33.276 --> 00:00:38.690
+¿Qué devuelve ft_strpbrk("hello", "lo")?
+
+00:00:38.740 --> 00:00:40.360
+Un puntero a la primera 'l',
+
+00:00:40.410 --> 00:00:41.601
+en la posición 2.
+
+00:00:41.651 --> 00:00:44.092
+Si lo imprimes como string, verás "llo".
+
+00:00:44.142 --> 00:00:47.940
+Es ft_strcspn, pero en lugar de
+
+00:00:47.990 --> 00:00:49.494
+devolver el índice, devuelves
+
+00:00:49.544 --> 00:00:50.521
+la dirección:
+
+00:00:50.571 --> 00:00:52.074
+&s1[i].
+
+00:00:52.124 --> 00:00:54.172
+Y si no hay coincidencia, NULL.
+
+00:00:54.222 --> 00:00:56.556
+Fíjate en el tipo: el prototipo recibe
+
+00:00:56.606 --> 00:00:59.788
+const char * y devuelve char *.
+
+00:00:59.838 --> 00:01:02.021
+Necesitas un cast para devolverlo.
+
+00:01:02.071 --> 00:01:04.610
+Trampas: devolver s1[i], que es un
+
+00:01:04.660 --> 00:01:06.476
+char, no un puntero, o devolver un
+
+00:01:06.526 --> 00:01:08.467
+string vacío en lugar de NULL.
+
+00:01:08.517 --> 00:01:10.297
+Tu turno: escribe la búsqueda y el
+
+00:01:10.347 --> 00:01:11.672
+return y compáralos con la
+
+00:01:11.722 --> 00:01:13.997
+animación del ejercicio.

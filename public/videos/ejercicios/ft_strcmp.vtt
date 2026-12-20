@@ -1,0 +1,97 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.735
+ft_strcmp.
+
+00:00:04.785 --> 00:00:06.503
+La Balanza de strings pesa dos
+
+00:00:06.553 --> 00:00:08.181
+textos letra a letra, hasta
+
+00:00:08.231 --> 00:00:10.110
+encontrar la primera diferencia.
+
+00:00:10.160 --> 00:00:12.056
+El subject solo dice: reproduce el
+
+00:00:12.106 --> 00:00:14.324
+comportamiento de strcmp.
+
+00:00:14.374 --> 00:00:15.485
+Manda el man.
+
+00:00:15.535 --> 00:00:16.288
+Prototipo:
+
+00:00:16.338 --> 00:00:21.887
+int ft_strcmp(char *s1, char *s2).
+
+00:00:21.937 --> 00:00:24.360
+Según el man, devuelve un entero menor,
+
+00:00:24.410 --> 00:00:27.154
+igual o mayor que cero, según s1 sea
+
+00:00:27.204 --> 00:00:29.833
+menor, igual o mayor que s2.
+
+00:00:29.883 --> 00:00:31.628
+Compara posición a posición.
+
+00:00:31.678 --> 00:00:33.038
+Mientras los dos caracteres sean
+
+00:00:33.088 --> 00:00:34.726
+iguales, y no hayas llegado a la
+
+00:00:34.776 --> 00:00:36.306
+'\0', avanzas.
+
+00:00:36.356 --> 00:00:36.887
+Pausa.
+
+00:00:36.937 --> 00:00:41.404
+¿Qué devuelve ft_strcmp de "abc" y "abd"?
+
+00:00:41.454 --> 00:00:42.708
+Un número negativo.
+
+00:00:42.758 --> 00:00:43.958
+La primera diferencia está
+
+00:00:44.008 --> 00:00:44.967
+en la posición 2:
+
+00:00:45.017 --> 00:00:47.065
+'c' - 'd' = -1.
+
+00:00:47.115 --> 00:00:48.771
+Y si un string es más corto, su
+
+00:00:48.821 --> 00:00:50.574
+'\0' también se compara:
+
+00:00:50.624 --> 00:00:54.244
+"ab" contra "abc" es 0 - 'c': negativo.
+
+00:00:54.294 --> 00:00:56.824
+Trampas: no parar en la '\0' y leer más
+
+00:00:56.874 --> 00:00:59.056
+allá del string; o restar como char con
+
+00:00:59.106 --> 00:01:01.351
+signo, en vez de como unsigned char,
+
+00:01:01.401 --> 00:01:03.038
+que falla con los caracteres por encima
+
+00:01:03.088 --> 00:01:04.521
+del 127.
+
+00:01:04.571 --> 00:01:06.976
+Tu turno: escribe el bucle y el return, y
+
+00:01:07.026 --> 00:01:10.069
+compáralos con la animación del ejercicio.

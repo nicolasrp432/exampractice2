@@ -1,0 +1,58 @@
+{
+  "id": "ft_strdup",
+  "cat": "ejercicios",
+  "titulo": "ft_strdup",
+  "duracion": 60.82,
+  "src": "/videos/ejercicios/ft_strdup.mp4",
+  "poster": "/videos/ejercicios/ft_strdup.jpg",
+  "vtt": "/videos/ejercicios/ft_strdup.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "La Clonadora de strings",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.5,
+      "titulo": "Qué pide el subject: solo malloc",
+      "tipo": "entender"
+    },
+    {
+      "t": 18.98,
+      "titulo": "El man: un string nuevo con malloc",
+      "tipo": "entender"
+    },
+    {
+      "t": 25.77,
+      "titulo": "Pausa: ¿cuántos bytes?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 29.19,
+      "titulo": "malloc(len + 1): 4 letras + '\\0'",
+      "tipo": "entender"
+    },
+    {
+      "t": 33.86,
+      "titulo": "El plan en 5 pasos",
+      "tipo": "construir"
+    },
+    {
+      "t": 43.41,
+      "titulo": "La copia vive en el heap: free",
+      "tipo": "entender"
+    },
+    {
+      "t": 49.52,
+      "titulo": "Trampas del tester",
+      "tipo": "trampa"
+    },
+    {
+      "t": 55.44,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

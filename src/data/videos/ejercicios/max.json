@@ -1,0 +1,58 @@
+{
+  "id": "max",
+  "cat": "ejercicios",
+  "titulo": "max",
+  "duracion": 58.8,
+  "src": "/videos/ejercicios/max.mp4",
+  "poster": "/videos/ejercicios/max.jpg",
+  "vtt": "/videos/ejercicios/max.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Guardián del Pico",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.46,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 19.88,
+      "titulo": "El más grande · vacío → 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 24.35,
+      "titulo": "Pausa: ¿{-8, -3, -5}?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 28.12,
+      "titulo": "-3: el más cercano a 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 32.42,
+      "titulo": "El plan",
+      "tipo": "metodo"
+    },
+    {
+      "t": 38.59,
+      "titulo": "El récord que salta",
+      "tipo": "construir"
+    },
+    {
+      "t": 45.43,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 53.38,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

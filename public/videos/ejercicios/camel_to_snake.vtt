@@ -1,0 +1,97 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.038
+camel_to_snake.
+
+00:00:04.088 --> 00:00:06.137
+Aquí vive el Camello que tropieza.
+
+00:00:06.187 --> 00:00:08.333
+Cada vez que pisa una mayúscula, tropieza:
+
+00:00:08.383 --> 00:00:09.994
+cae un guion bajo, y la letra
+
+00:00:10.044 --> 00:00:11.270
+baja a minúscula.
+
+00:00:11.320 --> 00:00:12.753
+El subject pide un programa que
+
+00:00:12.803 --> 00:00:13.913
+convierte un string en
+
+00:00:13.963 --> 00:00:16.306
+lowerCamelCase a snake_case.
+
+00:00:16.356 --> 00:00:17.654
+En lowerCamelCase, cada
+
+00:00:17.704 --> 00:00:19.226
+palabra empieza con mayúscula,
+
+00:00:19.276 --> 00:00:20.529
+excepto la primera.
+
+00:00:20.579 --> 00:00:22.494
+En snake_case, todas las palabras van en
+
+00:00:22.544 --> 00:00:24.770
+minúscula, separadas por un guion bajo.
+
+00:00:24.820 --> 00:00:26.878
+¿Qué sale con "helloWorld"?
+
+00:00:26.928 --> 00:00:28.351
+hello_world.
+
+00:00:28.401 --> 00:00:29.788
+La W mayúscula se convierte
+
+00:00:29.838 --> 00:00:31.003
+en dos caracteres:
+
+00:00:31.053 --> 00:00:33.145
+el guion bajo, y la w minúscula.
+
+00:00:33.195 --> 00:00:35.163
+El plan: recorrer el string; si el
+
+00:00:35.213 --> 00:00:37.038
+carácter es una mayúscula, escribir un
+
+00:00:37.088 --> 00:00:39.735
+guion bajo, y después la letra +32; si
+
+00:00:39.785 --> 00:00:41.154
+no, la letra tal cual.
+
+00:00:41.204 --> 00:00:42.449
+Y el salto de línea.
+
+00:00:42.499 --> 00:00:44.342
+No necesitas un string nuevo: aunque
+
+00:00:44.392 --> 00:00:46.003
+malloc está permitido, basta con
+
+00:00:46.053 --> 00:00:47.922
+escribir cada carácter al vuelo.
+
+00:00:47.972 --> 00:00:50.485
+Trampas: restar 32 en vez de sumar, o
+
+00:00:50.535 --> 00:00:52.092
+no escribir el salto de línea cuando
+
+00:00:52.142 --> 00:00:53.369
+no hay argumentos.
+
+00:00:53.419 --> 00:00:54.922
+Tu turno: escribe la condición,
+
+00:00:54.972 --> 00:00:56.333
+y compárala con la animación
+
+00:00:56.383 --> 00:00:58.122
+del ejercicio.

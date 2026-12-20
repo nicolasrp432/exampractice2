@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.904
+ft_strdup.
+
+00:00:03.954 --> 00:00:06.824
+La Clonadora de strings fabrica una copia
+
+00:00:06.874 --> 00:00:09.547
+nueva, en memoria que pide ella misma.
+
+00:00:09.597 --> 00:00:11.976
+El subject pide reproducir strdup.
+
+00:00:12.026 --> 00:00:14.378
+La única función permitida es malloc.
+
+00:00:14.428 --> 00:00:19.029
+Prototipo: char *ft_strdup(char *src).
+
+00:00:19.079 --> 00:00:21.619
+El man dice: devuelve un puntero a un
+
+00:00:21.669 --> 00:00:23.985
+string nuevo, duplicado de src, con
+
+00:00:24.035 --> 00:00:25.815
+memoria obtenida con malloc.
+
+00:00:25.865 --> 00:00:26.494
+Pausa.
+
+00:00:26.544 --> 00:00:27.869
+Para duplicar "hola", ¿cuántos
+
+00:00:27.919 --> 00:00:29.244
+bytes le pides a malloc?
+
+00:00:29.294 --> 00:00:29.931
+5.
+
+00:00:29.981 --> 00:00:31.824
+4 letras, más el '\0'.
+
+00:00:31.874 --> 00:00:33.913
+La regla: longitud más uno.
+
+00:00:33.963 --> 00:00:36.869
+El plan: medir src; pedir longitud más uno
+
+00:00:36.919 --> 00:00:38.940
+con malloc; si malloc devuelve NULL,
+
+00:00:38.990 --> 00:00:41.503
+devolver NULL; copiar cada carácter y el
+
+00:00:41.553 --> 00:00:43.458
+'\0'; y devolver el puntero nuevo.
+
+00:00:43.508 --> 00:00:45.904
+La copia vive en el heap: sobrevive a la
+
+00:00:45.954 --> 00:00:48.056
+función, y quien la llama es responsable
+
+00:00:48.106 --> 00:00:49.565
+de liberarla con free.
+
+00:00:49.615 --> 00:00:51.619
+Trampas: malloc de la longitud sin el
+
+00:00:51.669 --> 00:00:53.708
+más uno; no comprobar NULL; o devolver
+
+00:00:53.758 --> 00:00:55.485
+src, que no es una copia.
+
+00:00:55.535 --> 00:00:57.860
+Tu turno: escribe los pasos, y compáralos
+
+00:00:57.910 --> 00:01:00.346
+con la animación del ejercicio.

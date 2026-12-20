@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:05.985
+ft_strcspn.
+
+00:00:06.035 --> 00:00:07.172
+El Guardia de la Barricada
+
+00:00:07.222 --> 00:00:08.797
+tiene una lista negra:
+
+00:00:08.847 --> 00:00:10.369
+deja pasar caracteres hasta que
+
+00:00:10.419 --> 00:00:11.788
+llega uno de la lista.
+
+00:00:11.838 --> 00:00:13.244
+El subject pide reproducir
+
+00:00:13.294 --> 00:00:16.342
+exactamente strcspn.
+
+00:00:16.392 --> 00:00:20.101
+Prototipo: size_t ft_strcspn(const
+
+00:00:20.151 --> 00:00:24.110
+char *s, const char *reject).
+
+00:00:24.160 --> 00:00:26.119
+El man dice: calcula la longitud del
+
+00:00:26.169 --> 00:00:28.574
+segmento inicial de s formado sólo por
+
+00:00:28.624 --> 00:00:30.878
+caracteres que no están en reject.
+
+00:00:30.928 --> 00:00:32.637
+Es decir: cuántos caracteres hay al
+
+00:00:32.687 --> 00:00:34.708
+principio de s antes del primero que
+
+00:00:34.758 --> 00:00:35.583
+aparece en reject.
+
+00:00:35.633 --> 00:00:36.378
+Pausa.
+
+00:00:36.428 --> 00:00:41.431
+¿Qué devuelve ft_strcspn("hello", "lo")?
+
+00:00:41.481 --> 00:00:42.047
+2.
+
+00:00:42.097 --> 00:00:44.172
+La 'h' y la 'e' pasan; la 'l'
+
+00:00:44.222 --> 00:00:45.476
+está en la lista negra:
+
+00:00:45.526 --> 00:00:46.860
+se devuelve su índice.
+
+00:00:46.910 --> 00:00:48.770
+El plan son dos bucles: el de fuera
+
+00:00:48.820 --> 00:00:50.583
+recorre s; el de dentro busca el
+
+00:00:50.633 --> 00:00:52.083
+carácter actual en reject.
+
+00:00:52.133 --> 00:00:53.637
+Si lo encuentra, devuelves i.
+
+00:00:53.687 --> 00:00:56.205
+Y si nunca lo encuentra, llegas al '\0' de
+
+00:00:56.255 --> 00:00:58.556
+s, e i es la longitud completa.
+
+00:00:58.606 --> 00:01:00.637
+Trampas: devolver i + 1, u
+
+00:01:00.687 --> 00:01:01.815
+olvidar ese caso.
+
+00:01:01.865 --> 00:01:03.797
+Tu turno: escribe los dos bucles y
+
+00:01:03.847 --> 00:01:06.801
+compáralos con la animación del ejercicio.

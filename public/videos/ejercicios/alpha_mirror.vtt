@@ -1,0 +1,106 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.029
+alpha_mirror.
+
+00:00:04.079 --> 00:00:05.967
+El Espejo del abecedario devuelve
+
+00:00:06.017 --> 00:00:07.520
+cada letra al revés:
+
+00:00:07.570 --> 00:00:09.297
+la 'a' se refleja en la 'z',
+
+00:00:09.347 --> 00:00:10.762
+la 'b' en la 'y'.
+
+00:00:10.812 --> 00:00:12.226
+El subject pide un programa que
+
+00:00:12.276 --> 00:00:14.065
+sustituye cada letra por la letra
+
+00:00:14.115 --> 00:00:15.681
+opuesta del abecedario.
+
+00:00:15.731 --> 00:00:17.538
+La 'a' se convierte en 'z', la 'd'
+
+00:00:17.588 --> 00:00:20.262
+en 'w', la 'M' mayúscula en 'N', y
+
+00:00:20.312 --> 00:00:21.699
+el caso no cambia.
+
+00:00:21.749 --> 00:00:23.422
+Opuesta significa a la misma
+
+00:00:23.472 --> 00:00:25.270
+distancia del otro extremo.
+
+00:00:25.320 --> 00:00:26.913
+La 'a' está a 0 pasos del
+
+00:00:26.963 --> 00:00:28.717
+principio, así que va a la 'z',
+
+00:00:28.767 --> 00:00:30.217
+a 0 pasos del final.
+
+00:00:30.267 --> 00:00:30.824
+Pausa.
+
+00:00:30.874 --> 00:00:32.485
+¿Cuál es el espejo de la 'c'?
+
+00:00:32.535 --> 00:00:33.413
+La 'x'.
+
+00:00:33.463 --> 00:00:35.478
+La 'c' está a 2 pasos de la 'a', y la
+
+00:00:35.528 --> 00:00:37.395
+'x', a 2 pasos de la 'z'.
+
+00:00:37.445 --> 00:00:40.306
+Con números: la 'a', más la 'z', menos c.
+
+00:00:40.356 --> 00:00:43.512
+En minúsculas, 97 más 122, menos c.
+
+00:00:43.562 --> 00:00:45.083
+En mayúsculas, lo mismo con
+
+00:00:45.133 --> 00:00:46.637
+la 'A' y la 'Z'.
+
+00:00:46.687 --> 00:00:48.994
+No es rot_13: rot_13 suma un
+
+00:00:49.044 --> 00:00:50.565
+desplazamiento fijo; el espejo
+
+00:00:50.615 --> 00:00:51.922
+invierte el orden.
+
+00:00:51.972 --> 00:00:53.592
+Por eso aquí no hay módulo.
+
+00:00:53.642 --> 00:00:55.279
+Trampas: usar la fórmula de las
+
+00:00:55.329 --> 00:00:56.976
+minúsculas con las mayúsculas, que se
+
+00:00:57.026 --> 00:00:58.529
+sale del abecedario, o tocar los
+
+00:00:58.579 --> 00:01:00.378
+caracteres que no son letras.
+
+00:01:00.428 --> 00:01:02.333
+Tu turno: escribe las dos ramas, y
+
+00:01:02.383 --> 00:01:05.354
+compáralas con la animación del ejercicio.

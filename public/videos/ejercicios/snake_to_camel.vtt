@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.253
+snake_to_camel.
+
+00:00:04.303 --> 00:00:06.012
+El Camello que tropieza vuelve,
+
+00:00:06.062 --> 00:00:07.154
+pero ahora al revés:
+
+00:00:07.204 --> 00:00:08.788
+cada guion bajo es un bache que
+
+00:00:08.838 --> 00:00:10.610
+salta y la letra que viene después
+
+00:00:10.660 --> 00:00:12.038
+cae en mayúscula.
+
+00:00:12.088 --> 00:00:13.440
+El subject pide un programa que
+
+00:00:13.490 --> 00:00:15.520
+recibe un string en snake_case y lo
+
+00:00:15.570 --> 00:00:17.690
+convierte a lowerCamelCase.
+
+00:00:17.740 --> 00:00:19.485
+En snake_case, las palabras van en
+
+00:00:19.535 --> 00:00:21.431
+minúsculas, separadas por guion bajo.
+
+00:00:21.481 --> 00:00:23.101
+En lowerCamelCase, cada
+
+00:00:23.151 --> 00:00:24.788
+palabra empieza con mayúscula,
+
+00:00:24.838 --> 00:00:26.110
+excepto la primera.
+
+00:00:26.160 --> 00:00:26.699
+Pausa.
+
+00:00:26.749 --> 00:00:30.217
+¿Qué muestra snake_to_camel "hello_world"?
+
+00:00:30.267 --> 00:00:31.208
+helloWorld.
+
+00:00:31.258 --> 00:00:33.020
+El guion bajo desaparece y la
+
+00:00:33.070 --> 00:00:34.592
+'w' pasa a mayúscula.
+
+00:00:34.642 --> 00:00:36.449
+El plan: recorrer el string.
+
+00:00:36.499 --> 00:00:37.440
+Si el carácter es guion
+
+00:00:37.490 --> 00:00:38.601
+bajo, no lo escribes:
+
+00:00:38.651 --> 00:00:40.181
+avanzas una posición y
+
+00:00:40.231 --> 00:00:42.538
+escribes esa letra - 32.
+
+00:00:42.588 --> 00:00:44.154
+Si no, lo escribes tal cual.
+
+00:00:44.204 --> 00:00:45.860
+Al final, el salto de línea.
+
+00:00:45.910 --> 00:00:48.128
+Y sin argumento, solo el salto de línea.
+
+00:00:48.178 --> 00:00:50.324
+Puedes usar malloc, pero no hace falta:
+
+00:00:50.374 --> 00:00:52.663
+basta con escribir carácter a carácter.
+
+00:00:52.713 --> 00:00:54.547
+Trampas: escribir el guion bajo,
+
+00:00:54.597 --> 00:00:56.529
+sumar 32 en vez de restar, u
+
+00:00:56.579 --> 00:00:58.065
+olvidar el salto de línea.
+
+00:00:58.115 --> 00:01:00.404
+Tu turno: escribe el recorrido y compáralo
+
+00:01:00.454 --> 00:01:02.890
+con la animación del ejercicio.

@@ -1,0 +1,53 @@
+{
+  "id": "last_word",
+  "cat": "ejercicios",
+  "titulo": "last_word",
+  "duracion": 61.67,
+  "src": "/videos/ejercicios/last_word.mp4",
+  "poster": "/videos/ejercicios/last_word.jpg",
+  "vtt": "/videos/ejercicios/last_word.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Detective de la última palabra",
+      "tipo": "historia"
+    },
+    {
+      "t": 8.27,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 18.75,
+      "titulo": "Sin palabras: solo el salto de línea",
+      "tipo": "entender"
+    },
+    {
+      "t": 23.65,
+      "titulo": "Pausa: ¿\"␣␣lorem,ipsum␣␣\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 28.17,
+      "titulo": "lorem,ipsum: la coma es palabra",
+      "tipo": "entender"
+    },
+    {
+      "t": 34.69,
+      "titulo": "Plan desde el final + esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 46.1,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 56.06,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

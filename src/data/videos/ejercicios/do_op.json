@@ -1,0 +1,58 @@
+{
+  "id": "do_op",
+  "cat": "ejercicios",
+  "titulo": "do_op",
+  "duracion": 67.05,
+  "src": "/videos/ejercicios/do_op.mp4",
+  "poster": "/videos/ejercicios/do_op.jpg",
+  "vtt": "/videos/ejercicios/do_op.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "La Calculadora de la mesita",
+      "tipo": "historia"
+    },
+    {
+      "t": 8.41,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 19.54,
+      "titulo": "argc == 4 · atoi, printf, write",
+      "tipo": "entender"
+    },
+    {
+      "t": 27.83,
+      "titulo": "atoi y argv[2][0]",
+      "tipo": "construir"
+    },
+    {
+      "t": 35.17,
+      "titulo": "Pausa: ¿-7 / 2?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 38.77,
+      "titulo": "-3: trunca hacia 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 46.18,
+      "titulo": "Plan y esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 54.29,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 60.99,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

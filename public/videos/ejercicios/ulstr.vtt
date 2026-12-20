@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.128
+ulstr.
+
+00:00:04.178 --> 00:00:06.619
+Ultrón, el igualador, vive en la batidora:
+
+00:00:06.669 --> 00:00:08.663
+todo lo que entra sale con las mayúsculas
+
+00:00:08.713 --> 00:00:10.404
+y las minúsculas invertidas.
+
+00:00:10.454 --> 00:00:11.788
+El subject pide un programa que
+
+00:00:11.838 --> 00:00:13.654
+recibe un string e invierte el caso
+
+00:00:13.704 --> 00:00:15.038
+de todas sus letras.
+
+00:00:15.088 --> 00:00:16.520
+Los demás caracteres no cambian.
+
+00:00:16.570 --> 00:00:18.529
+Y al final, un salto de línea.
+
+00:00:18.579 --> 00:00:20.699
+Son dos rangos y dos cuentas: si
+
+00:00:20.749 --> 00:00:22.717
+es minúscula, menos 32; si es
+
+00:00:22.767 --> 00:00:24.547
+mayúscula, más 32.
+
+00:00:24.597 --> 00:00:26.672
+¿Qué sale con "Hola 42!"?
+
+00:00:26.722 --> 00:00:30.797
+hOLA 42!
+
+00:00:30.847 --> 00:00:32.324
+Los espacios, las cifras y los
+
+00:00:32.374 --> 00:00:33.744
+signos pasan igual.
+
+00:00:33.794 --> 00:00:36.520
+El plan: recorrer argv[1]; preguntar
+
+00:00:36.570 --> 00:00:37.976
+en qué rango está cada carácter;
+
+00:00:38.026 --> 00:00:39.672
+aplicar la cuenta de ese rango o
+
+00:00:39.722 --> 00:00:41.601
+ninguna; escribirlo; y al final, el
+
+00:00:41.651 --> 00:00:42.726
+salto de línea.
+
+00:00:42.776 --> 00:00:44.190
+Fíjate en el else if.
+
+00:00:44.240 --> 00:00:45.770
+Si después de convertir una minúscula
+
+00:00:45.820 --> 00:00:47.449
+vuelves a preguntar con otro if, la
+
+00:00:47.499 --> 00:00:49.610
+mayúscula nueva se convierte otra vez.
+
+00:00:49.660 --> 00:00:51.092
+Trampas: cambiar el signo de las
+
+00:00:51.142 --> 00:00:52.949
+cuentas, olvidar el else, o tocar los
+
+00:00:52.999 --> 00:00:54.217
+caracteres que no son letras.
+
+00:00:54.267 --> 00:00:56.467
+Tu turno: escribe las dos condiciones, y
+
+00:00:56.517 --> 00:00:59.435
+compáralas con la animación del ejercicio.

@@ -1,0 +1,58 @@
+{
+  "id": "ft_atoi",
+  "cat": "ejercicios",
+  "titulo": "ft_atoi",
+  "duracion": 73.11,
+  "src": "/videos/ejercicios/ft_atoi.mp4",
+  "poster": "/videos/ejercicios/ft_atoi.jpg",
+  "vtt": "/videos/ejercicios/ft_atoi.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Traductor de números",
+      "tipo": "historia"
+    },
+    {
+      "t": 7.8,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.92,
+      "titulo": "Fase 1: saltar los blancos",
+      "tipo": "construir"
+    },
+    {
+      "t": 31.23,
+      "titulo": "Fases 2 y 3: signo y dígitos",
+      "tipo": "construir"
+    },
+    {
+      "t": 39.32,
+      "titulo": "Pausa: ¿\"  -42abc\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 44.66,
+      "titulo": "-42, fase a fase",
+      "tipo": "entender"
+    },
+    {
+      "t": 50.8,
+      "titulo": "res * 10 + (c - '0')",
+      "tipo": "construir"
+    },
+    {
+      "t": 58.85,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 67.47,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

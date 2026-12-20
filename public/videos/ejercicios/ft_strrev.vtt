@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.601
+ft_strrev.
+
+00:00:04.651 --> 00:00:06.610
+El Espejo Inversor da la vuelta a un
+
+00:00:06.660 --> 00:00:08.628
+string sin pedir memoria nueva:
+
+00:00:08.678 --> 00:00:10.574
+todo pasa dentro del mismo array.
+
+00:00:10.624 --> 00:00:12.146
+El subject pide una función que
+
+00:00:12.196 --> 00:00:13.913
+invierte un string in place, es
+
+00:00:13.963 --> 00:00:15.538
+decir, en el mismo sitio, y que
+
+00:00:15.588 --> 00:00:16.797
+devuelve su parámetro.
+
+00:00:16.847 --> 00:00:21.797
+Prototipo: char *ft_strrev(char *str).
+
+00:00:21.847 --> 00:00:24.199
+La idea: intercambiar extremos, el primero
+
+00:00:24.249 --> 00:00:25.806
+con el último, el segundo con el
+
+00:00:25.856 --> 00:00:27.824
+penúltimo, y así hacia el centro.
+
+00:00:27.874 --> 00:00:28.431
+Pausa.
+
+00:00:28.481 --> 00:00:29.815
+Para invertir "hola", ¿cuántos
+
+00:00:29.865 --> 00:00:31.333
+intercambios hacen falta?
+
+00:00:31.383 --> 00:00:31.895
+2.
+
+00:00:31.945 --> 00:00:33.547
+'h' con 'a' y 'o' con 'l'.
+
+00:00:33.597 --> 00:00:35.556
+Es la longitud dividida entre 2.
+
+00:00:35.606 --> 00:00:37.985
+Con "abcde" también son 2.
+
+00:00:38.035 --> 00:00:39.342
+La 'c' del centro no se mueve.
+
+00:00:39.392 --> 00:00:41.797
+El plan: medir la longitud; recorrer
+
+00:00:41.847 --> 00:00:45.038
+i desde cero mientras i < len / 2;
+
+00:00:45.088 --> 00:00:49.251
+intercambiar str[i] con str[len - 1 -
+
+00:00:49.301 --> 00:00:51.601
+i], usando una variable temporal; y
+
+00:00:51.651 --> 00:00:53.217
+devolver str.
+
+00:00:53.267 --> 00:00:54.726
+Trampas: llegar hasta la longitud
+
+00:00:54.776 --> 00:00:56.279
+en vez de hasta la mitad.
+
+00:00:56.329 --> 00:00:58.208
+Invierte dos veces y deja el string como
+
+00:00:58.258 --> 00:01:00.786
+estaba; olvidar el -1 mueve el '\0' al
+
+00:01:00.836 --> 00:01:03.163
+principio; y no devolver str.
+
+00:01:03.213 --> 00:01:04.297
+Tu turno: escribe el
+
+00:01:04.347 --> 00:01:05.708
+intercambio y compáralo con la
+
+00:01:05.758 --> 00:01:07.926
+animación del ejercicio.

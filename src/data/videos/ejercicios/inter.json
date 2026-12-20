@@ -1,0 +1,58 @@
+{
+  "id": "inter",
+  "cat": "ejercicios",
+  "titulo": "inter",
+  "duracion": 66.22,
+  "src": "/videos/ejercicios/inter.mp4",
+  "poster": "/videos/ejercicios/inter.jpg",
+  "vtt": "/videos/ejercicios/inter.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Archivero de intersecciones",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.05,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 19.83,
+      "titulo": "Si no hay 2 argumentos",
+      "tipo": "entender"
+    },
+    {
+      "t": 23.89,
+      "titulo": "Pausa: ¿\"hello\", \"lol\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 26.39,
+      "titulo": "\"lo\", letra a letra",
+      "tipo": "entender"
+    },
+    {
+      "t": 35.13,
+      "titulo": "Dos preguntas por carácter",
+      "tipo": "metodo"
+    },
+    {
+      "t": 45.1,
+      "titulo": "Dos bucles pequeños · seen[256]",
+      "tipo": "construir"
+    },
+    {
+      "t": 53.14,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 60.2,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

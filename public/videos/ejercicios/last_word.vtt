@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.074
+last_word.
+
+00:00:04.124 --> 00:00:05.163
+El Detective de la última
+
+00:00:05.213 --> 00:00:06.931
+palabra empieza a investigar por
+
+00:00:06.981 --> 00:00:08.315
+el final de la frase.
+
+00:00:08.365 --> 00:00:10.110
+El subject pide un programa que recibe
+
+00:00:10.160 --> 00:00:12.217
+un string y muestra su última palabra,
+
+00:00:12.267 --> 00:00:13.824
+seguida de salto de línea.
+
+00:00:13.874 --> 00:00:15.262
+Una palabra está delimitada por
+
+00:00:15.312 --> 00:00:17.279
+espacios, tabuladores o el principio
+
+00:00:17.329 --> 00:00:18.797
+y el final del string.
+
+00:00:18.847 --> 00:00:20.404
+Si el número de parámetros no es
+
+00:00:20.454 --> 00:00:22.413
+uno o no hay palabras, muestra solo
+
+00:00:22.463 --> 00:00:23.699
+el salto de línea.
+
+00:00:23.749 --> 00:00:28.217
+¿Qué muestra last_word "␣␣lorem,ipsum␣␣"?
+
+00:00:28.267 --> 00:00:29.503
+lorem,ipsum.
+
+00:00:29.553 --> 00:00:31.512
+La coma no es un separador: forma
+
+00:00:31.562 --> 00:00:32.592
+parte de la palabra.
+
+00:00:32.642 --> 00:00:34.735
+Los espacios del final no cuentan.
+
+00:00:34.785 --> 00:00:36.565
+El plan, desde el final: ve hasta
+
+00:00:36.615 --> 00:00:38.387
+el '\0'; retrocede saltando
+
+00:00:38.437 --> 00:00:39.788
+espacios y tabuladores.
+
+00:00:39.838 --> 00:00:40.779
+Ahí termina la palabra.
+
+00:00:40.829 --> 00:00:43.119
+Sigue retrocediendo mientras haya letras.
+
+00:00:43.169 --> 00:00:44.038
+Ahí empieza.
+
+00:00:44.088 --> 00:00:46.145
+Y escribe desde el inicio hasta el final.
+
+00:00:46.195 --> 00:00:47.895
+Trampas: no saltar los espacios
+
+00:00:47.945 --> 00:00:50.056
+finales y escribir una palabra vacía;
+
+00:00:50.106 --> 00:00:51.806
+parar en la posición 1 y perder la
+
+00:00:51.856 --> 00:00:53.253
+primera letra si la palabra empieza
+
+00:00:53.303 --> 00:00:55.154
+en cero; o saltar espacios, pero no
+
+00:00:55.204 --> 00:00:56.110
+tabuladores.
+
+00:00:56.160 --> 00:00:58.092
+Tu turno: escribe los retrocesos y
+
+00:00:58.142 --> 00:01:01.203
+compáralos con la animación del ejercicio.

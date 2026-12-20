@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.913
+rev_print.
+
+00:00:03.963 --> 00:00:06.181
+El Reverendo Moonwalk camina hacia atrás:
+
+00:00:06.231 --> 00:00:07.574
+imprime el string desde la última
+
+00:00:07.624 --> 00:00:08.967
+letra hasta la primera.
+
+00:00:09.017 --> 00:00:10.663
+El subject pide un programa que recibe
+
+00:00:10.713 --> 00:00:12.271
+un string y lo muestra al revés,
+
+00:00:12.321 --> 00:00:13.860
+seguido de un salto de línea.
+
+00:00:13.910 --> 00:00:15.610
+Si el número de parámetros no es 1,
+
+00:00:15.660 --> 00:00:16.878
+solo el salto de línea.
+
+00:00:16.928 --> 00:00:18.440
+Para ir hacia atrás, primero necesitas
+
+00:00:18.490 --> 00:00:19.878
+saber dónde está el final.
+
+00:00:19.928 --> 00:00:22.467
+Un primer bucle avanza i hasta el '\0'.
+
+00:00:22.517 --> 00:00:23.029
+Pausa.
+
+00:00:23.079 --> 00:00:23.931
+Con "hola", cuando el primer
+
+00:00:23.981 --> 00:00:25.646
+bucle termina, i vale 4.
+
+00:00:25.696 --> 00:00:27.342
+¿Qué hay en argv[1][4]?
+
+00:00:27.392 --> 00:00:28.288
+El '\0'.
+
+00:00:28.338 --> 00:00:29.547
+Por eso el segundo bucle empieza
+
+00:00:29.597 --> 00:00:31.601
+en i - 1, la 'a', y baja hasta el
+
+00:00:31.651 --> 00:00:33.083
+índice 0, incluido.
+
+00:00:33.133 --> 00:00:34.913
+El plan: avanzar hasta el final;
+
+00:00:34.963 --> 00:00:36.794
+retroceder una posición; escribir mientras
+
+00:00:36.844 --> 00:00:39.529
+i sea >= 0; y el salto de línea.
+
+00:00:39.579 --> 00:00:41.628
+Las herramientas son argc y argv,
+
+00:00:41.678 --> 00:00:42.949
+y recorrer un string, pero en los
+
+00:00:42.999 --> 00:00:43.503
+dos sentidos.
+
+00:00:43.553 --> 00:00:45.878
+Trampas: empezar en i sin restar 1, que
+
+00:00:45.928 --> 00:00:48.779
+escribe el '\0'; o parar cuando i > 0, que
+
+00:00:48.829 --> 00:00:50.128
+se come la primera letra.
+
+00:00:50.178 --> 00:00:51.949
+Tu turno: escribe los dos bucles y
+
+00:00:51.999 --> 00:00:54.846
+compáralos con la animación del ejercicio.

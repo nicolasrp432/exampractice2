@@ -1,0 +1,58 @@
+{
+  "id": "camel_to_snake",
+  "cat": "ejercicios",
+  "titulo": "camel_to_snake",
+  "duracion": 58.58,
+  "src": "/videos/ejercicios/camel_to_snake.mp4",
+  "poster": "/videos/ejercicios/camel_to_snake.jpg",
+  "vtt": "/videos/ejercicios/camel_to_snake.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Camello que tropieza",
+      "tipo": "historia"
+    },
+    {
+      "t": 11.22,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 20.48,
+      "titulo": "snake_case: minúsculas y _",
+      "tipo": "entender"
+    },
+    {
+      "t": 24.72,
+      "titulo": "Pausa: ¿\"helloWorld\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 26.83,
+      "titulo": "'W' → '_' + 'w'",
+      "tipo": "entender"
+    },
+    {
+      "t": 33.09,
+      "titulo": "El plan y el esqueleto",
+      "tipo": "construir"
+    },
+    {
+      "t": 42.4,
+      "titulo": "Sin string nuevo: al vuelo",
+      "tipo": "metodo"
+    },
+    {
+      "t": 47.87,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 53.32,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

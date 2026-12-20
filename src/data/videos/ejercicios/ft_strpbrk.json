@@ -1,0 +1,58 @@
+{
+  "id": "ft_strpbrk",
+  "cat": "ejercicios",
+  "titulo": "ft_strpbrk",
+  "duracion": 74.47,
+  "src": "/videos/ejercicios/ft_strpbrk.mp4",
+  "poster": "/videos/ejercicios/ft_strpbrk.jpg",
+  "vtt": "/videos/ejercicios/ft_strpbrk.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Pescador de caracteres",
+      "tipo": "historia"
+    },
+    {
+      "t": 10.52,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 23.38,
+      "titulo": "Lo que dice el man",
+      "tipo": "entender"
+    },
+    {
+      "t": 32.55,
+      "titulo": "Pausa: ¿\"hello\", \"lo\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 38.64,
+      "titulo": "Un puntero a la primera l",
+      "tipo": "entender"
+    },
+    {
+      "t": 44.04,
+      "titulo": "strcspn + dirección",
+      "tipo": "construir"
+    },
+    {
+      "t": 54.12,
+      "titulo": "const char * → char *",
+      "tipo": "construir"
+    },
+    {
+      "t": 61.97,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 68.42,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

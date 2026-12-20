@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.708
+inter.
+
+00:00:03.758 --> 00:00:05.253
+El Archivero de intersecciones
+
+00:00:05.303 --> 00:00:07.503
+tiene dos fichas y solo copia lo
+
+00:00:07.553 --> 00:00:09.101
+que aparece en las dos.
+
+00:00:09.151 --> 00:00:11.574
+El subject pide un programa que recibe dos
+
+00:00:11.624 --> 00:00:14.119
+strings y muestra, sin repetir, los
+
+00:00:14.169 --> 00:00:16.146
+caracteres que aparecen en ambos, en el
+
+00:00:16.196 --> 00:00:18.199
+orden en que aparecen en el primero.
+
+00:00:18.249 --> 00:00:19.878
+Después, salto de línea.
+
+00:00:19.928 --> 00:00:22.163
+Si el número de argumentos no es dos,
+
+00:00:22.213 --> 00:00:23.940
+muestra solo el salto de línea.
+
+00:00:23.990 --> 00:00:26.440
+¿Qué muestra inter "hello" "lol"?
+
+00:00:26.490 --> 00:00:28.029
+Sale "lo".
+
+00:00:28.079 --> 00:00:30.601
+La 'h' y la 'e' no están en "lol".
+
+00:00:30.651 --> 00:00:32.083
+La primera 'l', sí.
+
+00:00:32.133 --> 00:00:34.047
+La segunda 'l' ya se escribió.
+
+00:00:34.097 --> 00:00:35.181
+Y la 'o', sí.
+
+00:00:35.231 --> 00:00:36.431
+Para cada carácter del
+
+00:00:36.481 --> 00:00:38.056
+primero, dos preguntas.
+
+00:00:38.106 --> 00:00:40.628
+Una: ¿Ha aparecido antes en el primero?
+
+00:00:40.678 --> 00:00:41.949
+Si sí, lo saltas.
+
+00:00:41.999 --> 00:00:43.654
+Dos: ¿Está en el segundo?
+
+00:00:43.704 --> 00:00:45.145
+Si sí, lo escribes.
+
+00:00:45.195 --> 00:00:47.315
+Cada pregunta es un bucle pequeño.
+
+00:00:47.365 --> 00:00:51.065
+Otra opción: una tabla de 256 casillas que
+
+00:00:51.115 --> 00:00:53.190
+marca los caracteres ya escritos.
+
+00:00:53.240 --> 00:00:55.762
+Trampas: escribir repetidos, buscar sin
+
+00:00:55.812 --> 00:00:57.976
+parar en el '\0' o seguir el orden del
+
+00:00:58.026 --> 00:01:00.253
+segundo string en vez del primero.
+
+00:01:00.303 --> 00:01:02.565
+Tu turno: escribe las dos preguntas y
+
+00:01:02.615 --> 00:01:05.747
+compáralas con la animación del ejercicio.
