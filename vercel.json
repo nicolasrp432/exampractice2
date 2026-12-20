@@ -44,7 +44,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/.*).*)",
+      "source": "/((?!api/|assets/|models/|mnemonics/|videos/).*)",
       "destination": "/index.html"
     }
   ]

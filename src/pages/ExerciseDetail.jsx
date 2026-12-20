@@ -706,7 +706,7 @@ export default function ExerciseDetail() {
   }
 
   const estado = progreso?.estado ?? 'no_iniciado'
-  const statusCfg = STATUS_CONFIG[estado]
+  const statusCfg = STATUS_CONFIG[estado] ?? STATUS_CONFIG.no_iniciado
 
   // El paso abierto se deduce de la pestaña, nunca se guarda aparte: dos
   // estados para una sola cosa es cómo se desincronizan las interfaces.

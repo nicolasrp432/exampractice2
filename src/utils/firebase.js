@@ -1,56 +1,70 @@
 import firebaseAppletConfig from '../../firebase-applet-config.json'
+import { resolveFirestoreDatabaseId } from './firebaseConfigHelper.js'
+
+export { resolveFirestoreDatabaseId }
 
 /**
  * Firebase, cargado solo cuando hace falta.
  *
  * POR QUÉ
  * -------
- * Medido sobre el build de producción: `firebase-*.js` son 674 KB y se
- * descargaban en TODAS las rutas, la portada incluida. Es el mayor coste del
- * proyecto y lo pagaba todo el mundo antes de ver nada —también el alumno que
- * nunca inicia sesión, que son casi todos—. Para comparar: la portada entera
- * sin Firebase son 448 KB.
- *
- * Se podía porque todos los sitios que escriben en Firestore ya empezaban con
- * la misma guarda: `if (!isConfigured || !db || !user) return`. Es decir, el
- * SDK solo hace falta cuando hay sesión. Antes se cargaba siempre para
- * comprobar que no hacía falta.
- *
- * QUÉ NO CAMBIA
- * -------------
- * Ni una llamada a Firestore ni al sistema de sesiones. Solo CUÁNDO se trae el
- * SDK. Las funciones se piden con `import()` dentro de cada función asíncrona;
- * la segunda vez sale de la caché del navegador, que es el mismo trozo.
+ * Medido sobre el build de producción: `firebase-*.js` pesa ~900 KB y antes se
+ * descargaba en TODAS las rutas, la portada incluida. Solo se descarga cuando:
+ *   1. el navegador recuerda una sesión activa previa (en IndexedDB o localStorage);
+ *   2. el usuario abre el diálogo de acceso o envía una sugerencia.
  */
 
+export const AUTH_SESSION_HINT_KEY = '42prep-firebase-session'
+
+const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY || ''
+const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID || ''
+const envDatabaseId = import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || ''
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || firebaseAppletConfig?.apiKey || '',
+  apiKey: envApiKey || firebaseAppletConfig?.apiKey || '',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || firebaseAppletConfig?.authDomain || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || firebaseAppletConfig?.projectId || '',
+  projectId: envProjectId || firebaseAppletConfig?.projectId || '',
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || firebaseAppletConfig?.storageBucket || '',
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseAppletConfig?.messagingSenderId || '',
   appId: import.meta.env.VITE_FIREBASE_APP_ID || firebaseAppletConfig?.appId || '',
 }
 
-export const firestoreDatabaseId =
-  import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID ||
-  firebaseAppletConfig?.firestoreDatabaseId ||
-  '(default)'
+export const firestoreDatabaseId = resolveFirestoreDatabaseId({
+  envProjectId,
+  envDatabaseId,
+  appletProjectId: firebaseAppletConfig?.projectId,
+  appletDatabaseId: firebaseAppletConfig?.firestoreDatabaseId,
+})
 
-/** ¿Hay credenciales? Se sabe sin descargar el SDK: son datos de un JSON. */
-export const isConfigured = Boolean(firebaseConfig.apiKey)
+/** ¿Hay credenciales? Se sabe sin descargar el SDK: son datos de un JSON o env. */
+export const isConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)
 
 /**
- * ¿Ha iniciado sesión alguien alguna vez en este navegador?
+ * Guarda una pista ligera de sesión activa en localStorage.
  *
- * Firebase guarda la sesión bajo una clave `firebase:authUser:…`. Si no hay
- * ninguna, no hay nada que restaurar y no hace falta traer el SDK todavía.
- * Si el navegador no deja mirar (modo privado estricto), se asume que sí:
- * equivocarse hacia «cargar» solo cuesta tiempo; hacia «no cargar» perdería
- * la sesión de alguien.
+ * POR QUÉ HACE FALTA: Firebase Web SDK v9+ guarda las sesiones en IndexedDB
+ * (`firebaseLocalStorageDb`), no en `localStorage`. Comprobar solo claves
+ * `firebase:authUser:*` hacía que al recargar la página pareciese que nadie
+ * había iniciado sesión y el SDK nunca se despertaba.
+ */
+export function marcarSesionActiva(activa) {
+  if (typeof localStorage === 'undefined') return
+  try {
+    if (activa) localStorage.setItem(AUTH_SESSION_HINT_KEY, '1')
+    else localStorage.removeItem(AUTH_SESSION_HINT_KEY)
+  } catch {
+    /* ignore storage restrictions */
+  }
+}
+
+/**
+ * ¿Ha iniciado sesión alguien en este navegador?
+ * Comprueba nuestra pista ligera + compatibilidad con claves legacy de Firebase.
  */
 export function haySesionGuardada() {
+  if (typeof localStorage === 'undefined') return false
   try {
+    if (localStorage.getItem(AUTH_SESSION_HINT_KEY) === '1') return true
     for (let i = 0; i < localStorage.length; i++) {
       if (String(localStorage.key(i)).startsWith('firebase:authUser:')) return true
     }
@@ -85,6 +99,7 @@ export function cargarFirebase() {
       return { app, auth, db }
     } catch (error) {
       console.warn('Firebase Firestore/Auth init notice:', error?.message)
+      promesa = null
       return null
     }
   })()
@@ -97,16 +112,7 @@ export function firebaseYaCargado() {
 }
 
 /**
- * El SDK y la sesión, SOLO si ya están cargados.
- *
- * Nunca provoca la descarga de los 674 KB: devuelve null si nadie ha iniciado
- * sesión en este navegador. Es exactamente lo que hacía la guarda que había en
- * cada store —`auth?.currentUser` era null sin sesión y la función se iba—,
- * pero ahora sin traer el SDK para averiguarlo.
- *
- * Está aquí y no copiado en cada store a propósito: tres copias de la misma
- * guarda son tres sitios donde arreglarla, y en este proyecto eso ya ha
- * fallado antes.
+ * El SDK y la sesión, SOLO si ya están cargados y hay un usuario autenticado.
  *
  * @returns {Promise<{db: any, auth: any, uid: string, fs: any} | null>}
  */
@@ -114,5 +120,10 @@ export async function nubeSiHaySesion() {
   if (!isConfigured || !promesa) return null
   const fb = await promesa
   if (!fb?.db || !fb.auth?.currentUser?.uid) return null
-  return { db: fb.db, auth: fb.auth, uid: fb.auth.currentUser.uid, fs: await import('firebase/firestore') }
+  return {
+    db: fb.db,
+    auth: fb.auth,
+    uid: fb.auth.currentUser.uid,
+    fs: await import('firebase/firestore'),
+  }
 }

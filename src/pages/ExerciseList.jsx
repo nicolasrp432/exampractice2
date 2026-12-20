@@ -90,7 +90,7 @@ export default function ExerciseList() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {exercises.map((ex, i) => {
           const estado = ejercicios[ex.id]?.estado ?? 'no_iniciado'
-          const statusCfg = STATUS_STYLE[estado]
+          const statusCfg = STATUS_STYLE[estado] ?? STATUS_STYLE.no_iniciado
           const hasContent = ex.tieneSubject
           const persona = personaDe(ex.id)
 

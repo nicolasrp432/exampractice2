@@ -50,6 +50,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
   const libftProg = useLibftStore(s => s.progreso)
   const openSupport = useUiModalsStore(s => s.openSupport)
   const openSuggestions = useUiModalsStore(s => s.openSuggestions)
+  const onboardingOpen = useUiModalsStore(s => s.onboardingOpen)
+  const effectiveCollapsed = collapsed && !onboardingOpen
   const libftDone = catalogoLibft.filter(fn => libftProg[fn.id]?.estado === 'dominado').length
 
   useEffect(() => {
@@ -78,10 +80,10 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
             : 'text-ink-soft hover:text-ink hover:bg-sunk/80'
         )
       }
-      title={collapsed && !isDrawer ? label : undefined}
+      title={effectiveCollapsed && !isDrawer ? label : undefined}
     >
       <Icon size={17} className="shrink-0" />
-      {(!collapsed || isDrawer) && (
+      {(!effectiveCollapsed || isDrawer) && (
         <span className="flex flex-1 items-center justify-between gap-1.5 min-w-0">
           <span className="truncate">{label}</span>
           {badgeKey === 'libft' && (
@@ -102,7 +104,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
           <div className="w-8 h-8 rounded-lg bg-ink flex items-center justify-center text-paper font-bold text-sm shrink-0">
             42
           </div>
-          {(!collapsed || isDrawer) && (
+          {(!effectiveCollapsed || isDrawer) && (
             <span className="font-semibold text-ink whitespace-nowrap overflow-hidden">
               Prep Studio
             </span>
@@ -121,9 +123,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
       </div>
 
       {/* Navegación agrupada */}
-      <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto">
-        <div data-tour={!isDrawer ? 'sidebar-learn' : undefined} className="flex flex-col gap-0.5">
-          {(!collapsed || isDrawer) && (
+      <nav data-tour-scroll="sidebar" className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto">
+        <div data-tour="sidebar-learn" className="flex flex-col gap-0.5">
+          {(!effectiveCollapsed || isDrawer) && (
             <p className="px-2.5 pt-1 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
               Aprender
             </p>
@@ -132,9 +134,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
         </div>
 
         {/* Separador + Niveles Rank 02 */}
-        <div data-tour={!isDrawer ? 'sidebar-levels' : undefined} className="flex flex-col gap-0.5">
+        <div data-tour="sidebar-levels" className="flex flex-col gap-0.5">
           <div className="mt-3 mb-1">
-            {(!collapsed || isDrawer) ? (
+            {(!effectiveCollapsed || isDrawer) ? (
               <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
                 Exam Rank 02
               </p>
@@ -164,10 +166,10 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
                     isActive ? activeBg : 'hover:bg-sunk/70'
                   )
                 }
-                title={collapsed && !isDrawer ? `Nivel ${nivel} — ${room}` : undefined}
+                title={effectiveCollapsed && !isDrawer ? `Nivel ${nivel} — ${room}` : undefined}
               >
                 <RoomIcon nivel={nivel} size={20} />
-                {(!collapsed || isDrawer) && (
+                {(!effectiveCollapsed || isDrawer) && (
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className={clsx('text-[13px] font-medium', color)}>{room}</span>
@@ -187,9 +189,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
         </div>
 
         {/* Separador + Repasar */}
-        <div data-tour={!isDrawer ? 'sidebar-practice' : undefined} className="flex flex-col gap-0.5">
+        <div data-tour="sidebar-practice" className="flex flex-col gap-0.5">
           <div className="mt-3 mb-1">
-            {(!collapsed || isDrawer) ? (
+            {(!effectiveCollapsed || isDrawer) ? (
               <p className="px-2.5 text-[10.5px] font-semibold text-ink-faint uppercase tracking-wider mb-1">
                 Evaluar y Repasar
               </p>
@@ -203,7 +205,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
 
       {/* Comunidad: Sugerencias + Apoyar el proyecto (sutil y no intrusivo) */}
       <div
-        data-tour={!isDrawer ? 'sidebar-community' : undefined}
+        data-tour="sidebar-community"
         className="p-2 border-t border-line space-y-0.5"
       >
         <button
@@ -214,12 +216,12 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
           }}
           className={clsx(
             'w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-soft hover:text-ink hover:bg-sunk transition-colors duration-150',
-            collapsed && !isDrawer && 'justify-center px-0'
+            effectiveCollapsed && !isDrawer && 'justify-center px-0'
           )}
           title="Enviar sugerencia o reportar un error"
         >
           <MessageSquarePlus size={15} className="shrink-0 text-ink-faint" />
-          {(!collapsed || isDrawer) && <span className="truncate">Sugerencias</span>}
+          {(!effectiveCollapsed || isDrawer) && <span className="truncate">Sugerencias</span>}
         </button>
 
         <button
@@ -230,12 +232,12 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
           }}
           className={clsx(
             'w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ink-soft hover:text-accent-ink hover:bg-accent-soft transition-colors duration-150',
-            collapsed && !isDrawer && 'justify-center px-0'
+            effectiveCollapsed && !isDrawer && 'justify-center px-0'
           )}
           title="Apoyar el mantenimiento gratuito del proyecto (voluntario)"
         >
           <Heart size={15} className="shrink-0 text-accent" />
-          {(!collapsed || isDrawer) && <span className="truncate">Apoyar el proyecto</span>}
+          {(!effectiveCollapsed || isDrawer) && <span className="truncate">Apoyar el proyecto</span>}
         </button>
       </div>
 
@@ -245,9 +247,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
           <button
             onClick={() => setCollapsed(c => !c)}
             className="w-full flex items-center justify-center gap-2 py-1.5 px-2 rounded-lg text-ink-faint hover:text-ink hover:bg-sunk transition-colors duration-150 text-sm"
-            title={collapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
+            title={effectiveCollapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
           >
-            {collapsed ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /><span className="text-xs">Colapsar</span></>}
+            {effectiveCollapsed ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /><span className="text-xs">Colapsar</span></>}
           </button>
         </div>
       )}
@@ -259,7 +261,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }
       {/* Sidebar Desktop (Only mounted on desktop screens >= 768px) */}
       {isDesktop && (
         <motion.aside
-          animate={{ width: collapsed ? 64 : 240 }}
+          animate={{ width: effectiveCollapsed ? 64 : 240 }}
           transition={{ duration: 0.2, ease: 'easeInOut' }}
           className="relative flex flex-col h-screen bg-surface border-r border-line overflow-hidden shrink-0 z-20"
         >

@@ -20,6 +20,7 @@ import {
   Heart,
   MessageSquarePlus,
   Compass,
+  Code2,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
@@ -506,6 +507,35 @@ export default function Home() {
               </div>
             </div>
           </Link>
+        </div>
+
+        {/* Próximamente: Ejercicios de Python 42 */}
+        <div
+          aria-label="Próximamente: Ejercicios de Python de 42"
+          className="flex flex-col gap-3 rounded-2xl border border-dashed border-line-strong bg-surface/65 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        >
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-sunk text-ink-soft">
+              <Code2 size={18} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold text-ink">
+                  Ejercicios de Python · 42
+                </h3>
+                <span className="rounded-full border border-warn/25 bg-warn-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-warn">
+                  Próximamente
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+                Siguiente fase en preparación: colección visual e interactiva de los módulos de Python de 42.
+              </p>
+            </div>
+          </div>
+
+          <span className="self-start sm:self-center shrink-0 rounded-lg border border-line bg-paper px-2.5 py-1 font-mono text-[11px] font-medium text-ink-faint">
+            En preparación
+          </span>
         </div>
       </section>
 

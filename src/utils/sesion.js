@@ -1,20 +1,11 @@
-import { isConfigured, haySesionGuardada, cargarFirebase } from './firebase'
+import { isConfigured, haySesionGuardada, cargarFirebase, marcarSesionActiva } from './firebase'
 
 /**
  * Quién ha iniciado sesión, avisando a quien quiera enterarse.
  *
- * POR QUÉ NO SE LLAMA A `onAuthStateChanged` DIRECTAMENTE
- * -------------------------------------------------------
- * Porque esa función vive dentro de los 674 KB del SDK, y pedirla era lo que
- * obligaba a descargarlos en la portada. Aquí se apunta quién quiere saberlo
- * y el SDK se trae cuando de verdad hay algo que mirar:
- *
- *   - al arrancar, SOLO si este navegador guarda una sesión anterior;
- *   - en cuanto alguien abre el diálogo de entrar, aunque no la haya.
- *
- * Quien nunca inicia sesión —la mayoría de quien estudia aquí— no lo descarga
- * nunca. Quien sí, lo recibe mientras la página ya se está usando, en vez de
- * esperarlo antes de ver nada.
+ * El SDK solo se descarga cuando hace falta:
+ *   - al arrancar, si el navegador tiene una sesión guardada (`haySesionGuardada()`);
+ *   - en cuanto alguien abre el diálogo de acceso (`despertarSesion()`).
  */
 
 const oyentes = new Set()
@@ -26,9 +17,13 @@ async function arrancar() {
   if (arrancado || !isConfigured) return
   arrancado = true
   const fb = await cargarFirebase()
-  if (!fb) return
+  if (!fb) {
+    arrancado = false
+    return
+  }
   const { onAuthStateChanged } = await import('firebase/auth')
   desuscribir = onAuthStateChanged(fb.auth, (user) => {
+    marcarSesionActiva(Boolean(user))
     ultimo = user
       ? { uid: user.uid, email: user.email, isAnonymous: user.isAnonymous }
       : null
@@ -48,12 +43,17 @@ async function arrancar() {
  */
 export function observarSesion(cb) {
   oyentes.add(cb)
-  // Si ya sabemos a quién tenemos, se dice sin esperar al siguiente cambio.
-  if (arrancado && ultimo !== null) { try { cb(ultimo) } catch {} }
+  if (arrancado && ultimo !== null) {
+    try { cb(ultimo) } catch {}
+  }
   if (haySesionGuardada()) arrancar()
   return () => {
     oyentes.delete(cb)
-    if (!oyentes.size && desuscribir) { desuscribir(); desuscribir = null; arrancado = false }
+    if (!oyentes.size && desuscribir) {
+      desuscribir()
+      desuscribir = null
+      arrancado = false
+    }
   }
 }
 

@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
-import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu, Search, HelpCircle } from 'lucide-react'
+import { Flame, ChevronRight, Shuffle, Download, Cloud, CloudOff, Menu, Search, HelpCircle, RefreshCw, LogOut, AlertTriangle } from 'lucide-react'
 import clsx from 'clsx'
 import { useProgressStore } from '@/store/progressStore'
+import { useFlashcardStore } from '@/store/flashcardStore'
+import { useLibftStore } from '@/store/libftStore'
+import { useFundamentosStore } from '@/store/fundamentosStore'
 import { useUiModalsStore } from '@/store/uiModalsStore'
 import AuthModal from './AuthModal'
 import CommandSearch from './CommandSearch'
@@ -72,11 +75,43 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
   const racha = useProgressStore(s => s.racha)
   const user = useProgressStore(s => s.user)
   const logout = useProgressStore(s => s.logout)
+  const syncWithCloud = useProgressStore(s => s.syncWithCloud)
+  const cloudSyncStatus = useProgressStore(s => s.cloudSyncStatus)
+  const cloudSyncError = useProgressStore(s => s.cloudSyncError)
   const openOnboarding = useUiModalsStore(s => s.openOnboarding)
-  
+
   const [isAuthOpen, setIsAuthOpen] = useState(false)
+  const [isCloudMenuOpen, setIsCloudMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [installPrompt, setInstallPrompt] = useState(null)
+  const cloudMenuRef = useRef(null)
+
+  useEffect(() => {
+    if (!isCloudMenuOpen) return
+    const onOutside = (e) => {
+      if (cloudMenuRef.current && !cloudMenuRef.current.contains(e.target)) {
+        setIsCloudMenuOpen(false)
+      }
+    }
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setIsCloudMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onOutside)
+    window.addEventListener('keydown', onEsc)
+    return () => {
+      document.removeEventListener('mousedown', onOutside)
+      window.removeEventListener('keydown', onEsc)
+    }
+  }, [isCloudMenuOpen])
+
+  const handleManualSync = async () => {
+    await Promise.allSettled([
+      syncWithCloud(),
+      useFlashcardStore.getState().syncWithCloud(),
+      useLibftStore.getState().syncWithCloud(),
+      useFundamentosStore.getState().syncWithCloud(),
+    ])
+  }
 
   useEffect(() => {
     const onKey = (e) => {
@@ -121,6 +156,7 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
       {/* Mobile Hamburger Button */}
       <button
         onClick={onToggleMobileMenu}
+        data-tour="mobile-menu"
         className="md:hidden p-2 -ml-1 text-ink-soft hover:text-ink active:bg-sunk rounded-lg shrink-0 transition-colors"
         aria-label="Abrir menú de navegación"
         title="Menú principal"
@@ -176,6 +212,7 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
       {/* Botón discreto para reabrir la guía / tutorial inicial */}
       <button
         type="button"
+        data-tour="header-guide"
         onClick={openOnboarding}
         className="flex items-center justify-center gap-1 rounded-lg border border-line bg-paper px-2 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-accent-line hover:bg-accent-soft hover:text-accent-ink shrink-0"
         title="Cómo funciona 42 Prep Studio (Guía rápida)"
@@ -210,16 +247,72 @@ export default function Header({ onToggleMobileMenu = () => {} }) {
 
       {/* Sincronización en la Nube */}
       {user ? (
-        <button
-          onClick={logout}
-          className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg
-                     border border-green-200 bg-green-50 text-green-700 text-xs font-semibold
-                     hover:bg-green-100 hover:text-green-800 transition-colors duration-150"
-          title={`Conectado como ${user.email || 'Invitado'}. Haz clic para cerrar sesión.`}
-        >
-          <Cloud size={13} className="text-green-600 shrink-0" />
-          <span className="hidden sm:inline truncate max-w-[80px]">{user.email ? user.email.split('@')[0] : 'Invitado'}</span>
-        </button>
+        <div className="relative shrink-0" ref={cloudMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsCloudMenuOpen((v) => !v)}
+            className={clsx(
+              'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors duration-150',
+              cloudSyncStatus === 'error'
+                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100 hover:text-green-800'
+            )}
+            title={
+              cloudSyncStatus === 'error'
+                ? `Error al sincronizar: ${cloudSyncError || 'revisa permisos'}`
+                : `Conectado como ${user.email || 'Invitado'}`
+            }
+          >
+            {cloudSyncStatus === 'error' ? (
+              <AlertTriangle size={13} className="text-amber-600 shrink-0" />
+            ) : (
+              <Cloud size={13} className={clsx('shrink-0 text-green-600', cloudSyncStatus === 'syncing' && 'animate-pulse')} />
+            )}
+            <span className="hidden sm:inline truncate max-w-[90px]">
+              {user.email ? user.email.split('@')[0] : 'Invitado'}
+            </span>
+          </button>
+
+          {isCloudMenuOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-60 rounded-xl border border-line bg-surface p-2 shadow-pop z-50 text-xs">
+              <div className="px-2 py-1.5 border-b border-line mb-1.5">
+                <p className="font-semibold text-ink truncate">
+                  {user.email || 'Cuenta de invitado'}
+                </p>
+                <p className={clsx(
+                  'mt-0.5 text-[11px]',
+                  cloudSyncStatus === 'error' ? 'text-warn' : 'text-ink-faint'
+                )}>
+                  {cloudSyncStatus === 'syncing'
+                    ? 'Sincronizando con Firebase…'
+                    : cloudSyncStatus === 'error'
+                      ? `Error de nube: ${cloudSyncError || 'sin permiso'}`
+                      : 'Progreso sincronizado en la nube'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleManualSync}
+                disabled={cloudSyncStatus === 'syncing'}
+                className="w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-ink-soft hover:bg-sunk hover:text-ink transition-colors disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={clsx(cloudSyncStatus === 'syncing' && 'animate-spin')} />
+                <span>Sincronizar ahora</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setIsCloudMenuOpen(false)
+                  await logout()
+                }}
+                className="w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-err hover:bg-err-soft transition-colors"
+              >
+                <LogOut size={13} />
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         <button
           onClick={() => setIsAuthOpen(true)}

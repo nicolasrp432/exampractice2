@@ -37,6 +37,23 @@ import InteractiveTerminal from '@/components/terminal/InteractiveTerminal'
 import { registerCustomMonacoThemes } from '@/components/editor/editorThemes'
 import { getPlaceholder } from '@/utils/placeholder'
 
+function safeStorageGet(key, fallback = null) {
+  try {
+    const val = localStorage.getItem(key)
+    return val === null ? fallback : val
+  } catch {
+    return fallback
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    /* ignore storage quota or private mode restrictions */
+  }
+}
+
 function countLines(text) {
   if (!text) return 0
   return text.split('\n').length
@@ -827,28 +844,29 @@ function CuerpoPractica({ exercise, nextExercise }) {
 
   // Compile preference: auto (compiler endpoints) or mock (local offline JS simulator)
   const [preferredCompileMode, setPreferredCompileMode] = useState(() => {
-    return localStorage.getItem(`42prep-preferred-compile-mode-${id}`) || 'auto'
+    return safeStorageGet(`42prep-preferred-compile-mode-${id}`, 'auto')
   })
 
   useEffect(() => {
-    localStorage.setItem(`42prep-preferred-compile-mode-${id}`, preferredCompileMode)
+    safeStorageSet(`42prep-preferred-compile-mode-${id}`, preferredCompileMode)
   }, [preferredCompileMode, id])
 
   // Sidebar resizing and collapse states
   const [sidebarWidth, setSidebarWidth] = useState(() => {
-    const val = localStorage.getItem(`42prep-sidebar-width-${id}`)
-    return val ? Number(val) : 384
+    const val = safeStorageGet(`42prep-sidebar-width-${id}`)
+    const num = val ? Number(val) : 384
+    return Number.isFinite(num) && num >= 260 && num <= 760 ? num : 384
   })
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
-    return localStorage.getItem(`42prep-sidebar-collapsed-${id}`) === 'true'
+    return safeStorageGet(`42prep-sidebar-collapsed-${id}`) === 'true'
   })
 
   useEffect(() => {
-    localStorage.setItem(`42prep-sidebar-width-${id}`, sidebarWidth)
+    safeStorageSet(`42prep-sidebar-width-${id}`, sidebarWidth)
   }, [sidebarWidth, id])
 
   useEffect(() => {
-    localStorage.setItem(`42prep-sidebar-collapsed-${id}`, isSidebarCollapsed)
+    safeStorageSet(`42prep-sidebar-collapsed-${id}`, isSidebarCollapsed)
   }, [isSidebarCollapsed, id])
 
   // Mobile layout state
@@ -898,17 +916,18 @@ function CuerpoPractica({ exercise, nextExercise }) {
   }, [handleMouseMove, handleMouseUp])
 
   // Editor state
-  const [code, setCode] = useState(() => localStorage.getItem(STORAGE_KEY) || getPlaceholder(exercise))
+  const [code, setCode] = useState(() => safeStorageGet(STORAGE_KEY) || getPlaceholder(exercise))
   const editorRef = useRef(null)
 
   // ─── Personalización del Editor & Terminal 42 ────────────────────────────
   const [editorTheme, setEditorTheme] = useState(() => {
-    return localStorage.getItem('42prep-editor-theme') || 'vs-dark'
+    return safeStorageGet('42prep-editor-theme', 'vs-dark')
   })
   const [editorLanguage, setEditorLanguage] = useState('c')
   const [editorFontSize, setEditorFontSize] = useState(() => {
-    const val = localStorage.getItem('42prep-editor-fontsize')
-    return val ? Number(val) : 13
+    const val = safeStorageGet('42prep-editor-fontsize')
+    const num = val ? Number(val) : 13
+    return Number.isFinite(num) && num >= 10 && num <= 24 ? num : 13
   })
   const [editorTabSize, setEditorTabSize] = useState(4)
   const [editorInsertSpaces, setEditorInsertSpaces] = useState(false)
@@ -975,7 +994,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
   // Run-with-params state
   const [args, setArgs] = useState(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem(ARGS_KEY) || 'null')
+      const stored = JSON.parse(safeStorageGet(ARGS_KEY, 'null') || 'null')
       if (Array.isArray(stored)) return stored
     } catch {}
     return exercise?.tests?.[0]?.entrada?.map(String) ?? []
@@ -985,7 +1004,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
   const [runStatus, setRunStatus] = useState('idle') // idle | running | done
 
   useEffect(() => {
-    localStorage.setItem(ARGS_KEY, JSON.stringify(args))
+    safeStorageSet(ARGS_KEY, JSON.stringify(args))
   }, [args, ARGS_KEY])
 
   // Live trace hook (Python-Tutor-style stepper)
@@ -1003,7 +1022,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
 
   // Auto-save code to localStorage
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, code)
+    safeStorageSet(STORAGE_KEY, code)
   }, [code, STORAGE_KEY])
 
   // Ctrl+Enter to compile
@@ -1226,13 +1245,14 @@ function CuerpoPractica({ exercise, nextExercise }) {
     setCompileUserCode('')
   }
 
-  // Estado badge
-  const estadoBadge = {
+  // Estado badge (con fallback seguro si viene un valor inesperado desde nube/localStorage)
+  const ESTADO_BADGES = {
     no_iniciado: { label: 'Sin empezar',  cls: 'bg-zinc-100 text-zinc-500' },
     estudiando:  { label: 'Estudiando',   cls: 'bg-blue-100 text-blue-600' },
     practicando: { label: 'Practicando',  cls: 'bg-orange-100 text-orange-600' },
     dominado:    { label: '✓ Dominado',   cls: 'bg-green-100 text-green-700' },
-  }[progreso?.estado || 'no_iniciado']
+  }
+  const estadoBadge = ESTADO_BADGES[progreso?.estado] || ESTADO_BADGES.no_iniciado
 
   const renderTabContent = (tabName) => {
     switch (tabName) {
@@ -1558,14 +1578,14 @@ function CuerpoPractica({ exercise, nextExercise }) {
             theme={editorTheme}
             onThemeChange={(t) => {
               setEditorTheme(t)
-              localStorage.setItem('42prep-editor-theme', t)
+              safeStorageSet('42prep-editor-theme', t)
             }}
             language={editorLanguage}
             onLanguageChange={setEditorLanguage}
             fontSize={editorFontSize}
             onFontSizeChange={(s) => {
               setEditorFontSize(s)
-              localStorage.setItem('42prep-editor-fontsize', String(s))
+              safeStorageSet('42prep-editor-fontsize', String(s))
             }}
             tabSize={editorTabSize}
             onTabSizeChange={setEditorTabSize}

@@ -1,26 +1,12 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Un ejercicio, cargado cuando se va a enseñar.
 
-   EL PROBLEMA
-   -----------
-   `src/data/index.js` importa los 56 de forma estática, así que basta tocarlo
-   para arrastrar los 498 KB de TODOS. Medido por campo sobre los 56:
-   `versiones` 108 KB, `trampas` 71, `gdbSteps` 61, `campayoMetodo` 55,
-   `palacio` 36. Son 331 KB (el 65 %) que usa una sola pestaña de un solo
-   ejercicio cada uno. Para abrir `ft_atoi` se descargaban las soluciones
-   alternativas de los otros 55.
-
-   `catalogo.js` ya resolvió la mitad: lo mínimo para LISTAR sin cargar. Esto
-   es la otra mitad: lo entero de UNO, en su propio trozo.
-
-   POR QUÉ NO SE PARTEN LOS CAMPOS
-   -------------------------------
-   Se podría sacar `versiones` y compañía a ficheros aparte y dejar el módulo
-   ligero. Sería más barato de implementar y peor de mantener: cambiar un
-   ejercicio pasaría a tocar dos sitios, y este proyecto ya ha pagado caro
-   tener el mismo dato en varios lados. Un ejercicio sigue siendo un archivo;
-   lo que cambia es cuándo se baja.
+   Cada uno de los 56 ejercicios vive en su propio trozo (~9 KB). Si un
+   despliegue cambia los hashes mientras el usuario tenía la pestaña abierta,
+   se reintenta una vez y, si es error de chunk obsoleto, se recarga una sola
+   vez en lugar de mostrar «Ejercicio no encontrado» o una pantalla en blanco.
    ──────────────────────────────────────────────────────────────────────────── */
+import { isChunkLoadError, reloadOnceForChunkError } from '@/utils/lazyWithRetry'
 
 const MODULOS = import.meta.glob('./exercises/*/*.js')
 
@@ -38,18 +24,34 @@ export function hayEjercicio(id) {
   return RUTAS.has(String(id))
 }
 
-/** El ejercicio entero, o null. Se recuerda: volver a una pestaña no re-descarga. */
+/** El ejercicio entero, o null. Se recuerda solo si cargó correctamente. */
 export async function cargarEjercicio(id) {
   const clave = String(id)
   if (memoria.has(clave)) return memoria.get(clave)
   const ruta = RUTAS.get(clave)
   if (!ruta) return null
-  try {
+
+  const cargar = async () => {
     const mod = await MODULOS[ruta]()
-    const ejercicio = mod?.default ?? null
-    memoria.set(clave, ejercicio)
+    return mod?.default ?? null
+  }
+
+  try {
+    const ejercicio = await cargar()
+    if (ejercicio) memoria.set(clave, ejercicio)
     return ejercicio
-  } catch {
+  } catch (firstErr) {
+    if (isChunkLoadError(firstErr)) {
+      await new Promise((r) => setTimeout(r, 200))
+      try {
+        const ejercicio = await cargar()
+        if (ejercicio) memoria.set(clave, ejercicio)
+        return ejercicio
+      } catch {
+        reloadOnceForChunkError()
+        return null
+      }
+    }
     return null
   }
 }

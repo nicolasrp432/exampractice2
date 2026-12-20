@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { catalogo } from '../data/catalogo'
-import { firebaseYaCargado, nubeSiHaySesion as nube } from '../utils/firebase'
+import { firebaseYaCargado, marcarSesionActiva, nubeSiHaySesion as nube } from '../utils/firebase'
 
 const EXERCISE_IDS = catalogo.map((exercise) => exercise.id)
 
@@ -32,35 +32,50 @@ function calcularProximaRepasion(intentos, exito) {
   return { proximaRepasion: fecha.toISOString(), intervaloDias: dias }
 }
 
-let firestoreOffline = false
+function mergeExamenes(local = [], cloud = []) {
+  const combined = [...(Array.isArray(local) ? local : []), ...(Array.isArray(cloud) ? cloud : [])]
+  const seen = new Set()
+  const unique = []
+  for (const item of combined) {
+    if (!item) continue
+    const key = item.id || item.fecha || JSON.stringify(item)
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(item)
+  }
+  unique.sort((a, b) => {
+    const ta = a?.fecha ? new Date(a.fecha).getTime() : 0
+    const tb = b?.fecha ? new Date(b.fecha).getTime() : 0
+    return tb - ta
+  })
+  return unique.slice(0, 10)
+}
 
-const saveToFirestore = async (id, data) => {
-  if (firestoreOffline) return
+const saveToFirestore = async (id, data, onStatus) => {
   const n = await nube()
   if (!n) return
   const { doc, setDoc } = n.fs
   try {
     const docRef = doc(n.db, `users/${n.uid}/progress`, id)
     await setDoc(docRef, data, { merge: true })
+    onStatus?.('synced', null)
   } catch (error) {
-    if (error?.code === 'not-found' || error?.message?.includes('not found')) {
-      firestoreOffline = true
-    }
+    console.warn('Firestore progress write notice:', error?.code || error?.message)
+    onStatus?.('error', error?.code || error?.message || 'Error al guardar en Firestore')
   }
 }
 
-const saveProfileToFirestore = async (profileData) => {
-  if (firestoreOffline) return
+const saveProfileToFirestore = async (profileData, onStatus) => {
   const n = await nube()
   if (!n) return
   const { doc, setDoc } = n.fs
   try {
     const docRef = doc(n.db, `users/${n.uid}`)
     await setDoc(docRef, profileData, { merge: true })
+    onStatus?.('synced', null)
   } catch (error) {
-    if (error?.code === 'not-found' || error?.message?.includes('not found')) {
-      firestoreOffline = true
-    }
+    console.warn('Firestore profile write notice:', error?.code || error?.message)
+    onStatus?.('error', error?.code || error?.message || 'Error al guardar perfil en Firestore')
   }
 }
 
@@ -73,17 +88,24 @@ export const useProgressStore = create(
       ultimaSesion: null,
       examenes: [],
       user: null,
+      cloudSyncStatus: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
+      cloudSyncError: null,
 
-      setUser: (user) => set({ user }),
+      setUser: (user) => set((s) => ({
+        user,
+        cloudSyncStatus: user ? s.cloudSyncStatus : 'idle',
+        cloudSyncError: user ? s.cloudSyncError : null,
+      })),
 
       logout: async () => {
+        marcarSesionActiva(false)
         // Sin SDK cargado no hay sesión que cerrar: solo se olvida aquí.
         const pendiente = firebaseYaCargado()
         if (pendiente) {
           const fb = await pendiente
           if (fb?.auth) await fb.auth.signOut()
         }
-        set({ user: null })
+        set({ user: null, cloudSyncStatus: 'idle', cloudSyncError: null })
       },
 
       syncWithCloud: async () => {
@@ -91,15 +113,16 @@ export const useProgressStore = create(
         if (!n) return
         const { doc, setDoc, getDoc, getDocs, collection, writeBatch } = n.fs
         const db = n.db
+        set({ cloudSyncStatus: 'syncing', cloudSyncError: null })
 
         try {
           const uid = n.uid
-          
-          // 1. Sincronizar ejercicios
+
+          // 1. Sincronizar ejercicios bidireccionalmente
           const querySnapshot = await getDocs(collection(db, `users/${uid}/progress`))
           const cloudData = {}
-          querySnapshot.forEach((doc) => {
-            cloudData[doc.id] = doc.data()
+          querySnapshot.forEach((docSnap) => {
+            cloudData[docSnap.id] = docSnap.data()
           })
 
           const localExercises = get().ejercicios
@@ -108,8 +131,9 @@ export const useProgressStore = create(
           let hasCloudUpdates = false
           let hasLocalUpdates = false
 
-          for (const id of Object.keys(localExercises)) {
-            const local = localExercises[id]
+          const allIds = new Set([...Object.keys(localExercises), ...Object.keys(cloudData)])
+          for (const id of allIds) {
+            const local = localExercises[id] ?? defaultProgreso()
             const cloud = cloudData[id]
 
             if (cloud) {
@@ -118,18 +142,16 @@ export const useProgressStore = create(
 
               if (localTime > cloudTime) {
                 const docRef = doc(db, `users/${uid}/progress`, id)
-                batch.set(docRef, local)
+                batch.set(docRef, local, { merge: true })
                 hasCloudUpdates = true
-              } else if (cloudTime > localTime) {
-                mergedExercises[id] = cloud
+              } else if (cloudTime > localTime || (!localTime && cloud.estado && cloud.estado !== 'no_iniciado')) {
+                mergedExercises[id] = { ...defaultProgreso(), ...cloud }
                 hasLocalUpdates = true
               }
-            } else {
-              if (local.estado !== 'no_iniciado' || local.intentos > 0) {
-                const docRef = doc(db, `users/${uid}/progress`, id)
-                batch.set(docRef, local)
-                hasCloudUpdates = true
-              }
+            } else if (local.estado !== 'no_iniciado' || local.intentos > 0 || local.notas) {
+              const docRef = doc(db, `users/${uid}/progress`, id)
+              batch.set(docRef, local, { merge: true })
+              hasCloudUpdates = true
             }
           }
 
@@ -141,31 +163,57 @@ export const useProgressStore = create(
             set({ ejercicios: mergedExercises })
           }
 
-          // 2. Sincronizar datos de perfil (racha, exámenes, etc.)
-          try {
-            const profileDocRef = doc(db, `users/${uid}`)
-            const profileSnap = await getDoc(profileDocRef)
-            if (profileSnap.exists()) {
-              const cloudProfile = profileSnap.data()
-              if (cloudProfile.racha !== undefined) {
-                set((state) => ({
-                  racha: Math.max(state.racha || 0, cloudProfile.racha || 0),
-                  totalSesiones: Math.max(state.totalSesiones || 0, cloudProfile.totalSesiones || 0),
-                }))
-              }
-            } else {
-              // Inicializar perfil en la nube
+          // 2. Sincronizar datos de perfil (racha, sesiones, exámenes) bidireccionalmente
+          const profileDocRef = doc(db, `users/${uid}`)
+          const profileSnap = await getDoc(profileDocRef)
+          const stateNow = get()
+          if (profileSnap.exists()) {
+            const cloudProfile = profileSnap.data() || {}
+            const mergedRacha = Math.max(stateNow.racha || 0, cloudProfile.racha || 0)
+            const mergedSesiones = Math.max(stateNow.totalSesiones || 0, cloudProfile.totalSesiones || 0)
+            const mergedExamenes = mergeExamenes(stateNow.examenes, cloudProfile.examenes)
+            const localUlt = stateNow.ultimaSesion ? new Date(stateNow.ultimaSesion).getTime() : 0
+            const cloudUlt = cloudProfile.ultimaSesion ? new Date(cloudProfile.ultimaSesion).getTime() : 0
+            const mergedUltima = localUlt >= cloudUlt ? stateNow.ultimaSesion : cloudProfile.ultimaSesion
+
+            set({
+              racha: mergedRacha,
+              totalSesiones: mergedSesiones,
+              examenes: mergedExamenes,
+              ultimaSesion: mergedUltima || null,
+            })
+
+            const needsProfilePush =
+              mergedRacha !== (cloudProfile.racha || 0) ||
+              mergedSesiones !== (cloudProfile.totalSesiones || 0) ||
+              mergedExamenes.length !== (cloudProfile.examenes?.length || 0)
+
+            if (needsProfilePush) {
               await setDoc(profileDocRef, {
-                racha: get().racha || 0,
-                totalSesiones: get().totalSesiones || 0,
+                racha: mergedRacha,
+                totalSesiones: mergedSesiones,
+                examenes: mergedExamenes,
+                ultimaSesion: mergedUltima || null,
                 actualizadoEn: new Date().toISOString(),
               }, { merge: true })
             }
-          } catch (profileErr) {
-            console.warn('Sync profile non-fatal notice:', profileErr?.message)
+          } else {
+            await setDoc(profileDocRef, {
+              racha: stateNow.racha || 0,
+              totalSesiones: stateNow.totalSesiones || 0,
+              examenes: stateNow.examenes || [],
+              ultimaSesion: stateNow.ultimaSesion || null,
+              actualizadoEn: new Date().toISOString(),
+            }, { merge: true })
           }
+
+          set({ cloudSyncStatus: 'synced', cloudSyncError: null })
         } catch (error) {
-          console.warn('Sync notice:', error?.message)
+          console.warn('Sync notice:', error?.code || error?.message)
+          set({
+            cloudSyncStatus: 'error',
+            cloudSyncError: error?.code || error?.message || 'Error de sincronización',
+          })
         }
       },
 
@@ -182,7 +230,7 @@ export const useProgressStore = create(
             [id]: updatedExercise,
           },
         }))
-        saveToFirestore(id, updatedExercise)
+        saveToFirestore(id, updatedExercise, (status, err) => set({ cloudSyncStatus: status, cloudSyncError: err }))
       },
 
       registrarIntento: (id, exito, meta = {}) => {
@@ -204,6 +252,7 @@ export const useProgressStore = create(
           ? intentos >= 3 ? 'dominado' : 'practicando'
           : 'practicando'
 
+        const nowIso = new Date().toISOString()
         const updatedExercise = {
           ...prev,
           intentos,
@@ -211,7 +260,7 @@ export const useProgressStore = create(
           testsPasados,
           testsTotal,
           estado,
-          ultimaVez: new Date().toISOString(),
+          ultimaVez: nowIso,
           proximaRepasion,
           intervaloDias,
         }
@@ -222,14 +271,15 @@ export const useProgressStore = create(
             [id]: updatedExercise,
           },
         }))
-        
-        saveToFirestore(id, updatedExercise)
-        
+
+        const onStatus = (status, err) => set({ cloudSyncStatus: status, cloudSyncError: err })
+        saveToFirestore(id, updatedExercise, onStatus)
+
         // Guardar también actualización de racha
-        const hoy = new Date().toISOString().split('T')[0]
+        const hoy = nowIso.split('T')[0]
         const ultima = get().ultimaSesion ? get().ultimaSesion.split('T')[0] : null
         let racha = get().racha
-        
+
         if (!ultima) {
           racha = 1
         } else if (ultima !== hoy) {
@@ -242,13 +292,13 @@ export const useProgressStore = create(
             racha = 1
           }
         }
-        
-        set({ racha, ultimaSesion: new Date().toISOString() })
+
+        set({ racha, ultimaSesion: nowIso })
         saveProfileToFirestore({
           racha,
-          ultimaSesion: new Date().toISOString(),
-          totalSesiones: get().totalSesiones
-        })
+          ultimaSesion: nowIso,
+          totalSesiones: get().totalSesiones,
+        }, onStatus)
       },
 
       actualizarNotas: (id, notas) => {
@@ -256,6 +306,7 @@ export const useProgressStore = create(
         const updatedExercise = {
           ...prev,
           notas,
+          ultimaVez: new Date().toISOString(),
         }
         set(s => ({
           ejercicios: {
@@ -263,13 +314,14 @@ export const useProgressStore = create(
             [id]: updatedExercise,
           },
         }))
-        saveToFirestore(id, updatedExercise)
+        saveToFirestore(id, updatedExercise, (status, err) => set({ cloudSyncStatus: status, cloudSyncError: err }))
       },
 
       guardarExamen: (resultado) => {
         const examenes = [resultado, ...get().examenes].slice(0, 10)
         const totalSesiones = get().totalSesiones + 1
         const ultimaSesion = new Date().toISOString()
+        const onStatus = (status, err) => set({ cloudSyncStatus: status, cloudSyncError: err })
 
         const failedIds = Array.isArray(resultado?.failedExercises)
           ? resultado.failedExercises
@@ -286,7 +338,7 @@ export const useProgressStore = create(
               ultimaVez: ultimaSesion,
             }
             nextEjercicios[id] = updatedExercise
-            saveToFirestore(id, updatedExercise)
+            saveToFirestore(id, updatedExercise, onStatus)
           }
         }
 
@@ -301,7 +353,7 @@ export const useProgressStore = create(
           examenes,
           totalSesiones,
           ultimaSesion,
-        })
+        }, onStatus)
       },
 
       // Selectores derivados (computados fuera del store)
@@ -321,9 +373,9 @@ export const useProgressStore = create(
     {
       name: '42prep-progress',
       version: 1,
-      // No persistir el estado del usuario localmente en localStorage para evitar desajustes
+      // No persistir estado transitorio de sesión/nube en localStorage
       partialize: (state) => {
-        const { user, ...rest } = state
+        const { user, cloudSyncStatus, cloudSyncError, ...rest } = state
         return rest
       },
       // Garantiza que usuarios con localStorage antiguo reciban los 56 ejercicios del catálogo

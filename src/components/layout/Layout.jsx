@@ -93,7 +93,10 @@ export default function Layout() {
       </div>
 
       <TutorFab />
-      <ProjectOnboardingTour />
+      <ProjectOnboardingTour
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+      />
 
       <Suspense fallback={null}>
         {supportOpen && <SupportModal open={supportOpen} onClose={closeSupport} />}

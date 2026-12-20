@@ -1,10 +1,29 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useEffect } from 'react'
-import { isConfigured } from '@/utils/firebase'
+import { isConfigured, marcarSesionActiva } from '@/utils/firebase'
 import { despertarSesion } from '@/utils/sesion'
-import { X, Mail, Lock, User, Sparkles, AlertCircle } from 'lucide-react'
+import { X, Mail, Lock, User, AlertCircle } from 'lucide-react'
 import clsx from 'clsx'
+
+function mapAuthError(err) {
+  const code = err?.code || ''
+  if (code === 'auth/invalid-credential') return 'Correo o contraseña incorrectos.'
+  if (code === 'auth/wrong-password') return 'Contraseña incorrecta.'
+  if (code === 'auth/user-not-found') return 'No existe una cuenta con este correo.'
+  if (code === 'auth/email-already-in-use') return 'Este correo ya está registrado. Prueba a iniciar sesión.'
+  if (code === 'auth/weak-password') return 'La contraseña debe tener al menos 6 caracteres.'
+  if (code === 'auth/invalid-email') return 'Correo electrónico inválido.'
+  if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+    return 'Este método de acceso no está habilitado en la configuración de Firebase.'
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.'
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'No se pudo conectar con Firebase. Revisa tu conexión a internet.'
+  }
+  return err?.message || 'No se pudo completar el inicio de sesión.'
+}
 
 export default function AuthModal({ isOpen, onClose }) {
   const [isSignUp, setIsSignUp] = useState(false)
@@ -34,20 +53,16 @@ export default function AuthModal({ isOpen, onClose }) {
       const fb = await despertarSesion()
       if (!fb) throw new Error('No se pudo cargar el sistema de cuentas. Revisa tu conexión.')
       const { signInWithEmailAndPassword, createUserWithEmailAndPassword } = await import('firebase/auth')
+      const cleanEmail = email.trim()
       if (isSignUp) {
-        await createUserWithEmailAndPassword(fb.auth, email, password)
+        await createUserWithEmailAndPassword(fb.auth, cleanEmail, password)
       } else {
-        await signInWithEmailAndPassword(fb.auth, email, password)
+        await signInWithEmailAndPassword(fb.auth, cleanEmail, password)
       }
+      marcarSesionActiva(true)
       onClose()
     } catch (err) {
-      let msg = err.message
-      if (err.code === 'auth/wrong-password') msg = 'Contraseña incorrecta.'
-      else if (err.code === 'auth/user-not-found') msg = 'No existe una cuenta con este correo.'
-      else if (err.code === 'auth/email-already-in-use') msg = 'El correo ya está registrado.'
-      else if (err.code === 'auth/weak-password') msg = 'La contraseña debe tener al menos 6 caracteres.'
-      else if (err.code === 'auth/invalid-email') msg = 'Correo electrónico inválido.'
-      setError(msg)
+      setError(mapAuthError(err))
     } finally {
       setIsLoading(false)
     }
@@ -65,9 +80,10 @@ export default function AuthModal({ isOpen, onClose }) {
       if (!fb) throw new Error('No se pudo cargar el sistema de cuentas. Revisa tu conexión.')
       const { signInAnonymously } = await import('firebase/auth')
       await signInAnonymously(fb.auth)
+      marcarSesionActiva(true)
       onClose()
     } catch (err) {
-      setError(err.message)
+      setError(mapAuthError(err))
     } finally {
       setIsLoading(false)
     }
@@ -75,7 +91,12 @@ export default function AuthModal({ isOpen, onClose }) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label={isSignUp ? 'Crear cuenta' : 'Sincronizar progreso'}
+      >
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -210,7 +231,10 @@ export default function AuthModal({ isOpen, onClose }) {
               <div className="text-center pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsSignUp(!isSignUp)}
+                  onClick={() => {
+                    setError('')
+                    setIsSignUp(!isSignUp)
+                  }}
                   className="text-xs text-blue-600 hover:underline font-semibold"
                 >
                   {isSignUp ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate gratis'}

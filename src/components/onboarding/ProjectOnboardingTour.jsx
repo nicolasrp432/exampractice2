@@ -1,190 +1,439 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Compass,
-  GraduationCap,
-  Map,
-  Terminal,
-  Sparkles,
-  Heart,
   ArrowLeft,
   ArrowRight,
-  X,
-  CheckCircle2,
-  Layers,
-  Clock,
   Brain,
-  MessageSquarePlus,
+  CheckCircle2,
+  Clock,
+  GraduationCap,
+  HelpCircle,
+  Map,
+  Search,
+  Sparkles,
+  Terminal,
+  X,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useUiModalsStore } from '@/store/uiModalsStore'
+import {
+  buildSpotRect,
+  computePopoverLayout,
+  MOBILE_BREAKPOINT,
+} from './tourPosition'
+
+const WELCOME_FLOW = [
+  { icon: GraduationCap, title: 'Entender', desc: 'RAM y 3D' },
+  { icon: Brain, title: 'Fijar', desc: 'Palacio + Anki' },
+  { icon: Terminal, title: 'Practicar', desc: 'GCC y Norma' },
+  { icon: Clock, title: 'Simular', desc: 'Examen real' },
+]
 
 const TOUR_STEPS = [
   {
     id: 'welcome',
     target: null,
-    icon: Compass,
-    badge: 'PASO 1 · BIENVENIDA',
-    title: 'Bienvenido a 42 Prep Studio',
-    why: 'Por qué existe',
-    whyText:
-      'En los exámenes de 42 no basta con memorizar código de memoria: si te bloqueas en un puntero o un borde, Moulinette devuelve KO. Aquí entiendes visualmente qué ocurre en la RAM antes de picar una sola línea.',
-    body: 'La plataforma sigue un ciclo de 4 fases: Entender (visualizaciones y videos) → Memorizar (Palacio 3D + Anki) → Practicar (GCC estricto + Norminette) → Examinarte (simulador real).',
-    highlights: ['56 ejercicios Rank 02', '43 funciones Libft', 'Capítulo 00 de C', '100 % gratuito'],
+    needsSidebar: false,
+    placement: 'auto',
+    icon: Sparkles,
+    label: 'Guía rápida · 30 s',
+    title: 'Aprende C, entrena y aprueba 42',
+    body: 'La plataforma sigue 4 pasos simples, sin relleno:',
+    isWelcome: true,
   },
   {
     id: 'learn',
     target: '[data-tour="sidebar-learn"]',
+    needsSidebar: true,
+    sidebarScroll: 'top',
+    placement: 'right',
     icon: GraduationCap,
-    badge: 'PASO 2 · APRENDER DESDE LA BASE',
-    title: 'Empieza según tu nivel: Fundamentos o 42 Libft',
-    why: 'Por qué empezar aquí',
-    whyText:
-      'Dominar cómo funcionan los bytes, punteros y listas enlazadas hace que los ejercicios del examen dejen de parecer magia y se vuelvan mecánicos.',
-    body: 'Si estás empezando en C, abre Fundamentos (Cap. 00) con laboratorios 3D interactivos. Si estás cursando el proyecto Libft, el Laboratorio Visual explica cada función parte por parte con tests reales.',
-    highlights: ['Fundamentos Cap. 00', '42 Libft visual', 'Palacio completo'],
+    label: 'Base',
+    title: 'Empieza por tu nivel',
+    body: 'Aprende C desde cero en Fundamentos, domina 42 Libft paso a paso o explora el Palacio 3D.',
+    chips: [
+      { text: 'Fundamentos' },
+      { text: '42 Libft' },
+      { text: 'Palacio 3D' },
+    ],
   },
   {
-    id: 'palace',
+    id: 'levels',
     target: '[data-tour="sidebar-levels"]',
+    needsSidebar: true,
+    sidebarScroll: 'element',
+    placement: 'right',
     icon: Map,
-    badge: 'PASO 3 · EXAM RANK 02 Y PALACIO 3D',
-    title: '4 habitaciones = los 4 niveles del Exam Rank 02',
-    why: 'Por qué usamos un Palacio de la Memoria',
-    whyText:
-      'El cerebro olvida sintaxis abstracta bajo presión, pero recuerda lugares y escenas absurdas en segundos (Método Ramón Campayo).',
-    body: 'Cocina (Nivel 1), Salón (Nivel 2), Dormitorio (Nivel 3) y Garaje (Nivel 4) organizan los 56 ejercicios. Cada uno tiene su tótem 3D animado, su historia y su regla mental de 3 segundos.',
-    highlights: ['Cocina · 12', 'Salón · 19', 'Dormitorio · 15', 'Garaje · 10'],
+    label: 'Exam Rank 02',
+    title: '4 habitaciones = 4 niveles',
+    body: 'Los 56 ejercicios del examen ordenados por dificultad, con tu progreso en tiempo real.',
+    chips: [
+      { text: 'Cocina · N1', dot: 'bg-purple-500' },
+      { text: 'Salón · N2', dot: 'bg-green-500' },
+      { text: 'Dormitorio · N3', dot: 'bg-orange-500' },
+      { text: 'Garaje · N4', dot: 'bg-red-500' },
+    ],
   },
   {
     id: 'practice',
     target: '[data-tour="sidebar-practice"]',
+    needsSidebar: true,
+    sidebarScroll: 'bottom',
+    placement: 'right',
     icon: Terminal,
-    badge: 'PASO 4 · PRACTICAR, ANKI Y EXAMEN',
-    title: 'Entrena en condiciones reales antes del examen',
-    why: 'Por qué combinar práctica + Anki + simulador',
-    whyText:
-      'Escribir código bajo reloj con -Wall -Wextra -Werror y repasar con repetición espaciada (SM-2) elimina los fallos tontos del día del examen.',
-    body: 'Usa el Modo Práctica con compilación C y Norminette integrada, repasa 5 minutos diarios en Flashcards Anki, apoya tus dudas en Herramientas (ASCII, bits, argv) y ponte a prueba en el Simulador de Examen.',
-    highlights: ['GCC -Wall -Wextra -Werror', 'Anki SM-2', 'Simulador con reloj', 'Estadísticas'],
+    label: 'Entrenamiento',
+    title: 'Entrena como en el examen',
+    body: 'Simulador con reloj, Flashcards Anki, utilidades de C y tus estadísticas en un solo lugar.',
+    chips: [
+      { text: 'Simulador' },
+      { text: 'Flashcards' },
+      { text: 'Herramientas' },
+    ],
   },
   {
-    id: 'superpowers',
+    id: 'search',
+    target: '[data-tour="header-search"]',
+    needsSidebar: false,
+    placement: 'bottom',
+    icon: Search,
+    label: 'Buscador',
+    title: 'Encuentra todo al instante',
+    body: 'Salta directo a cualquier ejercicio, función de Libft o sección sin dar rodeos.',
+    shortcutDesktop: '⌘K / Ctrl + K',
+    shortcutMobile: 'Toca la lupa arriba',
+  },
+  {
+    id: 'tutor',
     target: '[data-tour="tutor-fab"]',
-    icon: Sparkles,
-    badge: 'PASO 5 · ATAJOS Y PROFESOR 42 IA',
-    title: 'Tus ayudas siempre a mano en cualquier pantalla',
-    why: 'Por qué un tutor socrático',
-    whyText:
-      'Darte la solución directa no te enseña a depurar en el examen. El Profesor 42 IA lee en qué ejercicio estás y te guía con pistas visuales y preguntas clave.',
-    body: 'Pulsa ⌘J / Ctrl+J (o el botón Profesor 42 abajo a la derecha) para preguntar sobre tu código. Usa ⌘K / Ctrl+K arriba para saltar al instante a cualquier ejercicio, y conecta la Nube opcional si quieres sincronizar tu progreso entre dispositivos.',
-    highlights: ['⌘J · Profesor 42 IA', '⌘K · Buscador rápido', 'Funciona también offline'],
-  },
-  {
-    id: 'community',
-    target: '[data-tour="sidebar-community"]',
-    icon: Heart,
-    badge: 'PASO 6 · COMUNIDAD Y PRIMER PASO',
-    title: 'Proyecto gratuito · Tu opinión lo hace mejor',
-    why: 'Cómo colaborar (si te apetece)',
-    whyText:
-      'El proyecto es gratuito para todos los estudiantes de 42. Las sugerencias guían las próximas mejoras y las donaciones voluntarias cubren hosting, compiladores e IA.',
-    body: 'En la parte inferior de la barra lateral encontrarás «Sugerencias» para proponer ideas o reportar cualquier fallo, y un botón discreto de «Apoyar el proyecto» vía Stripe. Puedes volver a abrir esta guía cuando quieras desde el icono «?» arriba.',
-    highlights: ['Sugerencias contextuales', 'Apoyo voluntario Stripe', 'Guía siempre en «?»'],
+    needsSidebar: false,
+    placement: 'top',
+    icon: GraduationCap,
+    label: 'Profesor 42 IA',
+    title: 'Tu tutor siempre a mano',
+    body: 'Sabe en qué ejercicio estás y te guía con pistas claras sin regalarte la solución.',
+    shortcutDesktop: '⌘J / Ctrl + J',
+    shortcutMobile: 'Toca este botón cuando te atasques',
     isFinal: true,
   },
 ]
 
-function measureTarget(selector) {
-  if (!selector || typeof document === 'undefined' || typeof window === 'undefined') return null
-  // En pantallas estrechas el sidebar puede estar oculto: mejor tarjeta centrada limpia
-  if (window.innerWidth < 768) return null
-  const el = document.querySelector(selector)
-  if (!el) return null
-  const rect = el.getBoundingClientRect()
-  if (rect.width < 8 || rect.height < 8) return null
-  return {
-    top: Math.max(6, rect.top - 6),
-    left: Math.max(6, rect.left - 6),
-    width: Math.min(window.innerWidth - 12, rect.width + 12),
-    height: Math.min(window.innerHeight - 12, rect.height + 12),
+const SPRING_TRANSITION = { type: 'spring', stiffness: 360, damping: 34 }
+
+function getViewport() {
+  if (typeof window === 'undefined') return { width: 1024, height: 768 }
+  return { width: window.innerWidth, height: window.innerHeight }
+}
+
+function scrollSidebarForStep(el, mode, isMobile) {
+  const nav = el.closest('[data-tour-scroll="sidebar"]')
+  if (!nav) return
+  if (mode === 'top') {
+    nav.scrollTop = 0
+  } else if (mode === 'bottom') {
+    nav.scrollTop = nav.scrollHeight
+  } else if (mode === 'element') {
+    if (isMobile) {
+      nav.scrollTop = Math.max(0, el.offsetTop - 8)
+    } else {
+      el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    }
   }
 }
 
-export default function ProjectOnboardingTour() {
+export default function ProjectOnboardingTour({
+  mobileMenuOpen = false,
+  setMobileMenuOpen = () => {},
+}) {
   const navigate = useNavigate()
   const open = useUiModalsStore((s) => s.onboardingOpen)
   const closeOnboarding = useUiModalsStore((s) => s.closeOnboarding)
-  const openSuggestions = useUiModalsStore((s) => s.openSuggestions)
 
   const [stepIdx, setStepIdx] = useState(0)
+  const [viewport, setViewport] = useState(getViewport)
   const [spotRect, setSpotRect] = useState(null)
+  const [cardSize, setCardSize] = useState({ width: 340, height: 220 })
 
-  useEffect(() => {
-    if (open) setStepIdx(0)
-  }, [open])
+  const cardRef = useRef(null)
+  const drawerOpenedByTourRef = useRef(false)
+  const hadSpotRef = useRef(false)
 
+  const isMobile = viewport.width < MOBILE_BREAKPOINT
   const step = TOUR_STEPS[stepIdx] || TOUR_STEPS[0]
   const Icon = step.icon
   const isFirst = stepIdx === 0
   const isLast = stepIdx === TOUR_STEPS.length - 1
 
+  const handleClose = useCallback(() => {
+    if (drawerOpenedByTourRef.current) {
+      setMobileMenuOpen(false)
+      drawerOpenedByTourRef.current = false
+    }
+    closeOnboarding()
+  }, [closeOnboarding, setMobileMenuOpen])
+
+  const jumpTo = useCallback(
+    (path) => {
+      handleClose()
+      if (path) navigate(path)
+    },
+    [handleClose, navigate]
+  )
+
+  // Reinicia al primer paso al abrir y cierra el drawer móvil al cerrar el tour
+  useEffect(() => {
+    if (open) {
+      setStepIdx(0)
+      setSpotRect(null)
+      hadSpotRef.current = false
+    } else if (drawerOpenedByTourRef.current) {
+      setMobileMenuOpen(false)
+      drawerOpenedByTourRef.current = false
+    }
+  }, [open, setMobileMenuOpen])
+
+  // Sincroniza apertura/cierre del drawer en móvil según si el paso señala al sidebar
+  useEffect(() => {
+    if (!open) return
+    if (!isMobile) return
+
+    if (step.needsSidebar) {
+      if (!mobileMenuOpen) {
+        drawerOpenedByTourRef.current = true
+        setMobileMenuOpen(true)
+      }
+    } else if (mobileMenuOpen) {
+      setMobileMenuOpen(false)
+      drawerOpenedByTourRef.current = false
+    }
+  }, [open, isMobile, step.needsSidebar, mobileMenuOpen, setMobileMenuOpen])
+
+  // Mide tamaño real de la tarjeta para calcular la posición exacta sin recortes
+  useLayoutEffect(() => {
+    if (!open || !cardRef.current) return
+    const node = cardRef.current
+
+    const syncSize = () => {
+      const rect = node.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        setCardSize((prev) =>
+          Math.abs(prev.width - rect.width) > 1 || Math.abs(prev.height - rect.height) > 1
+            ? { width: Math.round(rect.width), height: Math.round(rect.height) }
+            : prev
+        )
+      }
+    }
+
+    syncSize()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(syncSize)
+    ro.observe(node)
+    return () => ro.disconnect()
+  }, [open, stepIdx, isMobile])
+
+  // Mide y sigue el elemento destacado (incluyendo animación del drawer móvil y sidebar)
   useLayoutEffect(() => {
     if (!open) return
-    const update = () => setSpotRect(measureTarget(step.target))
-    update()
-    window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
-    return () => {
-      window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
-    }
-  }, [open, step.target])
 
+    let rafId = null
+    let cancelled = false
+
+    const measure = () => {
+      const vp = getViewport()
+      setViewport((prev) =>
+        prev.width !== vp.width || prev.height !== vp.height ? vp : prev
+      )
+
+      if (!step.target) {
+        setSpotRect(null)
+        return true
+      }
+
+      const el = document.querySelector(step.target)
+      if (!el) return false
+
+      if (step.needsSidebar && step.sidebarScroll) {
+        scrollSidebarForStep(el, step.sidebarScroll, vp.width < MOBILE_BREAKPOINT)
+      }
+
+      const raw = el.getBoundingClientRect()
+      // En móvil, espera a que el drawer haya entrado casi por completo en pantalla
+      if (vp.width < MOBILE_BREAKPOINT && step.needsSidebar && raw.left < -16) {
+        return false
+      }
+
+      const next = buildSpotRect(raw, vp, 6)
+      if (!next) return false
+
+      setSpotRect((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.top - next.top) < 1 &&
+          Math.abs(prev.left - next.left) < 1 &&
+          Math.abs(prev.width - next.width) < 1 &&
+          Math.abs(prev.height - next.height) < 1
+        ) {
+          return prev
+        }
+        return next
+      })
+      return true
+    }
+
+    // Trackea durante ~450 ms para acompañar la animación del drawer móvil o expansión del sidebar
+    const start = performance.now()
+    const tick = (now) => {
+      if (cancelled) return
+      measure()
+      if (now - start < 480) {
+        rafId = requestAnimationFrame(tick)
+      }
+    }
+    rafId = requestAnimationFrame(tick)
+
+    const onUpdate = () => measure()
+    window.addEventListener('resize', onUpdate)
+    window.addEventListener('scroll', onUpdate, true)
+
+    return () => {
+      cancelled = true
+      if (rafId) cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', onUpdate)
+      window.removeEventListener('scroll', onUpdate, true)
+    }
+  }, [open, step.target, step.needsSidebar, step.sidebarScroll, mobileMenuOpen])
+
+  useEffect(() => {
+    if (spotRect) hadSpotRef.current = true
+    else hadSpotRef.current = false
+  }, [spotRect])
+
+  // Atajos de teclado: Esc, ←, →
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        closeOnboarding()
+        handleClose()
       } else if (e.key === 'ArrowRight') {
-        setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))
+        if (isLast) handleClose()
+        else setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))
       } else if (e.key === 'ArrowLeft') {
         setStepIdx((i) => Math.max(0, i - 1))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, closeOnboarding])
+  }, [open, isLast, handleClose])
 
-  const jumpTo = (path) => {
-    closeOnboarding()
-    if (path) navigate(path)
-  }
+  const layout = computePopoverLayout({
+    spotRect,
+    cardSize,
+    viewport,
+    preferred: step.placement,
+  })
+
+  const arrowStyle = (() => {
+    if (!layout.showArrow) return null
+    if (layout.side === 'right') {
+      return {
+        className: '-left-[6px] border-l border-b',
+        style: { top: layout.arrowOffset - 6 },
+      }
+    }
+    if (layout.side === 'left') {
+      return {
+        className: '-right-[6px] border-r border-t',
+        style: { top: layout.arrowOffset - 6 },
+      }
+    }
+    if (layout.side === 'bottom') {
+      return {
+        className: '-top-[6px] border-l border-t',
+        style: { left: layout.arrowOffset - 6 },
+      }
+    }
+    if (layout.side === 'top') {
+      return {
+        className: '-bottom-[6px] border-r border-b',
+        style: { left: layout.arrowOffset - 6 },
+      }
+    }
+    return null
+  })()
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-[60] pointer-events-none"
           role="dialog"
           aria-modal="true"
           aria-labelledby="onboarding-title"
         >
-          {/* Fondo atenuado + foco visual (spotlight) en escritorio cuando aplica */}
-          <motion.div
+          {/* Capa oscurecida con recorte real (spotlight) para dejar el objetivo 100% nítido */}
+          <motion.svg
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            onClick={closeOnboarding}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
-          />
+            className="fixed inset-0 h-full w-full pointer-events-auto"
+            aria-hidden="true"
+          >
+            <defs>
+              <mask id="tour-spotlight-mask">
+                <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                {spotRect && (
+                  <motion.rect
+                    initial={
+                      hadSpotRef.current
+                        ? false
+                        : {
+                            x: spotRect.left,
+                            y: spotRect.top,
+                            width: spotRect.width,
+                            height: spotRect.height,
+                          }
+                    }
+                    animate={{
+                      x: spotRect.left,
+                      y: spotRect.top,
+                      width: spotRect.width,
+                      height: spotRect.height,
+                    }}
+                    transition={SPRING_TRANSITION}
+                    rx="14"
+                    ry="14"
+                    fill="black"
+                  />
+                )}
+              </mask>
+            </defs>
+            <rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="rgba(10, 12, 18, 0.58)"
+              mask="url(#tour-spotlight-mask)"
+              onClick={handleClose}
+            />
+          </motion.svg>
 
+          {/* Marco luminoso alrededor de la zona señalada */}
           {spotRect && (
             <motion.div
               aria-hidden="true"
-              initial={{ opacity: 0 }}
+              initial={
+                hadSpotRef.current
+                  ? false
+                  : {
+                      opacity: 0,
+                      top: spotRect.top,
+                      left: spotRect.left,
+                      width: spotRect.width,
+                      height: spotRect.height,
+                    }
+              }
               animate={{
                 opacity: 1,
                 top: spotRect.top,
@@ -192,209 +441,240 @@ export default function ProjectOnboardingTour() {
                 width: spotRect.width,
                 height: spotRect.height,
               }}
-              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="pointer-events-none fixed z-[61] rounded-xl border-2 border-accent bg-accent/10 shadow-[0_0_0_4px_rgba(37,99,235,0.22)]"
+              exit={{ opacity: 0 }}
+              transition={SPRING_TRANSITION}
+              className="pointer-events-none fixed z-[61] rounded-[14px] border-2 border-accent shadow-[0_0_0_4px_rgba(37,99,235,0.28)]"
             />
           )}
 
-          {/* Tarjeta principal del tutorial */}
+          {/* Tarjeta flotante anclada al objetivo */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="relative z-[62] w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface shadow-pop"
+            ref={cardRef}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              top: layout.top,
+              left: layout.left,
+            }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{
+              opacity: { duration: 0.16 },
+              scale: { duration: 0.16 },
+              top: SPRING_TRANSITION,
+              left: SPRING_TRANSITION,
+            }}
+            className={clsx(
+              'pointer-events-auto fixed z-[62] rounded-2xl border border-line bg-surface shadow-pop',
+              step.isWelcome
+                ? 'w-[min(calc(100vw-24px),430px)]'
+                : 'w-[min(calc(100vw-24px),340px)]'
+            )}
           >
-            {/* Barra superior de progreso */}
-            <div className="h-1 w-full bg-sunk">
-              <div
-                className="h-full bg-accent transition-all duration-300"
-                style={{ width: `${((stepIdx + 1) / TOUR_STEPS.length) * 100}%` }}
+            {/* Flecha direccional apuntando al elemento señalado */}
+            {arrowStyle && (
+              <span
+                aria-hidden="true"
+                style={arrowStyle.style}
+                className={clsx(
+                  'pointer-events-none absolute h-3 w-3 rotate-45 bg-surface border-line',
+                  arrowStyle.className
+                )}
               />
-            </div>
+            )}
 
-            {/* Cabecera */}
-            <div className="flex items-center justify-between gap-3 border-b border-line bg-paper px-5 py-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-accent text-white font-bold text-[11px] shrink-0">
-                  42
-                </span>
-                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-accent-ink truncate">
-                  {step.badge}
-                </span>
+            <div className="p-4 sm:p-5">
+              {/* Progreso segmentado + cabecera compacta */}
+              <div className="mb-3 flex items-center gap-1">
+                {TOUR_STEPS.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setStepIdx(i)}
+                    aria-label={`Ir al paso ${i + 1} de ${TOUR_STEPS.length}`}
+                    className={clsx(
+                      'h-1 flex-1 rounded-full transition-colors duration-200',
+                      i <= stepIdx ? 'bg-accent' : 'bg-line'
+                    )}
+                  />
+                ))}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[10.5px] font-semibold text-ink-soft">
-                  {stepIdx + 1} / {TOUR_STEPS.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={closeOnboarding}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-ink-soft hover:bg-sunk hover:text-ink transition-colors"
-                  aria-label="Saltar tutorial inicial"
-                >
-                  <span>Saltar</span>
-                  <X size={13} />
-                </button>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent-line">
+                    <Icon size={13} />
+                  </span>
+                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-accent-ink truncate">
+                    {step.label}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-mono text-[10.5px] font-semibold tabular-nums text-ink-faint">
+                    {stepIdx + 1}/{TOUR_STEPS.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    aria-label="Cerrar tour"
+                    title="Cerrar tour (Esc)"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-ink-faint hover:bg-sunk hover:text-ink transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Contenido del paso */}
-            <div className="p-5 sm:p-6">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={step.id}
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -12 }}
-                  transition={{ duration: 0.16 }}
-                  className="space-y-4"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-accent-line bg-accent-soft text-accent">
-                      <Icon size={22} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h2
-                        id="onboarding-title"
-                        className="text-base sm:text-lg font-bold tracking-tight text-ink leading-snug"
-                      >
-                        {step.title}
-                      </h2>
-                      <p className="mt-1.5 text-xs sm:text-[13.5px] leading-relaxed text-ink-soft">
-                        {step.body}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Caja pedagógica: "Por qué está diseñado así" */}
-                  <div className="rounded-xl border border-accent-line bg-accent-soft/60 px-4 py-3">
-                    <p className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-accent-ink">
-                      {step.why}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-ink">
-                      {step.whyText}
+              {/* Contenido del paso */}
+              <motion.div
+                key={step.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="mt-2.5 space-y-3"
+              >
+                  <div>
+                    <h2
+                      id="onboarding-title"
+                      className="text-[15px] sm:text-base font-bold tracking-tight text-ink leading-snug"
+                    >
+                      {step.title}
+                    </h2>
+                    <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-ink-soft">
+                      {step.body}
                     </p>
                   </div>
 
-                  {/* Etiquetas clave */}
-                  {step.highlights?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {step.highlights.map((chip) => (
-                        <span
-                          key={chip}
-                          className="rounded-lg border border-line bg-sunk px-2.5 py-1 font-mono text-[11px] font-semibold text-ink"
+                  {/* Paso 1: flujo visual de 4 iconos */}
+                  {step.isWelcome && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
+                      {WELCOME_FLOW.map(({ icon: StepIcon, title, desc }, idx) => (
+                        <div
+                          key={title}
+                          className="flex flex-col items-center rounded-xl border border-line bg-paper px-2 py-2.5 text-center"
                         >
-                          {chip}
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent border border-accent-line">
+                            <StepIcon size={15} />
+                          </span>
+                          <p className="mt-1.5 text-[11.5px] font-bold text-ink leading-tight">
+                            {idx + 1}. {title}
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-ink-faint leading-tight">
+                            {desc}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Etiquetas visuales (chips / habitaciones con punto de color) */}
+                  {step.chips?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {step.chips.map((chip) => (
+                        <span
+                          key={chip.text}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2 py-1 font-mono text-[10.5px] font-semibold text-ink"
+                        >
+                          {chip.dot && (
+                            <span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', chip.dot)} />
+                          )}
+                          {chip.text}
                         </span>
                       ))}
                     </div>
                   )}
 
-                  {/* Accesos directos de cierre en el último paso */}
-                  {step.isFinal && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => jumpTo('/fundamentos')}
-                        className="flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2.5 text-left transition-colors hover:border-accent-line hover:bg-accent-soft"
-                      >
-                        <GraduationCap size={16} className="text-accent shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-ink truncate">Fundamentos</p>
-                          <p className="text-[10.5px] text-ink-faint truncate">Empezar desde cero</p>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => jumpTo('/palacio')}
-                        className="flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2.5 text-left transition-colors hover:border-accent-line hover:bg-accent-soft"
-                      >
-                        <Map size={16} className="text-accent shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-ink truncate">Palacio 3D</p>
-                          <p className="text-[10.5px] text-ink-faint truncate">56 escenas vivas</p>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => jumpTo('/examen')}
-                        className="flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2.5 text-left transition-colors hover:border-accent-line hover:bg-accent-soft"
-                      >
-                        <Clock size={16} className="text-accent shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-ink truncate">Simulador</p>
-                          <p className="text-[10.5px] text-ink-faint truncate">Examen cronometrado</p>
-                        </div>
-                      </button>
+                  {/* Atajo de teclado / pista táctil */}
+                  {(step.shortcutDesktop || step.shortcutMobile) && (
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-accent-line bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-semibold text-accent-ink">
+                      {isMobile ? step.shortcutMobile : step.shortcutDesktop}
                     </div>
                   )}
-                </motion.div>
-              </AnimatePresence>
 
-              {/* Navegación inferior */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <div className="flex items-center gap-1.5">
-                  {TOUR_STEPS.map((s, i) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setStepIdx(i)}
-                      aria-label={`Ir al paso ${i + 1}`}
-                      className={clsx(
-                        'h-2 rounded-full transition-all',
-                        i === stepIdx ? 'w-6 bg-accent' : 'w-2 bg-line-strong hover:bg-ink-faint'
-                      )}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {!isFirst && (
-                    <button
-                      type="button"
-                      onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                      className="inline-flex items-center gap-1 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
-                    >
-                      <ArrowLeft size={13} />
-                      <span>Anterior</span>
-                    </button>
+                  {/* Accesos directos prácticos en el último paso */}
+                  {step.isFinal && (
+                    <div className="space-y-2 pt-0.5">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => jumpTo('/fundamentos')}
+                          className="flex flex-col items-center gap-1 rounded-xl border border-line bg-paper px-2 py-2 text-center transition-colors hover:border-accent-line hover:bg-accent-soft"
+                        >
+                          <GraduationCap size={14} className="text-accent" />
+                          <span className="text-[11px] font-semibold text-ink truncate w-full">
+                            Fundamentos
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => jumpTo('/palacio')}
+                          className="flex flex-col items-center gap-1 rounded-xl border border-line bg-paper px-2 py-2 text-center transition-colors hover:border-accent-line hover:bg-accent-soft"
+                        >
+                          <Map size={14} className="text-accent" />
+                          <span className="text-[11px] font-semibold text-ink truncate w-full">
+                            Palacio 3D
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => jumpTo('/examen')}
+                          className="flex flex-col items-center gap-1 rounded-xl border border-line bg-paper px-2 py-2 text-center transition-colors hover:border-accent-line hover:bg-accent-soft"
+                        >
+                          <Clock size={14} className="text-accent" />
+                          <span className="text-[11px] font-semibold text-ink truncate w-full">
+                            Simulador
+                          </span>
+                        </button>
+                      </div>
+                      <p className="flex items-center gap-1.5 text-[11px] text-ink-faint">
+                        <HelpCircle size={12} className="shrink-0 text-ink-faint" />
+                        <span>Puedes repetir esta guía cuando quieras en «?» arriba.</span>
+                      </p>
+                    </div>
                   )}
+              </motion.div>
 
-                  {isLast ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeOnboarding()
-                          openSuggestions()
-                        }}
-                        className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
-                      >
-                        <MessageSquarePlus size={13} />
-                        <span>Sugerir algo</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={closeOnboarding}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white shadow-card hover:bg-accent-hover transition-colors"
-                      >
-                        <CheckCircle2 size={14} />
-                        <span>¡Entendido, empezar!</span>
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white shadow-card hover:bg-accent-hover transition-colors"
-                    >
-                      <span>Siguiente</span>
-                      <ArrowRight size={13} />
-                    </button>
-                  )}
-                </div>
+              {/* Controles inferiores */}
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+                {isFirst ? (
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className="rounded-lg px-2 py-1.5 text-xs font-medium text-ink-faint hover:bg-sunk hover:text-ink transition-colors"
+                  >
+                    Saltar
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+                    className="inline-flex items-center gap-1 rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:text-ink transition-colors"
+                  >
+                    <ArrowLeft size={13} />
+                    <span>Atrás</span>
+                  </button>
+                )}
+
+                {isLast ? (
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-bold text-white shadow-card hover:bg-accent-hover transition-colors"
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>¡Empezar!</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-bold text-white shadow-card hover:bg-accent-hover transition-colors"
+                  >
+                    <span>{isFirst ? 'Ver recorrido' : 'Siguiente'}</span>
+                    <ArrowRight size={13} />
+                  </button>
+                )}
               </div>
             </div>
           </motion.div>

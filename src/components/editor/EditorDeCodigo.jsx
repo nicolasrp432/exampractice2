@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
+import { lazyWithRetry } from '@/utils/lazyWithRetry'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    El editor, cargado cuando hace falta y escrito una sola vez.
@@ -24,7 +25,7 @@ import { lazy, Suspense } from 'react'
    se arreglan todas: se arregla una.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const Monaco = lazy(async () => {
+const Monaco = lazyWithRetry(async () => {
   // El orden importa: `monacoSetup` registra el Monaco empaquetado ANTES de
   // que `@monaco-editor/react` intente bajarlo de jsdelivr. Al revés, la
   // primera carga saldría del CDN y la PWA dejaría de funcionar sin red.
