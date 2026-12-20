@@ -1,264 +1,384 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { BUILTIN_FLASHCARDS } from '@/data/flashcardsData'
-import { nubeSiHaySesion as nube } from '@/utils/firebase'
+import { cargarFirebase, haySesionGuardada, nubeSiHaySesion as nube } from '../utils/firebase.js'
+import {
+  calculateNextSM2,
+  isFlashcardDue,
+  getPreviewIntervals,
+  sanitizeCardForStorage,
+  mergeFlashcardProgress,
+  mergeCustomCards,
+} from '../utils/flashcardEngine.js'
 
-/**
- * Motor de Repetición Espaciada tipo Anki (SuperMemo-2 modificado)
- * Calificaciones:
- * 1. 'otra_vez' (Again) -> intervalo 0 (repasar en la misma sesión o <10 min), baja factor de facilidad
- * 2. 'dificil'  (Hard)  -> incremento de intervalo conservador (* 1.2), baja ligeramente factor
- * 3. 'bien'     (Good)  -> intervalo estándar (* factor de facilidad)
- * 4. 'facil'    (Easy)  -> gran salto de intervalo (* factor * 1.3), sube factor de facilidad
- */
-
-export function calculateNextSM2(prevProgress, rating) {
-  const current = prevProgress || {
-    state: 'nueva',
-    repeticiones: 0,
-    factorFacilidad: 2.5,
-    intervaloDias: 0,
-    proximaFecha: new Date().toISOString(),
-    ultimoRepaso: null,
-    historial: [],
-  }
-
-  let reps = current.repeticiones || 0
-  let ef = current.factorFacilidad || 2.5
-  let interval = current.intervaloDias || 0
-  let state = current.state || 'nueva'
-
-  const now = new Date()
-
-  if (rating === 'otra_vez') {
-    reps = 0
-    interval = 0
-    ef = Math.max(1.3, Number((ef - 0.2).toFixed(2)))
-    state = 'aprendizaje'
-    // Se agenda para dentro de 10 minutos (misma sesión)
-    now.setMinutes(now.getMinutes() + 10)
-  } else if (rating === 'dificil') {
-    reps = reps + 1
-    interval = interval === 0 ? 1 : Math.max(1, Math.round(interval * 1.2))
-    ef = Math.max(1.3, Number((ef - 0.15).toFixed(2)))
-    state = interval >= 14 ? 'dominada' : 'repaso'
-    now.setDate(now.getDate() + interval)
-  } else if (rating === 'bien') {
-    reps = reps + 1
-    if (reps === 1) {
-      interval = 1
-    } else if (reps === 2) {
-      interval = 3
-    } else {
-      interval = Math.max(1, Math.round(interval * ef))
-    }
-    state = interval >= 14 ? 'dominada' : 'repaso'
-    now.setDate(now.getDate() + interval)
-  } else if (rating === 'facil') {
-    reps = reps + 1
-    if (reps === 1) {
-      interval = 3
-    } else {
-      interval = Math.max(1, Math.round((interval || 1) * ef * 1.3))
-    }
-    ef = Number((ef + 0.15).toFixed(2))
-    state = 'dominada'
-    now.setDate(now.getDate() + interval)
-  }
-
-  return {
-    state,
-    repeticiones: reps,
-    factorFacilidad: ef,
-    intervaloDias: interval,
-    proximaFecha: now.toISOString(),
-    ultimoRepaso: new Date().toISOString(),
-    historial: [
-      ...(current.historial || []).slice(-19),
-      {
-        fecha: new Date().toISOString(),
-        calificacion: rating,
-        intervalo: interval,
-      },
-    ],
-  }
+export {
+  calculateNextSM2,
+  isFlashcardDue,
+  getPreviewIntervals,
+  sanitizeCardForStorage,
+  mergeFlashcardProgress,
+  mergeCustomCards,
 }
 
-export function getPreviewIntervals(cardProgress) {
-  const current = cardProgress || {
-    repeticiones: 0,
-    factorFacilidad: 2.5,
-    intervaloDias: 0,
+async function resolveCloudSession() {
+  let n = await nube()
+  if (!n && haySesionGuardada()) {
+    await cargarFirebase()
+    n = await nube()
   }
-
-  const ef = current.factorFacilidad || 2.5
-  const interval = current.intervaloDias || 0
-  const reps = current.repeticiones || 0
-
-  // Otra vez
-  const tAgain = '<10m'
-
-  // Difícil
-  const dDiff = interval === 0 ? 1 : Math.max(1, Math.round(interval * 1.2))
-  const tDiff = `${dDiff}d`
-
-  // Bien
-  let dGood = 1
-  if (reps === 0) dGood = 1
-  else if (reps === 1) dGood = 3
-  else dGood = Math.max(1, Math.round(interval * ef))
-  const tGood = `${dGood}d`
-
-  // Fácil
-  let dEasy = 3
-  if (reps === 0) dEasy = 3
-  else dEasy = Math.max(1, Math.round((interval || 1) * ef * 1.3))
-  const tEasy = `${dEasy}d`
-
-  return {
-    otra_vez: tAgain,
-    dificil: tDiff,
-    bien: tGood,
-    facil: tEasy,
-  }
+  return n
 }
 
-const syncFlashcardsToCloud = async (progressMap, customCards) => {
-  const n = await nube()
-  if (!n) return
+async function saveProgressStateToCloud(progressMap, deletedCardIds, onStatus) {
+  const n = await resolveCloudSession()
+  if (!n) return { synced: false, reason: 'no_session' }
   const { doc, setDoc } = n.fs
   try {
     const docRef = doc(n.db, `users/${n.uid}/flashcard_data`, 'anki_state')
-    await setDoc(docRef, {
-      progressMap,
-      customCards,
-      updatedAt: new Date().toISOString(),
-    }, { merge: true })
+    await setDoc(
+      docRef,
+      {
+        progressMap,
+        deletedCardIds: (deletedCardIds || []).slice(-300),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    )
+    onStatus?.('synced', null)
+    return { synced: true }
   } catch (err) {
-    console.warn('Sync flashcards notice:', err?.message)
+    const msg = err?.code || err?.message || 'Error al guardar progreso Anki en Firestore'
+    console.warn('Sync flashcards progress notice:', msg)
+    onStatus?.('error', msg)
+    return { synced: false, error: msg }
+  }
+}
+
+async function saveCardsBatchToCloud(cards, onStatus) {
+  if (!Array.isArray(cards) || cards.length === 0) {
+    return { synced: true, count: 0 }
+  }
+  const n = await resolveCloudSession()
+  if (!n) return { synced: false, reason: 'no_session' }
+  const { doc, writeBatch } = n.fs
+  try {
+    onStatus?.('syncing', null)
+    // Firestore permite hasta 500 operaciones por batch
+    for (let i = 0; i < cards.length; i += 400) {
+      const slice = cards.slice(i, i + 400)
+      const batch = writeBatch(n.db)
+      for (const raw of slice) {
+        const clean = sanitizeCardForStorage(raw)
+        const cardRef = doc(n.db, `users/${n.uid}/flashcards`, clean.id)
+        batch.set(cardRef, clean, { merge: true })
+      }
+      await batch.commit()
+    }
+    onStatus?.('synced', null)
+    return { synced: true, count: cards.length }
+  } catch (err) {
+    const msg = err?.code || err?.message || 'Error al guardar flashcards en Firestore'
+    console.warn('Save flashcards to Firestore notice:', msg)
+    onStatus?.('error', msg)
+    return { synced: false, error: msg }
+  }
+}
+
+async function deleteCardFromCloud(cardId, progressMap, deletedCardIds, onStatus) {
+  const n = await resolveCloudSession()
+  if (!n) return { synced: false, reason: 'no_session' }
+  const { doc, deleteDoc, setDoc } = n.fs
+  try {
+    await deleteDoc(doc(n.db, `users/${n.uid}/flashcards`, cardId))
+    await setDoc(
+      doc(n.db, `users/${n.uid}/flashcard_data`, 'anki_state'),
+      {
+        progressMap,
+        deletedCardIds: (deletedCardIds || []).slice(-300),
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    )
+    onStatus?.('synced', null)
+    return { synced: true }
+  } catch (err) {
+    const msg = err?.code || err?.message || 'Error al eliminar flashcard en Firestore'
+    console.warn('Delete flashcard from Firestore notice:', msg)
+    onStatus?.('error', msg)
+    return { synced: false, error: msg }
   }
 }
 
 export const useFlashcardStore = create(
   persist(
-    (set, get) => ({
-      // Lista de tarjetas adicionales (generadas con IA o creadas manualmente)
-      customCards: [],
-      // Progreso de repetición espaciada por id de tarjeta: { [id]: CardProgress }
-      progressMap: {},
+    (set, get) => {
+      const setSyncStatus = (status, error = null) =>
+        set({
+          cloudSyncStatus: status,
+          cloudSyncError: error,
+          ...(status === 'synced' ? { lastSyncedAt: new Date().toISOString() } : {}),
+        })
 
-      // Obtener todas las tarjetas combinadas (predefinidas + custom)
-      getAllCards: () => {
-        const custom = get().customCards || []
-        // Evitar duplicados por id
-        const customIds = new Set(custom.map(c => c.id))
-        const builtins = BUILTIN_FLASHCARDS.filter(c => !customIds.has(c.id))
-        return [...builtins, ...custom]
-      },
+      return {
+        // Tarjetas adicionales del usuario (generadas con IA o creadas manualmente)
+        customCards: [],
+        // Progreso SM-2 por id de tarjeta: { [id]: CardProgress }
+        progressMap: {},
+        // Tombstones para evitar que tarjetas borradas reaparezcan desde otro dispositivo
+        deletedCardIds: [],
+        // Estado de sincronización con Firestore (no se persiste en localStorage)
+        cloudSyncStatus: 'idle', // 'idle' | 'syncing' | 'synced' | 'error'
+        cloudSyncError: null,
+        lastSyncedAt: null,
 
-      // Registrar una revisión con calificación de Anki
-      reviewCard: (cardId, rating) => {
-        const state = get()
-        const prev = state.progressMap[cardId]
-        const next = calculateNextSM2(prev, rating)
+        // Todas las tarjetas combinadas (custom/IA + builtins proporcionados)
+        getAllCards: (builtins = []) => {
+          const custom = get().customCards || []
+          const customIds = new Set(custom.map((c) => c.id))
+          const base = builtins.filter((c) => !customIds.has(c.id))
+          return [...custom, ...base]
+        },
 
-        const newProgressMap = {
-          ...state.progressMap,
-          [cardId]: next,
-        }
+        // Registrar una revisión con calificación Anki
+        reviewCard: (cardId, rating) => {
+          const state = get()
+          const prev = state.progressMap[cardId]
+          const next = calculateNextSM2(prev, rating)
 
-        set({ progressMap: newProgressMap })
-        syncFlashcardsToCloud(newProgressMap, state.customCards)
-      },
-
-      // Añadir una nueva tarjeta individual
-      addCard: (card) => {
-        const state = get()
-        const newCard = {
-          ...card,
-          id: card.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          origen: card.origen || 'personalizada',
-        }
-        const newCustomCards = [newCard, ...state.customCards]
-        set({ customCards: newCustomCards })
-        syncFlashcardsToCloud(state.progressMap, newCustomCards)
-        return newCard
-      },
-
-      // Añadir lote de tarjetas (ej: generadas con IA)
-      addCards: (cardsArray) => {
-        const state = get()
-        const formatted = cardsArray.map((c, i) => ({
-          ...c,
-          id: c.id || `ia-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-          origen: c.origen || 'ia',
-        }))
-        const newCustomCards = [...formatted, ...state.customCards]
-        set({ customCards: newCustomCards })
-        syncFlashcardsToCloud(state.progressMap, newCustomCards)
-        return formatted
-      },
-
-      // Eliminar una tarjeta personalizada
-      deleteCard: (cardId) => {
-        const state = get()
-        const newCustomCards = state.customCards.filter(c => c.id !== cardId)
-        const newProgressMap = { ...state.progressMap }
-        delete newProgressMap[cardId]
-        set({ customCards: newCustomCards, progressMap: newProgressMap })
-        syncFlashcardsToCloud(newProgressMap, newCustomCards)
-      },
-
-      // Editar una tarjeta
-      updateCard: (cardId, updatedData) => {
-        const state = get()
-        const newCustomCards = state.customCards.map(c => 
-          c.id === cardId ? { ...c, ...updatedData } : c
-        )
-        set({ customCards: newCustomCards })
-        syncFlashcardsToCloud(state.progressMap, newCustomCards)
-      },
-
-      // Reiniciar progreso de una tarjeta específica
-      resetCardProgress: (cardId) => {
-        const state = get()
-        const newProgressMap = { ...state.progressMap }
-        delete newProgressMap[cardId]
-        set({ progressMap: newProgressMap })
-        syncFlashcardsToCloud(newProgressMap, state.customCards)
-      },
-
-      // Reiniciar todo el progreso del mazo
-      resetDeckProgress: () => {
-        set({ progressMap: {} })
-        syncFlashcardsToCloud({}, get().customCards)
-      },
-
-      // Sincronizar con la nube al iniciar sesión
-      syncWithCloud: async () => {
-        const n = await nube()
-        if (!n) return
-        const { doc, getDoc } = n.fs
-        try {
-          const docRef = doc(n.db, `users/${n.uid}/flashcard_data`, 'anki_state')
-          const snap = await getDoc(docRef)
-          if (snap.exists()) {
-            const data = snap.data()
-            if (data?.progressMap) {
-              set(s => ({
-                progressMap: { ...s.progressMap, ...data.progressMap },
-                customCards: data.customCards?.length ? data.customCards : s.customCards,
-              }))
-            }
+          const newProgressMap = {
+            ...state.progressMap,
+            [cardId]: next,
           }
-        } catch (err) {
-          console.warn('Sync flashcard state error:', err?.message)
-        }
-      },
-    }),
+
+          set({ progressMap: newProgressMap })
+          saveProgressStateToCloud(newProgressMap, state.deletedCardIds, setSyncStatus)
+        },
+
+        // Añadir una nueva tarjeta individual y persistirla en Firestore
+        addCard: (card) => {
+          const state = get()
+          const newCard = sanitizeCardForStorage({
+            ...card,
+            id: card.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            origen: card.origen || 'personalizada',
+          })
+          const newCustomCards = [
+            newCard,
+            ...state.customCards.filter((c) => c.id !== newCard.id),
+          ]
+          const nextDeleted = (state.deletedCardIds || []).filter((id) => id !== newCard.id)
+          set({ customCards: newCustomCards, deletedCardIds: nextDeleted })
+          const syncPromise = saveCardsBatchToCloud([newCard], setSyncStatus)
+          return { card: newCard, syncPromise }
+        },
+
+        // Añadir lote de tarjetas (ej: generadas con IA) y guardarlas en Firestore
+        addCards: (cardsArray) => {
+          const state = get()
+          if (!Array.isArray(cardsArray) || cardsArray.length === 0) {
+            return { cards: [], syncPromise: Promise.resolve({ synced: true, count: 0 }) }
+          }
+
+          const formatted = cardsArray.map((c, i) =>
+            sanitizeCardForStorage({
+              ...c,
+              id: c.id || `ia-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+              origen: c.origen || 'ia',
+            })
+          )
+          const addedIds = new Set(formatted.map((c) => c.id))
+          const newCustomCards = [
+            ...formatted,
+            ...state.customCards.filter((c) => !addedIds.has(c.id)),
+          ]
+          const nextDeleted = (state.deletedCardIds || []).filter((id) => !addedIds.has(id))
+
+          set({ customCards: newCustomCards, deletedCardIds: nextDeleted })
+          const syncPromise = saveCardsBatchToCloud(formatted, setSyncStatus)
+          return { cards: formatted, syncPromise }
+        },
+
+        // Eliminar una tarjeta personalizada o generada con IA
+        deleteCard: (cardId) => {
+          const state = get()
+          const newCustomCards = state.customCards.filter((c) => c.id !== cardId)
+          const newProgressMap = { ...state.progressMap }
+          delete newProgressMap[cardId]
+          const nextDeleted = Array.from(new Set([...(state.deletedCardIds || []), cardId])).slice(-300)
+          set({
+            customCards: newCustomCards,
+            progressMap: newProgressMap,
+            deletedCardIds: nextDeleted,
+          })
+          deleteCardFromCloud(cardId, newProgressMap, nextDeleted, setSyncStatus)
+        },
+
+        // Editar una tarjeta personalizada o de IA
+        updateCard: (cardId, updatedData) => {
+          const state = get()
+          let updatedCard = null
+          const newCustomCards = state.customCards.map((c) => {
+            if (c.id !== cardId) return c
+            updatedCard = sanitizeCardForStorage({
+              ...c,
+              ...updatedData,
+              id: cardId,
+              updatedAt: new Date().toISOString(),
+            })
+            return updatedCard
+          })
+          set({ customCards: newCustomCards })
+          if (updatedCard) {
+            saveCardsBatchToCloud([updatedCard], setSyncStatus)
+          }
+        },
+
+        // Reiniciar progreso de una tarjeta específica
+        resetCardProgress: (cardId) => {
+          const state = get()
+          const newProgressMap = { ...state.progressMap }
+          delete newProgressMap[cardId]
+          set({ progressMap: newProgressMap })
+          saveProgressStateToCloud(newProgressMap, state.deletedCardIds, setSyncStatus)
+        },
+
+        // Reiniciar todo el progreso del mazo (conservando las tarjetas creadas/IA)
+        resetDeckProgress: () => {
+          const state = get()
+          set({ progressMap: {} })
+          saveProgressStateToCloud({}, state.deletedCardIds, setSyncStatus)
+        },
+
+        // Sincronización bidireccional completa con Firestore del usuario
+        syncWithCloud: async () => {
+          const n = await resolveCloudSession()
+          if (!n) return { synced: false, reason: 'no_session' }
+          const { doc, getDoc, getDocs, collection, setDoc } = n.fs
+          setSyncStatus('syncing', null)
+
+          try {
+            const stateDocRef = doc(n.db, `users/${n.uid}/flashcard_data`, 'anki_state')
+            const cardsColRef = collection(n.db, `users/${n.uid}/flashcards`)
+
+            const [stateSnap, cardsSnap] = await Promise.all([
+              getDoc(stateDocRef),
+              getDocs(cardsColRef),
+            ])
+
+            const local = get()
+            const cloudState = stateSnap.exists() ? stateSnap.data() || {} : {}
+
+            // Combinar tombstones (borrados) de local y nube
+            const mergedDeleted = Array.from(
+              new Set([
+                ...(local.deletedCardIds || []),
+                ...(Array.isArray(cloudState.deletedCardIds) ? cloudState.deletedCardIds : []),
+              ])
+            ).slice(-300)
+
+            // Tarjetas en la subcolección users/{uid}/flashcards
+            const subcollectionCards = []
+            const subcollectionIds = new Set()
+            cardsSnap.forEach((snapDoc) => {
+              const data = snapDoc.data()
+              if (data) {
+                const card = sanitizeCardForStorage({ ...data, id: data.id || snapDoc.id })
+                subcollectionCards.push(card)
+                subcollectionIds.add(card.id)
+              }
+            })
+
+            // Compatibilidad retroactiva: migrar legacy anki_state.customCards si existieran
+            const legacyCloudCards = Array.isArray(cloudState.customCards)
+              ? cloudState.customCards
+                  .filter((c) => c?.id && !subcollectionIds.has(c.id))
+                  .map(sanitizeCardForStorage)
+              : []
+
+            const allCloudCards = [...subcollectionCards, ...legacyCloudCards]
+
+            const {
+              merged: mergedProgress,
+              changedLocal: progressChangedLocal,
+              changedCloud: progressChangedCloud,
+            } = mergeFlashcardProgress(local.progressMap, cloudState.progressMap || {})
+
+            const {
+              merged: mergedCards,
+              toPushToCloud,
+              changedLocal: cardsChangedLocal,
+            } = mergeCustomCards(local.customCards, allCloudCards, mergedDeleted)
+
+            // Actualizar estado local si hubo novedades desde Firestore
+            if (
+              progressChangedLocal ||
+              cardsChangedLocal ||
+              mergedDeleted.length !== (local.deletedCardIds || []).length ||
+              mergedCards.length !== (local.customCards || []).length
+            ) {
+              set({
+                progressMap: mergedProgress,
+                customCards: mergedCards,
+                deletedCardIds: mergedDeleted,
+              })
+            }
+
+            // Subir a users/{uid}/flashcards tanto las tarjetas locales nuevas como legacy migradas
+            const cardsToWrite = [...toPushToCloud, ...legacyCloudCards]
+            if (cardsToWrite.length > 0) {
+              await saveCardsBatchToCloud(cardsToWrite, null)
+            }
+
+            // Actualizar anki_state en Firestore si hubo cambios de progreso o migración legacy
+            const shouldWriteState =
+              !stateSnap.exists() ||
+              progressChangedCloud ||
+              legacyCloudCards.length > 0 ||
+              mergedDeleted.length > (cloudState.deletedCardIds?.length || 0)
+
+            if (shouldWriteState) {
+              await setDoc(
+                stateDocRef,
+                {
+                  progressMap: mergedProgress,
+                  deletedCardIds: mergedDeleted,
+                  customCardsCount: mergedCards.length,
+                  updatedAt: new Date().toISOString(),
+                },
+                { merge: true }
+              )
+            }
+
+            setSyncStatus('synced', null)
+            return { synced: true, totalCustomCards: mergedCards.length }
+          } catch (err) {
+            const msg = err?.code || err?.message || 'Error de sincronización de flashcards'
+            console.warn('Sync flashcard state error:', msg)
+            setSyncStatus('error', msg)
+            return { synced: false, error: msg }
+          }
+        },
+      }
+    },
     {
       name: '42prep-anki-flashcards',
-      version: 1,
+      version: 2,
+      partialize: (state) => ({
+        customCards: state.customCards,
+        progressMap: state.progressMap,
+        deletedCardIds: state.deletedCardIds,
+      }),
+      migrate: (persistedState) => {
+        if (!persistedState) return persistedState
+        return {
+          customCards: Array.isArray(persistedState.customCards)
+            ? persistedState.customCards.map(sanitizeCardForStorage)
+            : [],
+          progressMap: persistedState.progressMap || {},
+          deletedCardIds: Array.isArray(persistedState.deletedCardIds)
+            ? persistedState.deletedCardIds
+            : [],
+        }
+      },
     }
   )
 )

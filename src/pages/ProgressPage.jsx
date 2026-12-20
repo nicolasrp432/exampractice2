@@ -31,7 +31,7 @@ import { BUILTIN_FLASHCARDS } from '@/data/flashcardsData'
 import { useProgressStore } from '@/store/progressStore'
 import { useLibftStore } from '@/store/libftStore'
 import { useFundamentosStore } from '@/store/fundamentosStore'
-import { useFlashcardStore } from '@/store/flashcardStore'
+import { useFlashcardStore, isFlashcardDue } from '@/store/flashcardStore'
 import { buildProgressModel } from '@/utils/progress'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import { personaDe } from '@/data/exercisePersonas'
@@ -786,8 +786,7 @@ export default function ProgressPage() {
       }
       if ((prog.repeticiones ?? 0) > 0 || prog.ultimoRepaso) reviewed += 1
       if (prog.state === 'dominada') mastered += 1
-      const nextMs = prog.proximaFecha ? new Date(prog.proximaFecha).getTime() : 0
-      if (!nextMs || nextMs <= nowMs) due += 1
+      if (isFlashcardDue(prog, nowMs)) due += 1
     }
 
     return {
