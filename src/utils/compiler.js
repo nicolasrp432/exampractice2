@@ -1,5 +1,15 @@
 import { simulators } from './simulators/index.js'
 import { toShellArgString, normalizeArgs } from './shellArgs.js'
+import { filtrarFlagsGcc } from './flagsGcc.js'
+import {
+  isWasmCompilerSupported,
+  compileAndRunWasm,
+  subscribeWasmCompilerStatus,
+  getWasmCompilerStatus,
+  preloadWasmCompiler,
+} from './wasmCompiler/browserClang.js'
+
+export { subscribeWasmCompilerStatus, getWasmCompilerStatus, preloadWasmCompiler }
 
 const JUDGE0_URL = 'https://ce.judge0.com/submissions?base64_encoded=true&wait=true'
 const WANDBOX_URL = 'https://wandbox.org/api/compile.json'
@@ -7,8 +17,51 @@ const LOCAL_API_URL = typeof window !== 'undefined' ? '/api/compile-local' : 'ht
 
 // Circuit breakers con cooldown de 60 segundos para evitar saturar servicios caídos
 let localServerFailedUntil = 0
+let wasmCompilerFailedUntil = 0
 let judge0FailedUntil = 0
 let wandboxFailedUntil = 0
+let preloadAttempted = false
+
+/**
+ * Precarga el compilador Clang WebAssembly en segundo plano solo cuando no hay
+ * un compilador GCC local disponible (ej. Vercel o vite preview), para que la
+ * primera compilación del alumno sea casi instantánea.
+ */
+export async function preloadWasmCompilerIfNeeded() {
+  if (preloadAttempted || !isWasmCompilerSupported()) return false
+  preloadAttempted = true
+
+  if (localServerFailedUntil !== Infinity) {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 1500)
+      const res = await fetch(LOCAL_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({}),
+      })
+      clearTimeout(timer)
+      if (res.ok) {
+        const contentType = res.headers.get('content-type') || ''
+        if (contentType.includes('application/json')) {
+          const data = await res.json()
+          if (!data.compilerUnavailable) {
+            // Hay GCC local nativo: no hace falta descargar Clang WASM
+            return false
+          }
+          localServerFailedUntil = Infinity
+        }
+      } else {
+        localServerFailedUntil = Date.now() + 60000
+      }
+    } catch {
+      localServerFailedUntil = Date.now() + 60000
+    }
+  }
+
+  return preloadWasmCompiler()
+}
 
 function isEndpointAvailable(failedUntilTimestamp) {
   return Date.now() > failedUntilTimestamp
@@ -149,28 +202,59 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
               verified: true,
             }
           }
+          // El backend declaró explícitamente que no tiene GCC (ej: Vercel serverless):
+          // no volver a consultar /api/compile-local durante esta sesión.
+          localServerFailedUntil = Infinity
+        } else {
+          localServerFailedUntil = Date.now() + 60000
         }
+      } else {
+        localServerFailedUntil = Date.now() + 60000
       }
-      // Si respondió 404 o compilerUnavailable (como en despliegues estáticos / Vercel), pausar reintentos 60s
-      localServerFailedUntil = Date.now() + 60000
     } catch {
       // Servidor local no disponible (ej: Vercel estático)
       localServerFailedUntil = Date.now() + 60000
     }
   }
 
-  // --- CAPA 2: Compilador Online Judge0 CE (GCC C99 con -Wall -Wextra -Werror) ---
+  // --- CAPA 2: Compilador Clang WebAssembly en el navegador (sin APIs externas) ---
+  if (isWasmCompilerSupported() && isEndpointAvailable(wasmCompilerFailedUntil)) {
+    try {
+      const wasmResult = await compileAndRunWasm(code, args, {
+        stdin,
+        compilerOptionRaw,
+        strictMoulinette,
+        timeoutMs,
+      })
+
+      if (wasmResult && !wasmResult.unavailable) {
+        return {
+          ...wasmResult,
+          compileDiagnostics: wasmResult.compileError
+            ? parseCompilerDiagnostics(wasmResult.compileError, code)
+            : [],
+        }
+      }
+      wasmCompilerFailedUntil = Date.now() + 60000
+    } catch {
+      wasmCompilerFailedUntil = Date.now() + 60000
+    }
+  }
+
+  // --- CAPA 3: Compilador Online Judge0 CE (Fallback GCC C99) ---
   if (isEndpointAvailable(judge0FailedUntil)) {
     try {
       const judge0Controller = new AbortController()
-      const judge0Timeout = setTimeout(() => judge0Controller.abort(), 5000)
+      const judge0Timeout = setTimeout(() => judge0Controller.abort(), 10000)
 
       // Entrecomillado de shell: un argumento con espacios debe seguir siendo UN
       // argumento y un argumento vacío no puede desaparecer. Ver shellArgs.js.
       const judge0Args = toShellArgString(args)
-      const judge0Options = strictMoulinette
-        ? `-Wall -Wextra -Werror -std=c99 ${compilerOptionRaw.split(/[\s\n]+/).filter(Boolean).join(' ')}`.trim()
-        : `-std=c99 ${compilerOptionRaw.split(/[\s\n]+/).filter(Boolean).join(' ')}`.trim()
+      const baseJudge0Flags = strictMoulinette
+        ? ['-Wall', '-Wextra', '-Werror', '-std=c99']
+        : ['-std=c99']
+      const { flags: extraJudge0Flags } = filtrarFlagsGcc(compilerOptionRaw, baseJudge0Flags)
+      const judge0Options = [...baseJudge0Flags, ...extraJudge0Flags].join(' ')
 
       const judge0Res = await fetch(JUDGE0_URL, {
         method: 'POST',
@@ -227,11 +311,11 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
     }
   }
 
-  // --- CAPA 3: Compilador Remoto Wandbox (Backup) ---
+  // --- CAPA 4: Compilador Remoto Wandbox (Backup) ---
   if (isEndpointAvailable(wandboxFailedUntil)) {
     try {
       const wandboxController = new AbortController()
-      const wandboxTimeout = setTimeout(() => wandboxController.abort(), 4000)
+      const wandboxTimeout = setTimeout(() => wandboxController.abort(), 10000)
 
       const res = await fetch(WANDBOX_URL, {
         method: 'POST',
@@ -280,7 +364,7 @@ export async function compileAndRun(code, args = [], exerciseIdOrOptions = null,
     }
   }
 
-  // --- CAPA 4: Simulador Mock en JavaScript (previsualización offline) ---
+  // --- CAPA 5: Simulador Mock en JavaScript (previsualización offline) ---
   //
   // ATENCIÓN: el simulador recibe SOLO los argumentos. Nunca mira `code`.
   // Su salida es la respuesta correcta del ejercicio, no el resultado de

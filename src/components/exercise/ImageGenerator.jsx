@@ -441,13 +441,14 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
             <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block mb-1.5">
               Estilo Visual de Memoria
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {STYLE_PRESETS.map((st) => (
                 <button
                   key={st.id}
+                  type="button"
                   onClick={() => setSelectedStyle(st.id)}
                   className={clsx(
-                    'px-2 py-1.5 rounded-xl text-[11px] font-semibold border transition-all text-left truncate',
+                    'px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all text-left leading-tight',
                     selectedStyle === st.id
                       ? 'bg-purple-50 border-purple-300 text-purple-700 shadow-xs'
                       : 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100'
@@ -460,25 +461,33 @@ export default function ImageGenerator({ exercise, onSaveImage, savedImageUrl = 
           </div>
 
           {/* Aspect Ratio Selector */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+          <div>
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block mb-1.5">
               Proporción
             </span>
-            <div className="flex gap-1">
-              {ASPECT_RATIOS.map((ar) => (
-                <button
-                  key={ar.id}
-                  onClick={() => setAspectRatio(ar.id)}
-                  className={clsx(
-                    'px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors',
-                    aspectRatio === ar.id
-                      ? 'bg-purple-600 text-white border-purple-600'
-                      : 'bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-zinc-200'
-                  )}
-                >
-                  {ar.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-1.5">
+              {ASPECT_RATIOS.map((ar) => {
+                const [ratio, ...rest] = ar.label.split(' ')
+                const desc = rest.join(' ')
+                return (
+                  <button
+                    key={ar.id}
+                    type="button"
+                    onClick={() => setAspectRatio(ar.id)}
+                    className={clsx(
+                      'flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors',
+                      aspectRatio === ar.id
+                        ? 'bg-purple-600 text-white border-purple-600'
+                        : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                    )}
+                  >
+                    <span className="font-mono font-bold">{ratio}</span>
+                    <span className={clsx('text-[10px] truncate', aspectRatio === ar.id ? 'text-purple-100' : 'text-zinc-500')}>
+                      {desc}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </div>
 

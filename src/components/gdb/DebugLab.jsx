@@ -1,9 +1,53 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Play, SkipForward, CornerDownRight, LogOut, FastForward, Trash2, Circle, Eye, Terminal, CircleDot } from 'lucide-react'
+import { Play, SkipForward, SkipBack, CornerDownRight, LogOut, FastForward, Trash2, Circle, Eye, Terminal, CircleDot } from 'lucide-react'
 import clsx from 'clsx'
 import { createSession, runCommand, lineOf, varsOf, HELP } from '@/utils/gdbEngine'
 import { textoDeValor } from '@/utils/trace/sceneFromTrace'
 import { progresoTour } from '@/utils/gdbTour'
+
+/**
+ * Explica en español claro qué acaba de ocurrir en el paso actual de la traza
+ * real: qué línea se ejecutó, qué variables cambiaron y su valor antes/después.
+ */
+function describirPaso(step, prevStep, sourceLines) {
+  if (!step) return null
+  const ln = lineOf(step)
+  const rawLine = ln && sourceLines[ln - 1] ? sourceLines[ln - 1].trim() : ''
+  const fn = step.functionName || 'main'
+  const prevFn = prevStep?.functionName || null
+
+  const prevMap = new Map((varsOf(prevStep) || []).map((v) => [v.name, textoDeValor(v)]))
+  const cambios = []
+  for (const v of varsOf(step)) {
+    const ahora = textoDeValor(v)
+    if (!prevStep) {
+      cambios.push({ name: v.name, before: null, after: ahora })
+    } else if (!prevMap.has(v.name)) {
+      cambios.push({ name: v.name, before: null, after: ahora })
+    } else if (prevMap.get(v.name) !== ahora) {
+      cambios.push({ name: v.name, before: prevMap.get(v.name), after: ahora })
+    }
+  }
+
+  let accion = 'Ejecutando instrucción'
+  if (!prevStep || fn !== prevFn) {
+    accion = `Entrando en la función ${fn}()`
+  } else if (/^return\b/.test(rawLine)) {
+    accion = `Devolviendo resultado desde ${fn}()`
+  } else if (/^while\s*\(/.test(rawLine) || /^for\s*\(/.test(rawLine)) {
+    accion = 'Evaluando condición del bucle'
+  } else if (/^(else\s+)?if\s*\(/.test(rawLine)) {
+    accion = 'Comprobando condición'
+  } else if (/\b(write|printf|putchar|puts)\s*\(/.test(rawLine)) {
+    accion = 'Escribiendo en la salida estándar (stdout)'
+  } else if (cambios.length > 0) {
+    accion = cambios.length === 1
+      ? `Se actualizó la variable ${cambios[0].name}`
+      : `Se actualizaron ${cambios.length} variables`
+  }
+
+  return { ln, fn, rawLine, accion, cambios }
+}
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Laboratorio de depuración.
@@ -319,21 +363,48 @@ function Misiones({ session, onCmd }) {
   )
 }
 
-export default function DebugLab({ code = '', steps = [], file = 'programa.c', vacio = null }) {
-  const [session, setSession] = useState(() => createSession(steps, { file, source: code }))
+function buildInitialSession(steps, { file, source, autoStart }) {
+  const base = createSession(steps, { file, source })
+  if (autoStart && steps.length > 0) {
+    return {
+      ...base,
+      running: true,
+      index: 0,
+      finished: steps.length === 1,
+    }
+  }
+  return base
+}
+
+export default function DebugLab({ code = '', steps = [], file = 'programa.c', vacio = null, autoStart = false }) {
+  const [session, setSession] = useState(() => buildInitialSession(steps, { file, source: code, autoStart }))
+  const [mobilePane, setMobilePane] = useState('codigo') // 'codigo' | 'variables' | 'gdb'
 
   // Si llega una traza nueva (el alumno recompiló), empezar de cero pero
   // conservar los breakpoints: perderlos en cada recompilación era molesto.
   useEffect(() => {
     setSession((prev) => ({
-      ...createSession(steps, { file, source: code }),
+      ...buildInitialSession(steps, { file, source: code, autoStart }),
       breakpoints: prev.breakpoints,
       watchpoints: prev.watchpoints,
       nextId: prev.nextId,
     }))
-  }, [steps, file, code])
+  }, [steps, file, code, autoStart])
 
   const cmd = useCallback((texto) => setSession((s) => runCommand(s, texto)), [])
+
+  const goToStep = useCallback((nextIdx) => {
+    setSession((s) => {
+      if (!s.steps.length) return s
+      const clamped = Math.max(0, Math.min(s.steps.length - 1, nextIdx))
+      return {
+        ...s,
+        running: true,
+        index: clamped,
+        finished: clamped === s.steps.length - 1,
+      }
+    })
+  }, [])
 
   const toggleLinea = useCallback((n) => {
     setSession((s) => {
@@ -342,9 +413,12 @@ export default function DebugLab({ code = '', steps = [], file = 'programa.c', v
     })
   }, [])
 
-  const paso = session.steps[session.index] ?? null
+  const sourceLines = useMemo(() => String(code || '').split('\n'), [code])
+  const paso = session.running ? (session.steps[session.index] ?? null) : null
+  const pasoAnterior = session.running && session.index > 0 ? (session.steps[session.index - 1] ?? null) : null
   const linea = lineOf(paso)
   const variables = varsOf(paso)
+  const resumenPaso = useMemo(() => describirPaso(paso, pasoAnterior, sourceLines), [paso, pasoAnterior, sourceLines])
 
   if (!steps.length) {
     return (
@@ -359,56 +433,154 @@ export default function DebugLab({ code = '', steps = [], file = 'programa.c', v
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Toolbar onCmd={cmd} running={session.running} />
-        <div className="flex items-center gap-2 text-[11px] text-ink-faint">
-          {session.running && (
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent-ink">
-              paso {session.index + 1} / {session.steps.length}
+      {/* Barra unificada y limpia: navegación paso a paso + explicación viva */}
+      <div className="rounded-xl border border-line bg-surface p-3 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => goToStep(0)}
+              disabled={!session.running || session.index <= 0}
+              className="rounded-lg border border-line bg-surface px-2 py-1.5 text-[11px] font-medium text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Ir al inicio"
+            >
+              Inicio
+            </button>
+            <button
+              type="button"
+              onClick={() => goToStep(session.index - 1)}
+              disabled={!session.running || session.index <= 0}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:bg-sunk disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Paso anterior"
+            >
+              <SkipBack size={13} />
+              <span>Anterior</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => goToStep(session.running ? session.index + 1 : 0)}
+              disabled={session.running && session.index >= session.steps.length - 1}
+              className="inline-flex items-center gap-1 rounded-lg border border-accent bg-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Siguiente paso"
+            >
+              <span>Siguiente</span>
+              <SkipForward size={13} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent-ink tabular-nums">
+              Paso {session.running ? session.index + 1 : 0} / {session.steps.length}
             </span>
-          )}
-          <button
-            onClick={() => cmd('quit')}
-            className="rounded-lg border border-line px-2 py-1 text-ink-soft transition-colors hover:bg-sunk"
-            title="Reiniciar la sesión — quit"
-          >
-            Reiniciar
-          </button>
+            {resumenPaso?.fn && (
+              <span className="hidden sm:inline font-mono text-[11px] text-ink-faint">
+                {resumenPaso.fn}() · L{resumenPaso.ln ?? '?'}
+              </span>
+            )}
+          </div>
         </div>
+
+        {/* Slider de línea de tiempo */}
+        <input
+          type="range"
+          min={0}
+          max={Math.max(0, session.steps.length - 1)}
+          value={session.running ? session.index : 0}
+          onChange={(e) => goToStep(Number(e.target.value))}
+          className="w-full accent-accent cursor-pointer"
+          aria-label="Línea de tiempo de ejecución paso a paso"
+        />
+
+        {/* Qué pasa en esta línea */}
+        {resumenPaso && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-sunk/70 px-2.5 py-2 text-xs">
+            <span className="font-semibold text-ink">{resumenPaso.accion}</span>
+            {resumenPaso.rawLine && (
+              <code className="rounded bg-surface border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-soft truncate max-w-full">
+                {resumenPaso.rawLine}
+              </code>
+            )}
+            {resumenPaso.cambios.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+                {resumenPaso.cambios.map((c) => (
+                  <span
+                    key={c.name}
+                    className="inline-flex items-center gap-1 rounded-md border border-accent-line bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent-ink"
+                  >
+                    <span className="font-bold">{c.name}</span>
+                    {c.before !== null ? (
+                      <>
+                        <span className="opacity-60">{c.before}</span>
+                        <span>→</span>
+                      </>
+                    ) : (
+                      <span>=</span>
+                    )}
+                    <span className="font-semibold">{c.after}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]">
-        <div className="space-y-3">
+      {/* Pestañas compactas en móvil para no amontonar paneles */}
+      <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 lg:hidden">
+        {[
+          ['codigo', 'Código'],
+          ['variables', `Variables (${variables.length})`],
+          ['gdb', 'Consola GDB'],
+        ].map(([idPane, label]) => (
+          <button
+            key={idPane}
+            type="button"
+            onClick={() => setMobilePane(idPane)}
+            className={clsx(
+              'flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors',
+              mobilePane === idPane
+                ? 'bg-ink text-white'
+                : 'text-ink-soft hover:bg-sunk'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(250px,1fr)]">
+        {/* Columna izquierda: Código */}
+        <div className={clsx('space-y-3', mobilePane !== 'codigo' && 'hidden lg:block')}>
           <SourceGutter
             code={code}
             currentLine={linea}
             breakpoints={session.breakpoints}
             onToggleLine={toggleLinea}
           />
-          <Consola log={session.log} onSubmit={cmd} />
         </div>
 
-        <div className="space-y-3">
+        {/* Columna derecha: Variables actuales */}
+        <div className={clsx('space-y-3', mobilePane !== 'variables' && 'hidden lg:block')}>
           <Panel
-            titulo="Variables"
+            titulo="Variables en esta línea"
             accion={
-              <code className="rounded bg-sunk px-1.5 py-0.5 font-mono text-[10px] text-ink-faint">
-                info locals
-              </code>
+              <span className="font-mono text-[10px] text-ink-faint">
+                {variables.length} activa{variables.length === 1 ? '' : 's'}
+              </span>
             }
           >
             {variables.length === 0 ? (
               <p className="text-[12px] text-ink-faint">
-                {session.running ? 'Sin variables en este punto.' : 'Ejecuta `run` para ver el estado.'}
+                {session.running ? 'Sin variables locales en este punto.' : 'Pulsa Siguiente para empezar.'}
               </p>
             ) : (
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {variables.map((v) => (
                   <li
                     key={v.name}
                     className={clsx(
-                      'flex items-baseline justify-between gap-2 rounded-md px-2 py-1 transition-colors',
-                      v.changed && 'bg-accent-soft'
+                      'flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-1.5 transition-colors',
+                      v.changed ? 'bg-accent-soft border border-accent-line/60' : 'bg-sunk/40'
                     )}
                   >
                     <button
@@ -426,62 +598,83 @@ export default function DebugLab({ code = '', steps = [], file = 'programa.c', v
               </ul>
             )}
           </Panel>
-
-          <Panel
-            titulo="Breakpoints y watchpoints"
-            accion={
-              session.breakpoints.length + session.watchpoints.length > 0 ? (
-                <button
-                  onClick={() => cmd('delete')}
-                  className="flex items-center gap-1 text-[10px] text-ink-faint hover:text-err"
-                  title="delete"
-                >
-                  <Trash2 size={11} /> borrar todos
-                </button>
-              ) : null
-            }
-          >
-            {session.breakpoints.length + session.watchpoints.length === 0 ? (
-              <p className="text-[12px] leading-relaxed text-ink-faint">
-                Pulsa en el margen izquierdo del código para poner uno, o escribe{' '}
-                <code className="font-mono text-ink-soft">break 18</code>.
-              </p>
-            ) : (
-              <ul className="space-y-1">
-                {session.breakpoints.map((b) => (
-                  <li key={`b${b.id}`} className="flex items-center gap-2 text-[12px]">
-                    <CircleDot size={11} className="shrink-0 text-accent" />
-                    <span className="font-mono text-ink-soft">
-                      {b.id} · {file}:{b.line}
-                    </span>
-                  </li>
-                ))}
-                {session.watchpoints.map((w) => (
-                  <li key={`w${w.id}`} className="flex items-center gap-2 text-[12px]">
-                    <Eye size={11} className="shrink-0 text-warn" />
-                    <span className="font-mono text-ink-soft">
-                      {w.id} · watch {w.expr}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Misiones session={session} onCmd={cmd} />
-
-          {/* La chuleta sigue estando, plegada: es referencia, y la referencia
-              se consulta cuando hace falta, no se lee de arriba abajo. */}
-          <details className="group rounded-xl border border-line bg-surface px-3.5 py-2.5">
-            <summary className="cursor-pointer list-none text-[11px] font-semibold uppercase tracking-wide text-ink-faint outline-none">
-              Todos los comandos
-              <span className="ml-1 inline-block transition-transform group-open:rotate-90">&rsaquo;</span>
-            </summary>
-            <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] leading-relaxed text-ink-faint" style={{ fontVariantLigatures: 'none' }}>
-              {HELP.split('\n').slice(1).join('\n').trim()}
-            </pre>
-          </details>
         </div>
+      </div>
+
+      {/* Consola GDB avanzada y breakpoints: pestaña dedicada en móvil, desplegable limpio en escritorio */}
+      <div className={clsx(mobilePane !== 'gdb' && 'hidden lg:block')}>
+        <details className="group rounded-xl border border-line bg-surface" open={mobilePane === 'gdb'}>
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-ink-soft outline-none hover:text-ink">
+            <span className="flex items-center gap-2">
+              <Terminal size={13} className="text-ink-faint" />
+              <span>Consola GDB avanzada (breakpoints, watch, print)</span>
+            </span>
+            <span className="text-[11px] font-mono text-ink-faint group-open:rotate-90 transition-transform">&rsaquo;</span>
+          </summary>
+
+          <div className="border-t border-line p-3 space-y-3">
+            <Toolbar onCmd={cmd} running={session.running} />
+
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(240px,1fr)]">
+              <Consola log={session.log} onSubmit={cmd} />
+
+              <div className="space-y-3">
+                <Panel
+                  titulo="Breakpoints y watchpoints"
+                  accion={
+                    session.breakpoints.length + session.watchpoints.length > 0 ? (
+                      <button
+                        onClick={() => cmd('delete')}
+                        className="flex items-center gap-1 text-[10px] text-ink-faint hover:text-err"
+                        title="delete"
+                      >
+                        <Trash2 size={11} /> borrar todos
+                      </button>
+                    ) : null
+                  }
+                >
+                  {session.breakpoints.length + session.watchpoints.length === 0 ? (
+                    <p className="text-[12px] leading-relaxed text-ink-faint">
+                      Pulsa en el margen izquierdo del código para poner uno, o escribe{' '}
+                      <code className="font-mono text-ink-soft">break 18</code>.
+                    </p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {session.breakpoints.map((b) => (
+                        <li key={`b${b.id}`} className="flex items-center gap-2 text-[12px]">
+                          <CircleDot size={11} className="shrink-0 text-accent" />
+                          <span className="font-mono text-ink-soft">
+                            {b.id} · {file}:{b.line}
+                          </span>
+                        </li>
+                      ))}
+                      {session.watchpoints.map((w) => (
+                        <li key={`w${w.id}`} className="flex items-center gap-2 text-[12px]">
+                          <Eye size={11} className="shrink-0 text-warn" />
+                          <span className="font-mono text-ink-soft">
+                            {w.id} · watch {w.expr}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
+
+                <Misiones session={session} onCmd={cmd} />
+
+                <details className="group/help rounded-xl border border-line bg-surface px-3.5 py-2.5">
+                  <summary className="cursor-pointer list-none text-[11px] font-semibold uppercase tracking-wide text-ink-faint outline-none">
+                    Todos los comandos
+                    <span className="ml-1 inline-block transition-transform group-open/help:rotate-90">&rsaquo;</span>
+                  </summary>
+                  <pre className="mt-2 whitespace-pre-wrap font-mono text-[10.5px] leading-relaxed text-ink-faint" style={{ fontVariantLigatures: 'none' }}>
+                    {HELP.split('\n').slice(1).join('\n').trim()}
+                  </pre>
+                </details>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   )

@@ -24,7 +24,7 @@ const SEVERITY_STYLES = {
  *
  * Componente puro: no hace fetch, solo presenta lo que ya tiene PracticeMode.
  */
-export default function PracticeDiagnostics({ tests = [], exercise, onInspect }) {
+export default function PracticeDiagnostics({ tests = [], exercise, onInspect, onDebug }) {
   const [expanded, setExpanded] = useState(false)
 
   const failures = useMemo(() => {
@@ -66,6 +66,7 @@ export default function PracticeDiagnostics({ tests = [], exercise, onInspect })
           failure={first}
           isFirst
           onInspect={onInspect}
+          onDebug={onDebug}
         />
 
         {rest.length > 0 && (
@@ -83,6 +84,7 @@ export default function PracticeDiagnostics({ tests = [], exercise, onInspect })
             key={f.test.id ?? i}
             failure={f}
             onInspect={onInspect}
+            onDebug={onDebug}
           />
         ))}
       </div>
@@ -90,7 +92,7 @@ export default function PracticeDiagnostics({ tests = [], exercise, onInspect })
   )
 }
 
-function FailureCard({ failure, isFirst, onInspect }) {
+function FailureCard({ failure, isFirst, onInspect, onDebug }) {
   const { test, diagnostico } = failure
   const { row, text, Icon } = SEVERITY_STYLES[diagnostico?.severidad] || SEVERITY_STYLES.info
 
@@ -131,14 +133,21 @@ function FailureCard({ failure, isFirst, onInspect }) {
             <code className="text-[10px] text-zinc-500 truncate" title={JSON.stringify(test.entrada)}>
               entrada: {JSON.stringify(test.entrada).slice(0, 60)}{JSON.stringify(test.entrada).length > 60 ? '…' : ''}
             </code>
-            {onInspect && (
+            {onDebug ? (
+              <button
+                onClick={() => onDebug(test)}
+                className="ml-auto text-[11px] font-semibold text-purple-700 hover:text-purple-900 underline-offset-2 hover:underline shrink-0"
+              >
+                Depurar paso a paso →
+              </button>
+            ) : onInspect ? (
               <button
                 onClick={() => onInspect(test)}
                 className="ml-auto text-[11px] font-medium text-purple-600 hover:text-purple-800 underline-offset-2 hover:underline"
               >
-                Inspeccionar en "Ejecutar" →
+                Inspeccionar en "Depurar" →
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

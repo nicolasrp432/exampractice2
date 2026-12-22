@@ -37,8 +37,8 @@ export default function InteractiveTerminal({
   const [commandLogs, setCommandLogs] = useState([
     {
       id: 'init',
-      command: 'uname -a && gcc --version | head -n 1',
-      stdout: 'Linux 42-exam-container 6.1.0-x86_64\ngcc (Debian 12.2.0-14) 12.2.0 (Normas 42 preparadas)',
+      command: 'clang --version',
+      stdout: '42 Prep Shell · Compilador C99 integrado (WebAssembly)\nComandos: gcc, ./solution [args], norminette, ls, cat, clear, help',
       stderr: '',
       exitCode: 0,
       timestamp: new Date().toLocaleTimeString(),
@@ -54,10 +54,10 @@ export default function InteractiveTerminal({
   const [terminalHeight, setTerminalHeight] = useState(() => {
     try {
       const saved = localStorage.getItem('42prep-terminal-height')
-      const parsed = saved ? parseInt(saved, 10) : 320
-      return isNaN(parsed) || parsed < 150 ? 320 : parsed
+      const parsed = saved ? parseInt(saved, 10) : 210
+      return isNaN(parsed) || parsed < 140 ? 210 : parsed
     } catch {
-      return 320
+      return 210
     }
   })
   const [isDragging, setIsDragging] = useState(false)
@@ -297,94 +297,53 @@ export default function InteractiveTerminal({
         )} />
       </div>
 
-      {/* ── Barra Superior de Pestañas & Acciones de Ventana ── */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[#161b22] border-b border-zinc-800 shrink-0 select-none text-xs">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      {/* ── Barra Superior limpia estilo VS Code ── */}
+      <div className="flex flex-wrap items-center justify-between px-2.5 py-1 bg-[#161b22] border-b border-zinc-800 shrink-0 select-none text-xs gap-1.5">
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-200 shrink-0">
+            <TerminalIcon size={12} className="text-emerald-400" />
+            <span className="hidden sm:inline">Terminal</span>
+          </span>
+
+          <span className="w-px h-3.5 bg-zinc-700/80 shrink-0" />
+
           <button
-            onClick={() => setActiveTab('terminal')}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors',
-              activeTab === 'terminal'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
-            )}
+            type="button"
+            onClick={() => executeAction({ action: 'compile' })}
+            disabled={isExecuting}
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors shrink-0 disabled:opacity-50"
+            title="Compilar con -Wall -Wextra -Werror"
           >
-            <TerminalIcon size={13} className="text-emerald-400" />
-            Terminal 42
+            <Play size={11} className="text-blue-400" />
+            Compilar
           </button>
 
           <button
-            onClick={() => {
-              setActiveTab('compile')
-              executeAction({ action: 'compile' })
-            }}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors',
-              activeTab === 'compile'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
-            )}
-            title="Compilar con gcc -Wall -Wextra -Werror"
+            type="button"
+            onClick={() => executeAction({ action: 'run' })}
+            disabled={isExecuting}
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-emerald-300 hover:text-emerald-200 hover:bg-zinc-800 transition-colors shrink-0 disabled:opacity-50"
+            title="Ejecutar ./solution con los argumentos actuales"
           >
-            <Play size={13} className="text-blue-400" />
-            Compilar 42
+            <span>./solution</span>
           </button>
 
           <button
-            onClick={() => {
-              setActiveTab('asan')
-              executeAction({ action: 'asan' })
-            }}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors',
-              activeTab === 'asan'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
-            )}
-            title="Detectar leaks de memoria y buffer overflows con AddressSanitizer (-fsanitize=address)"
+            type="button"
+            onClick={() => executeAction({ action: 'norm' })}
+            disabled={isExecuting}
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors shrink-0 disabled:opacity-50"
+            title="Norminette — revisar Norma 42"
           >
-            <ShieldAlert size={13} className="text-amber-400" />
-            AddressSanitizer (Leaks)
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('gdb')
-              executeAction({ action: 'gdb' })
-            }}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors',
-              activeTab === 'gdb'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
-            )}
-            title="Inspección GDB en tiempo real con Backtrace y Variables"
-          >
-            <Bug size={13} className="text-purple-400" />
-            GDB Debug
-          </button>
-
-          <button
-            onClick={() => {
-              setActiveTab('norm')
-              executeAction({ action: 'norm' })
-            }}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors',
-              activeTab === 'norm'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
-            )}
-            title="Verificar cumplimiento estricto de la Norma 42"
-          >
-            <FileCheck size={13} className="text-teal-400" />
-            Norminette
+            <FileCheck size={11} className="text-teal-400" />
+            <span>Norm</span>
           </button>
         </div>
 
         {/* Acciones de Ventana */}
-        <div className="flex items-center gap-1 text-zinc-400">
+        <div className="flex items-center gap-1 text-zinc-400 shrink-0">
           <button
+            type="button"
             onClick={() => setShowInputParams(!showInputParams)}
             className={clsx(
               'px-2 py-0.5 rounded text-[11px] font-sans transition-colors',
@@ -392,10 +351,11 @@ export default function InteractiveTerminal({
             )}
             title="Configurar argumentos (argv) y entrada estándar (stdin)"
           >
-            Args / Stdin {showInputParams ? '▲' : '▼'}
+            Args {showInputParams ? '▲' : '▼'}
           </button>
 
           <button
+            type="button"
             onClick={() => setCommandLogs([])}
             className="p-1 hover:bg-zinc-800 rounded hover:text-zinc-200"
             title="Limpiar terminal"
@@ -404,20 +364,22 @@ export default function InteractiveTerminal({
           </button>
 
           <button
+            type="button"
             onClick={() => {
               if (terminalHeight < 240) setTerminalHeight(340)
-              else if (terminalHeight < 460) setTerminalHeight(560)
-              else setTerminalHeight(200)
+              else if (terminalHeight < 460) setTerminalHeight(520)
+              else setTerminalHeight(190)
             }}
             className="p-1 hover:bg-zinc-800 rounded hover:text-zinc-200"
-            title="Ajustar tamaño predeterminado (o arrastra la barra superior para deslizar libremente)"
+            title="Cambiar altura de terminal"
           >
             {terminalHeight > 450 ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
           </button>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 hover:bg-zinc-800 rounded hover:text-red-400 ml-1"
+            className="p-1 hover:bg-zinc-800 rounded hover:text-red-400 ml-0.5"
             title="Cerrar terminal"
           >
             <X size={14} />
@@ -445,76 +407,12 @@ export default function InteractiveTerminal({
               type="text"
               value={customStdin}
               onChange={(e) => setCustomStdin(e.target.value)}
-              placeholder="Entrada interactiva por teclado"
+              placeholder="Entrada estándar (opcional)"
               className="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-zinc-200 font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
           </div>
         </div>
       )}
-
-      {/* ── Barra de Atajos Rápidos ── */}
-      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0f141c] border-b border-zinc-800/80 shrink-0 overflow-x-auto text-[11px]">
-        <span className="text-zinc-500 font-sans text-[10px] uppercase font-bold tracking-wider mr-1 shrink-0">
-          Atajos 42:
-        </span>
-
-        <button
-          onClick={() => executeAction({ action: 'compile' })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-zinc-200 hover:text-white transition-colors shrink-0"
-        >
-          ▶ gcc -Wall -Wextra -Werror
-        </button>
-
-        <button
-          onClick={() => executeAction({ action: 'run' })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-emerald-300 hover:text-emerald-200 transition-colors shrink-0"
-        >
-          ⚡ ./solution {customArgs ? customArgs : ''}
-        </button>
-
-        <button
-          onClick={() => executeAction({ action: 'asan' })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-amber-300 hover:text-amber-200 transition-colors shrink-0"
-        >
-          🛡️ ASan Leaks
-        </button>
-
-        <button
-          onClick={() => executeAction({ action: 'gdb' })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-purple-300 hover:text-purple-200 transition-colors shrink-0"
-        >
-          🐛 GDB Backtrace
-        </button>
-
-        <button
-          onClick={() => executeAction({ action: 'norm' })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-teal-300 hover:text-teal-200 transition-colors shrink-0"
-        >
-          📏 Norminette
-        </button>
-
-        <button
-          onClick={() => executeAction({ action: 'custom', customCmd: 'ls -la' })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-zinc-300 hover:text-white transition-colors shrink-0"
-        >
-          📁 ls -la
-        </button>
-
-        <button
-          onClick={() => executeAction({ action: 'custom', customCmd: `nm -u solution 2>/dev/null || nm -u ${exName}` })}
-          disabled={isExecuting}
-          className="px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/60 text-zinc-300 hover:text-white transition-colors shrink-0"
-          title="Ver funciones externas usadas (comprobar que no hay funciones prohibidas)"
-        >
-          🔍 nm -u (Símbolos)
-        </button>
-      </div>
 
       {/* ── Cuerpo Principal de Logs y Salida de Terminal ── */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-3 text-xs leading-relaxed select-text font-mono">

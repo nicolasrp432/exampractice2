@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import TabStrip from '@/components/common/TabStrip'
-import { ClipboardList, Brain, Trophy, Terminal, BookOpen, Sparkles } from 'lucide-react'
+import { ClipboardList, Brain, Trophy, Bug, BookOpen, Sparkles } from 'lucide-react'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Las pestañas del panel de práctica, definidas una sola vez.
@@ -24,10 +24,10 @@ import { ClipboardList, Brain, Trophy, Terminal, BookOpen, Sparkles } from 'luci
 
 export const PANEL_TABS = [
   { id: 'enunciado', icono: ClipboardList, label: 'Enunciado' },
-  { id: 'dojo3d', icono: Brain, label: 'Lógica' },
-  { id: 'moulinette', icono: Trophy, label: 'Moulinette', labelMovil: 'Tests' },
-  { id: 'run', icono: Terminal, label: 'Params' },
-  { id: 'mnemotecnia', icono: BookOpen, label: 'Campayo' },
+  { id: 'moulinette', icono: Trophy, label: 'Tests', labelMovil: 'Tests' },
+  { id: 'run', icono: Bug, label: 'Depurar', labelMovil: 'Depurar' },
+  { id: 'dojo3d', icono: Brain, label: 'Guía', labelMovil: 'Guía' },
+  { id: 'mnemotecnia', icono: BookOpen, label: 'Memoria', labelMovil: 'Memoria' },
   { id: 'tutor', icono: Sparkles, label: 'Tutor AI' },
 ]
 

@@ -41,7 +41,7 @@ import {
 import { cargarLeccionLibft } from '@/data/libft/lecciones/index'
 import { LIBFT_TESTS, buildLibftUnit, skeletonLibftDe } from '@/data/libft/harnesses'
 import { useLibftStore } from '@/store/libftStore'
-import { compileAndRun } from '@/utils/compiler'
+import { compileAndRun, subscribeWasmCompilerStatus, getWasmCompilerStatus, preloadWasmCompilerIfNeeded } from '@/utils/compiler'
 
 const TABS = [
   { id: 'animacion', icono: Sparkles,      label: 'Animación'        },
@@ -214,8 +214,15 @@ export default function LibftDetail() {
   const [testResults, setTestResults] = useState(null)
   const [compileErr, setCompileErr] = useState(null)
   const [compilerMode, setCompilerMode] = useState(null)
+  const [wasmStatus, setWasmStatus] = useState(() => getWasmCompilerStatus())
   const [copiedCode, setCopiedCode] = useState(false)
   const [copiedProto, setCopiedProto] = useState(false)
+
+  useEffect(() => subscribeWasmCompilerStatus(setWasmStatus), [])
+  useEffect(() => {
+    const t = setTimeout(() => { preloadWasmCompilerIfNeeded() }, 600)
+    return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -579,7 +586,11 @@ export default function LibftDetail() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                     >
                       <Play size={12} />
-                      {running ? 'Compilando y probando…' : `Ejecutar ${tests.length} tests`}
+                      {running && wasmStatus.state === 'downloading'
+                        ? `Descargando Clang… ${wasmStatus.percent}%`
+                        : running
+                        ? 'Compilando y probando…'
+                        : `Ejecutar ${tests.length} tests`}
                     </button>
                   </div>
                 </div>
@@ -607,7 +618,7 @@ export default function LibftDetail() {
               {compileErr && (
                 <div className="rounded-xl border border-err/40 bg-err-soft p-3.5">
                   <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-err">
-                    <XCircle size={14} /> Error de compilación ({compilerMode || 'gcc'})
+                    <XCircle size={14} /> Error de compilación ({compilerMode === 'wasm' ? 'Clang navegador' : compilerMode || 'gcc'})
                   </p>
                   <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[11.5px] text-ink">
                     {compileErr}
@@ -623,7 +634,7 @@ export default function LibftDetail() {
                     </h3>
                     {compilerMode && (
                       <span className="rounded bg-sunk px-2 py-0.5 font-mono text-[10px] text-ink-faint">
-                        motor: {compilerMode}
+                        motor: {compilerMode === 'wasm' ? 'Clang navegador' : compilerMode}
                       </span>
                     )}
                   </div>

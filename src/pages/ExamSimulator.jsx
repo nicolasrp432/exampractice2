@@ -46,7 +46,7 @@ import SubjectViewer from '@/components/exercise/SubjectViewer'
 import MnemonicAvatar from '@/components/exercise/MnemonicAvatar'
 import RoomIcon, { PALACE_ROOM_BY_LEVEL } from '@/components/palace/RoomIcon'
 import ThemeToggle from '@/components/layout/ThemeToggle'
-import { compileAndRun } from '@/utils/compiler'
+import { compileAndRun, subscribeWasmCompilerStatus, getWasmCompilerStatus, preloadWasmCompilerIfNeeded } from '@/utils/compiler'
 import { buildFullCode, testHarnesses } from '@/utils/testHarnesses'
 import { getDiff } from '@/utils/simulators/index'
 import {
@@ -1140,6 +1140,12 @@ function ExamActive({
   const [leftTab, setLeftTab] = useState('enunciado') // 'enunciado' | 'pistas' | 'notas'
   const [fontSize, setFontSize] = useState(13)
   const [wordWrap, setWordWrap] = useState('off')
+  const [wasmStatus, setWasmStatus] = useState(() => getWasmCompilerStatus())
+  useEffect(() => subscribeWasmCompilerStatus(setWasmStatus), [])
+  useEffect(() => {
+    const t = setTimeout(() => { preloadWasmCompilerIfNeeded() }, 600)
+    return () => clearTimeout(t)
+  }, [])
   const runHandlerRef = useRef(onRunTests)
   runHandlerRef.current = onRunTests
 
@@ -1627,10 +1633,14 @@ function ExamActive({
                     Moulinette
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-faint">
-                    {session.isRunning
+                    {session.isRunning && wasmStatus.state === 'downloading'
+                      ? `Descargando compilador Clang… ${wasmStatus.percent}% (solo la primera vez)`
+                      : session.isRunning
                       ? 'Compilando y ejecutando tests…'
                       : session.compileMode === 'local'
                       ? 'Compilador local GCC'
+                      : session.compileMode === 'wasm'
+                      ? 'Compilador Clang en navegador (WASM)'
                       : session.compileMode === 'judge0'
                       ? 'Compilador remoto Judge0 (GCC)'
                       : session.compileMode === 'wandbox'

@@ -139,7 +139,9 @@ export async function executeTerminalClientFallback({
       stderr = result.compileError
       exitCode = 1
     } else {
-      stdout = `gcc -Wall -Wextra -Werror -std=c99 ${filename} -o solution\n`
+      stdout = result.mode === 'wasm'
+        ? `clang -Wall -Wextra -Werror -std=c99 ${filename} -o solution (WebAssembly)\n`
+        : `gcc -Wall -Wextra -Werror -std=c99 ${filename} -o solution\n`
       if (isFunc && !code.includes('int main(')) {
         stdout += `ℹ️ [Nota 42]: En el examen real, ${filename} no debe llevar main(). Para la terminal se enlazó un arnés de prueba.\n`
       }
@@ -187,8 +189,12 @@ export async function executeTerminalClientFallback({
     let stdout = result.stdout || ''
     let stderr = result.stderr || ''
 
-    if (!result.compileError && (!stderr || !stderr.includes('ERROR: AddressSanitizer'))) {
-      stdout = (stdout ? stdout + '\n' : '') + `[ASan Report]: ✅ 0 fugas de memoria (leaks) detectadas. Todos los bloques liberados correctamente.`
+    if (!result.compileError) {
+      if (result.mode === 'wasm' || result.strippedSanitizer) {
+        stdout = (stdout ? stdout + '\n' : '') + `[Aviso WebAssembly]: AddressSanitizer (-fsanitize=address) requiere GCC/Clang nativo en Linux/macOS. El programa se ejecutó correctamente en el compilador WebAssembly sin ASan.`
+      } else if (!stderr || !stderr.includes('ERROR: AddressSanitizer')) {
+        stdout = (stdout ? stdout + '\n' : '') + `[ASan Report]: ✅ 0 fugas de memoria (leaks) detectadas. Todos los bloques liberados correctamente.`
+      }
     }
 
     return {
@@ -312,8 +318,20 @@ drwxr-xr-x 2 user 42school 4096 workspace
     }
   }
 
-  // Comando genérico: si empieza con gcc o ./solution
-  if (cleanCmd.startsWith('gcc')) {
+  // Comando genérico: si empieza con gcc, cc, clang o norminette
+  if (cleanCmd.startsWith('norminette')) {
+    return executeTerminalClientFallback({
+      action: 'norm',
+      command: cleanCmd,
+      code,
+      exercise,
+      filename,
+      args,
+      stdin,
+    })
+  }
+
+  if (/^(gcc|cc|clang)(\s|$)/.test(cleanCmd)) {
     return executeTerminalClientFallback({
       action: 'compile',
       command: cleanCmd,

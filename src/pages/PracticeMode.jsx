@@ -6,12 +6,13 @@ import {
   ArrowLeft, Play, Trash2, Sparkles, ChevronDown, ChevronUp, Eye, Timer,
   CheckCircle2, XCircle, Circle, Trophy, RotateCcw, Save, X, ClipboardList, BookOpen,
   Microscope, Terminal, Plus, AlertTriangle, Loader2, Box, Zap, Code2, Brain,
-  FlaskConical, ShieldAlert
+  FlaskConical, ShieldAlert, MoreHorizontal, Bug
 } from 'lucide-react'
 import clsx from 'clsx'
 import { siguienteDe } from '@/data/vecinos'
 import { useEjercicio } from '@/hooks/useEjercicio'
-import { compileAndRun } from '@/utils/compiler'
+import { compileAndRun, subscribeWasmCompilerStatus, getWasmCompilerStatus, preloadWasmCompilerIfNeeded } from '@/utils/compiler'
+import { classifyFailure } from '@/utils/diagnostics/heuristics'
 import { buildFullCode, testHarnesses } from '@/utils/testHarnesses'
 import { getDiff, simulators } from '@/utils/simulators/index'
 import { useProgressStore } from '@/store/progressStore'
@@ -117,8 +118,16 @@ function DiffView({ got, expected }) {
 }
 
 // ─── Single test row ──────────────────────────────────────────────────────────
-function TestRow({ test, index }) {
-  const [open, setOpen] = useState(false)
+const SIGNAL_LABELS = {
+  11: 'SIGSEGV (Segmentation fault)',
+  8: 'SIGFPE (División por cero)',
+  6: 'SIGABRT (Abortado)',
+  7: 'SIGBUS (Bus error)',
+  9: 'SIGKILL (Tiempo/memoria excedida)',
+}
+
+function TestRow({ test, index, exercise, onDebug, autoOpen = false }) {
+  const [open, setOpen] = useState(autoOpen)
   const isPending = test.status === 'pending'
   const isPassed  = test.status === 'passed'
   const isFailed  = test.status === 'failed'
@@ -126,20 +135,49 @@ function TestRow({ test, index }) {
   // usuario. Coincide con lo esperado por construcción, así que NO es un aprobado.
   const isSimulated = test.status === 'simulated'
 
+  useEffect(() => {
+    if (autoOpen && isFailed) setOpen(true)
+  }, [autoOpen, isFailed])
+
+  const diagnostico = isFailed
+    ? classifyFailure({
+        test,
+        result: {
+          stdout: test.output ?? '',
+          stderr: test.stderr ?? '',
+          exitCode: test.exitCode ?? null,
+          signal: test.signal ?? null,
+          compileError: test.compileError ?? null,
+        },
+        exercise,
+      })
+    : null
+
+  const errorTag = isFailed
+    ? test.compileError
+      ? 'NO COMPILA'
+      : test.signal
+      ? `SIGNAL ${test.signal}`
+      : test.exitCode !== undefined && test.exitCode !== null && test.exitCode !== 0
+      ? `EXIT ${test.exitCode}`
+      : 'KO'
+    : null
+
   return (
     <motion.div
       layout
       className={clsx(
         'rounded-xl border transition-colors duration-300',
-        isPassed    ? 'border-green-200 bg-green-50' :
-        isFailed    ? 'border-red-200  bg-red-50'    :
+        isPassed    ? 'border-green-200 bg-green-50/70' :
+        isFailed    ? 'border-red-200  bg-red-50/80'    :
         isSimulated ? 'border-amber-200 bg-amber-50' :
                       'border-zinc-200 bg-zinc-50'
       )}
     >
       <button
+        type="button"
         onClick={() => !isPending && setOpen(o => !o)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left"
+        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left"
       >
         <motion.span
           key={test.status}
@@ -154,23 +192,34 @@ function TestRow({ test, index }) {
             : isPassed ? { duration: 0.35, ease: [0.34, 1.56, 0.64, 1] }
             : { type: 'spring', stiffness: 400, damping: 20 }
           }
+          className="shrink-0"
         >
-          {isPassed    ? <CheckCircle2 size={18} className="text-green-500" /> :
-           isFailed    ? <XCircle      size={18} className="text-red-500"   /> :
-           isSimulated ? <FlaskConical size={18} className="text-amber-500" /> :
-                         <Circle       size={18} className="text-zinc-400"  />}
+          {isPassed    ? <CheckCircle2 size={17} className="text-green-600" /> :
+           isFailed    ? <XCircle      size={17} className="text-red-500"   /> :
+           isSimulated ? <FlaskConical size={17} className="text-amber-500" /> :
+                         <Circle       size={17} className="text-zinc-400"  />}
         </motion.span>
-        <span className="flex-1 text-sm font-medium text-zinc-700">
-          <span className="text-zinc-400 mr-2">#{index + 1}</span>
+        <span className="flex-1 min-w-0 text-xs sm:text-sm font-medium text-zinc-800 truncate">
+          <span className="text-zinc-400 font-mono mr-1.5">#{index + 1}</span>
           {test.descripcion}
         </span>
+        {errorTag && (
+          <span className="shrink-0 rounded-md bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-700">
+            {errorTag}
+          </span>
+        )}
+        {isPassed && (
+          <span className="shrink-0 rounded-md bg-green-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-green-700">
+            OK
+          </span>
+        )}
         {isSimulated && (
-          <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
             sin verificar
           </span>
         )}
         {!isPending && isFailed && (
-          open ? <ChevronUp size={14} className="text-zinc-400" /> : <ChevronDown size={14} className="text-zinc-400" />
+          open ? <ChevronUp size={14} className="text-zinc-400 shrink-0" /> : <ChevronDown size={14} className="text-zinc-400 shrink-0" />
         )}
       </button>
 
@@ -180,17 +229,68 @@ function TestRow({ test, index }) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden px-4 pb-3"
+            className="overflow-hidden px-3.5 pb-3 space-y-2"
           >
-            <div className="text-xs text-zinc-500 mb-1">
-              Input: <code className="font-mono bg-white px-1 rounded">{test.entrada?.length ? test.entrada.map((a) => JSON.stringify(String(a))).join(' ') : '(sin args)'}</code>
+            {/* Error probable / motivo claro estilo Moulinette */}
+            {test.signal ? (
+              <div className="rounded-lg border border-red-200 bg-white px-2.5 py-2 text-xs text-red-800">
+                <p className="font-semibold">
+                  💥 Error en ejecución: {SIGNAL_LABELS[test.signal] || `Signal ${test.signal}`}
+                </p>
+                {test.stderr && (
+                  <pre className="mt-1 font-mono text-[11px] text-red-700 whitespace-pre-wrap">{test.stderr}</pre>
+                )}
+              </div>
+            ) : diagnostico ? (
+              <div className="rounded-lg border border-red-200/80 bg-white px-2.5 py-2 text-xs space-y-1">
+                <p className="font-semibold text-red-700">{diagnostico.titulo}</p>
+                {diagnostico.explicacion && (
+                  <p className="text-zinc-700 leading-relaxed">{diagnostico.explicacion}</p>
+                )}
+                {diagnostico.accion && (
+                  <p className="text-zinc-800 bg-zinc-50 rounded px-2 py-1 border border-zinc-100">
+                    <span className="font-semibold">Pista: </span>
+                    {diagnostico.accion}
+                  </p>
+                )}
+              </div>
+            ) : null}
+
+            <div className="text-[11px] text-zinc-500">
+              Entrada:{' '}
+              <code className="font-mono bg-white border border-zinc-200 px-1.5 py-0.5 rounded text-zinc-700">
+                {test.entrada?.length ? test.entrada.map((a) => JSON.stringify(String(a))).join(' ') : '(sin args)'}
+              </code>
             </div>
+
             {test.diff && (
-              <div className="text-[11px] font-mono text-orange-700 mb-2">
-                Primer byte distinto en la posición {test.diff.position}: {test.diff.expected} vs {test.diff.got}
+              <div className="text-[11px] font-mono text-orange-700">
+                Primer carácter distinto en posición {test.diff.position}: esperado {test.diff.expected} vs obtenido {test.diff.got}
               </div>
             )}
-            <DiffView got={test.output} expected={test.salida} />
+
+            {!test.compileError && (
+              <DiffView got={test.output} expected={test.salida} />
+            )}
+
+            {test.stderr && !test.signal && (
+              <div className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-mono text-red-700 whitespace-pre-wrap">
+                stderr: {test.stderr}
+              </div>
+            )}
+
+            {onDebug && !test.compileError && (
+              <div className="pt-0.5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onDebug(test)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-100 transition-colors"
+                >
+                  <Bug size={13} />
+                  Depurar este caso paso a paso
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -599,7 +699,18 @@ function CelebrationOverlay({ show, onClose, nextExercise, onNextExercise }) {
   )
 }
 
-function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, source = '' }) {
+function GdbTraceModal({
+  open,
+  onClose,
+  exercise,
+  traceState,
+  args,
+  onRerun,
+  source = '',
+  tests = [],
+  debugContext = null,
+  onSelectTest = null,
+}) {
   const [vista, setVista] = useState('depurar') // 'depurar' | 'recorrido'
   const { status, error, result } = traceState
   const steps = result?.steps ?? []
@@ -612,7 +723,7 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
           onMouseDown={onClose}
         >
           <motion.div
@@ -620,12 +731,12 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.98, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-zinc-200 bg-white shadow-2xl"
+            className="flex h-[96dvh] sm:h-auto sm:max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl sm:rounded-3xl border border-zinc-200 bg-white shadow-2xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 sm:px-5 py-3 sm:py-4 shrink-0">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Depurador · traza real de tu código</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Depurador real · paso a paso de tu código</p>
                 <h2 className="text-base font-semibold text-zinc-800 truncate">
                   {exercise?.nombre || 'Traza de ejecución'}
                   <span className="ml-2 text-xs font-mono font-normal text-zinc-500">
@@ -670,11 +781,87 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
               </div>
             </div>
 
-            <div className="max-h-[82vh] overflow-y-auto bg-zinc-50 p-4">
+            {/* Selector rápido de casos de prueba para depurar cualquier caso con 1 clic */}
+            {tests.length > 0 && onSelectTest && (
+              <div className="flex items-center gap-1.5 overflow-x-auto border-b border-zinc-200 bg-white px-4 py-2 text-xs shrink-0">
+                <span className="text-[11px] font-semibold text-zinc-500 shrink-0 mr-1">
+                  Probar caso:
+                </span>
+                {tests.map((t, idx) => {
+                  const isActive = debugContext?.test?.id === t.id
+                  const isFail = t.status === 'failed'
+                  const isPass = t.status === 'passed'
+                  return (
+                    <button
+                      key={t.id ?? idx}
+                      type="button"
+                      disabled={status === 'running'}
+                      onClick={() => onSelectTest(t)}
+                      className={clsx(
+                        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors shrink-0 disabled:opacity-50',
+                        isActive
+                          ? 'border-zinc-900 bg-zinc-900 text-white font-semibold'
+                          : isFail
+                          ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                          : isPass
+                          ? 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100'
+                      )}
+                      title={t.descripcion}
+                    >
+                      <span>#{idx + 1}</span>
+                      {isFail && <span>✗</span>}
+                      {isPass && <span>✓</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="max-h-[82vh] overflow-y-auto bg-zinc-50 p-4 space-y-3">
+              {/* Resumen de por qué falló el caso seleccionado */}
+              {debugContext?.test && (
+                <div className={clsx(
+                  'rounded-xl border p-3.5 text-xs space-y-2',
+                  debugContext.test.status === 'failed'
+                    ? 'border-red-200 bg-red-50/70'
+                    : debugContext.test.status === 'passed'
+                    ? 'border-green-200 bg-green-50/70'
+                    : 'border-zinc-200 bg-white'
+                )}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-semibold text-zinc-800">
+                      {debugContext.test.status === 'failed'
+                        ? `Por qué falla: ${debugContext.diagnostico?.titulo || debugContext.test.descripcion}`
+                        : debugContext.test.descripcion}
+                    </div>
+                    <code className="text-[11px] font-mono text-zinc-500">
+                      entrada: {debugContext.test.entrada?.length ? debugContext.test.entrada.map((a) => JSON.stringify(String(a))).join(' ') : '(sin args)'}
+                    </code>
+                  </div>
+
+                  {debugContext.test.status === 'failed' && debugContext.diagnostico?.explicacion && (
+                    <p className="text-zinc-700 leading-relaxed">
+                      {debugContext.diagnostico.explicacion}
+                    </p>
+                  )}
+                  {debugContext.test.status === 'failed' && debugContext.diagnostico?.accion && (
+                    <p className="rounded-lg border border-red-200/70 bg-white/80 px-2.5 py-1.5 text-zinc-800">
+                      <span className="font-semibold">Qué revisar paso a paso: </span>
+                      {debugContext.diagnostico.accion}
+                    </p>
+                  )}
+
+                  {debugContext.test.status === 'failed' && (
+                    <DiffView got={debugContext.test.output ?? result?.stdout ?? ''} expected={debugContext.test.salida} />
+                  )}
+                </div>
+              )}
+
               {status === 'running' && (
                 <div className="rounded-xl border border-dashed border-purple-200 bg-white p-8 text-center text-purple-600">
                   <Loader2 size={20} className="mx-auto mb-2 animate-spin" />
-                  Instrumentando y ejecutando en Wandbox…
+                  Instrumentando y ejecutando tu código en Clang WebAssembly…
                 </div>
               )}
               {status === 'error' && (
@@ -703,6 +890,7 @@ function GdbTraceModal({ open, onClose, exercise, traceState, args, onRerun, sou
                       code={source}
                       steps={steps}
                       file={exercise?.archivosEsperados?.[0] || `${exercise?.id || 'programa'}.c`}
+                      autoStart
                     />
                   ) : (
                     <TraceScene
@@ -934,8 +1122,31 @@ function CuerpoPractica({ exercise, nextExercise }) {
   const [editorMinimap, setEditorMinimap] = useState(false)
   const [editorWordWrap, setEditorWordWrap] = useState('off')
   const [editorLineNumbers, setEditorLineNumbers] = useState('on')
-  const [isTerminalOpen, setIsTerminalOpen] = useState(false)
+  const [isTerminalOpen, setIsTerminalOpen] = useState(() => {
+    const saved = safeStorageGet('42prep-terminal-open')
+    if (saved === 'true') return true
+    if (saved === 'false') return false
+    return typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  })
   const [isFullscreenEditor, setIsFullscreenEditor] = useState(false)
+  const [showTranslationUnit, setShowTranslationUnit] = useState(false)
+  const [showMoreMenu, setShowMoreMenu] = useState(false)
+  const [debugContext, setDebugContext] = useState(null)
+  const moreMenuRef = useRef(null)
+
+  useEffect(() => {
+    safeStorageSet('42prep-terminal-open', String(isTerminalOpen))
+  }, [isTerminalOpen])
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
 
   // Registrar temas custom de Monaco
   const handleEditorWillMount = useCallback((monaco) => {
@@ -1013,6 +1224,15 @@ function CuerpoPractica({ exercise, nextExercise }) {
   const uidPanel = useId().replace(/:/g, '')
   const [activeTab, setActiveTab] = useState('enunciado') // 'enunciado' | 'moulinette' | 'mnemotecnia' | 'run' | 'tutor'
   const [compileMode, setCompileMode] = useState(null)
+  const [wasmStatus, setWasmStatus] = useState(() => getWasmCompilerStatus())
+
+  useEffect(() => subscribeWasmCompilerStatus(setWasmStatus), [])
+
+  // Precargar Clang WebAssembly en segundo plano en producción (sin GCC local)
+  useEffect(() => {
+    const t = setTimeout(() => { preloadWasmCompilerIfNeeded() }, 600)
+    return () => clearTimeout(t)
+  }, [])
 
   // Track whether all passed using a ref to avoid stale closure in async handleCompile
   const allPassedRef = useRef(false)
@@ -1226,15 +1446,35 @@ function CuerpoPractica({ exercise, nextExercise }) {
 
   const handleTrace = async () => {
     if (!exercise) return
-    if (isMobile) {
-      setActiveMobileTab('run')
-    } else {
-      setActiveTab('run')
-    }
+    setDebugContext(null)
     setShowGdbTrace(true)
     const fullCode = buildFullCode(exercise.id, exercise.tipoEntrega, code)
     setTraceSource(fullCode)
     await liveTrace.run(fullCode, args, stdin, exercise.id)
+  }
+
+  const handleDebugTest = async (test) => {
+    if (!exercise || !test) return
+    const testArgs = (test.entrada || []).map(String)
+    setArgs(testArgs)
+    const diagnostico = test.status === 'failed'
+      ? classifyFailure({
+          test,
+          result: {
+            stdout: test.output ?? '',
+            stderr: test.stderr ?? '',
+            exitCode: test.exitCode ?? null,
+            signal: test.signal ?? null,
+            compileError: test.compileError ?? null,
+          },
+          exercise,
+        })
+      : null
+    setDebugContext({ test, diagnostico })
+    setShowGdbTrace(true)
+    const fullCode = buildFullCode(exercise.id, exercise.tipoEntrega, code)
+    setTraceSource(fullCode)
+    await liveTrace.run(fullCode, testArgs, stdin, exercise.id)
   }
 
   const handleUseSolution = (solutionCode) => {
@@ -1335,18 +1575,23 @@ function CuerpoPractica({ exercise, nextExercise }) {
             <div className="flex items-center gap-2 text-xs text-zinc-500 bg-zinc-50 border border-zinc-100 p-2 rounded-xl">
               <span className={clsx(
                 'w-2 h-2 rounded-full inline-block shrink-0',
+                isRunning && wasmStatus.state === 'downloading' ? 'bg-emerald-500 animate-pulse' :
                 compileMode === 'local' ? 'bg-green-500 animate-pulse' :
+                compileMode === 'wasm' ? 'bg-emerald-500' :
                 compileMode === 'judge0' ? 'bg-indigo-500 animate-pulse' :
                 compileMode === 'wandbox' ? 'bg-blue-500' :
                 compileMode === 'mock' ? 'bg-orange-500 animate-pulse' :
                 'bg-zinc-300'
               )}></span>
               <span>
-                {compileMode === 'local' ? 'Verificación local en tu entorno con gcc' :
-                 compileMode === 'judge0' ? 'Verificación remota en la nube (Judge0 GCC 42)' :
-                 compileMode === 'wandbox' ? 'Verificación remota (Wandbox API)' :
-                 compileMode === 'mock' ? 'Modo de simulación offline (Fallbacks activos)' :
-                 'Listo para compilar tu solución'}
+                {isRunning && wasmStatus.state === 'downloading'
+                  ? `Descargando compilador Clang en tu navegador… ${wasmStatus.percent}% (solo la primera vez)`
+                  : compileMode === 'local' ? 'Verificación local en tu entorno con gcc'
+                  : compileMode === 'wasm' ? 'Compilador Clang integrado en tu navegador (WebAssembly)'
+                  : compileMode === 'judge0' ? 'Verificación remota en la nube (Judge0 GCC 42)'
+                  : compileMode === 'wandbox' ? 'Verificación remota (Wandbox API)'
+                  : compileMode === 'mock' ? 'Modo de simulación offline (Fallbacks activos)'
+                  : 'Listo para compilar tu solución'}
               </span>
             </div>
 
@@ -1355,6 +1600,7 @@ function CuerpoPractica({ exercise, nextExercise }) {
             <PracticeDiagnostics
               tests={tests}
               exercise={exercise}
+              onDebug={handleDebugTest}
               onInspect={(test) => {
                 setArgs((test.entrada || []).map(String))
                 if (isMobile) {
@@ -1373,9 +1619,19 @@ function CuerpoPractica({ exercise, nextExercise }) {
               <p className="text-sm text-zinc-400 text-center py-6">Sin tests definidos aún para este ejercicio.</p>
             ) : (
               <div className="space-y-2">
-                {tests.map((test, i) => (
-                  <TestRow key={test.id || i} test={test} index={i} />
-                ))}
+                {tests.map((test, i) => {
+                  const firstFailIdx = tests.findIndex((t) => t.status === 'failed')
+                  return (
+                    <TestRow
+                      key={test.id || i}
+                      test={test}
+                      index={i}
+                      exercise={exercise}
+                      onDebug={handleDebugTest}
+                      autoOpen={i === firstFailIdx}
+                    />
+                  )
+                })}
               </div>
             )}
 
@@ -1511,8 +1767,11 @@ function CuerpoPractica({ exercise, nextExercise }) {
         exercise={exercise}
         traceState={liveTrace}
         args={args}
-        onRerun={handleTrace}
+        onRerun={() => (debugContext?.test ? handleDebugTest(debugContext.test) : handleTrace())}
         source={traceSource}
+        tests={tests}
+        debugContext={debugContext}
+        onSelectTest={handleDebugTest}
       />
 
       {showSaveModal && (
@@ -1637,8 +1896,10 @@ function CuerpoPractica({ exercise, nextExercise }) {
             />
           </div>
 
-          {/* Lo que de verdad compila gcc: visible, no escondido en una pestaña. */}
-          <TranslationUnit exercise={exercise} code={code} args={args} />
+          {/* Lo que de verdad compila gcc (opcional, activable desde Más) */}
+          {showTranslationUnit && (
+            <TranslationUnit exercise={exercise} code={code} args={args} />
+          )}
 
           {/* Terminal Interactiva y Depurador Propio */}
           <InteractiveTerminal
@@ -1688,90 +1949,133 @@ function CuerpoPractica({ exercise, nextExercise }) {
             )}
           </AnimatePresence>
 
-          {/* Desktop Bottom action bar */}
+          {/* Desktop Bottom action bar — limpia y enfocada */}
           {!isMobile && (
-            <div className="shrink-0 flex flex-wrap items-center gap-3 px-4 py-3 bg-white border-t border-zinc-200">
+            <div className="shrink-0 flex items-center gap-2.5 px-4 py-2.5 bg-white border-t border-zinc-200">
               <motion.button
-                whileTap={{ scale: 0.95 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => handleCompile()}
                 disabled={isRunning}
                 className={clsx(
-                  'flex items-center gap-2 px-5 py-2 rounded-lg font-semibold text-sm transition-all shadow-sm',
+                  'flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all shadow-sm',
                   isRunning
                     ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
                     : preferredCompileMode === 'mock'
-                    ? 'bg-purple-600 text-white hover:bg-purple-700 shadow-purple-100'
+                    ? 'bg-purple-600 text-white hover:bg-purple-700'
                     : 'bg-zinc-900 text-white hover:bg-zinc-700'
                 )}
               >
-                <Play size={15} className={isRunning ? 'animate-pulse' : ''} />
-                {isRunning
-                  ? 'Validando…'
-                  : preferredCompileMode === 'mock'
-                  ? 'Verificar (Simulador) ⚡'
-                  : 'Compilar ▶'}
+                <Play size={14} className={isRunning ? 'animate-pulse' : ''} />
+                <span>
+                  {isRunning
+                    ? 'Validando…'
+                    : preferredCompileMode === 'mock'
+                    ? 'Simular ⚡'
+                    : 'Compilar'}
+                </span>
+                <span className="text-[10px] font-mono opacity-60 hidden lg:inline">Ctrl+↵</span>
               </motion.button>
 
-              <select
-                value={preferredCompileMode}
-                onChange={(e) => setPreferredCompileMode(e.target.value)}
-                className="px-2 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-1 focus:ring-zinc-400 cursor-pointer"
-                title="Elige si deseas validar usando el compilador Wandbox o la simulación offline"
-              >
-                <option value="auto">Verificación Automática (Compilador)</option>
-                <option value="mock">Simulador Offline (Instantáneo)</option>
-              </select>
-
               <button
-                onClick={handleClear}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-zinc-600 bg-zinc-100 hover:bg-zinc-200 transition-colors"
+                type="button"
+                onClick={() => {
+                  const firstFailed = tests.find((t) => t.status === 'failed')
+                  if (firstFailed) handleDebugTest(firstFailed)
+                  else handleTrace()
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors"
+                title="Ejecuta tu código paso a paso para ver qué pasa en cada línea y por qué falla"
               >
-                <Trash2 size={14} />
-                <span className="hidden sm:inline">Limpiar 🧹</span>
+                <Bug size={14} />
+                <span>Paso a paso</span>
               </button>
 
-              <button
-                onClick={() => setShowSaveModal(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors"
-                title="Guardar el código actual como variante"
-              >
-                <Save size={14} />
-                <span className="hidden md:inline">Guardar variante</span>
-              </button>
+              {preferredCompileMode === 'mock' && (
+                <button
+                  type="button"
+                  onClick={() => setPreferredCompileMode('auto')}
+                  className="text-xs px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors"
+                >
+                  Simulador activo · Volver a Clang
+                </button>
+              )}
 
-              <button
-                onClick={handleTrace}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors"
-                title="Compilar instrumentado y ver paso a paso con los args actuales"
-              >
-                <Microscope size={14} />
-                <span className="hidden lg:inline">Ver ejecución paso a paso</span>
-              </button>
+              <div className="ml-auto flex items-center gap-2.5">
+                <label
+                  className="flex items-center gap-1.5 text-xs text-zinc-500 cursor-pointer select-none"
+                  title="Compilar con -Wall -Wextra -Werror, como la Moulinette de 42"
+                >
+                  <input
+                    type="checkbox"
+                    checked={strictMoulinette}
+                    onChange={toggleStrictMoulinette}
+                    className="accent-zinc-900"
+                  />
+                  <span className="font-mono text-[11px]">-Werror</span>
+                </label>
 
-              <button
-                onClick={() => setIsTerminalOpen(prev => !prev)}
-                className={clsx(
-                  'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold border transition-all shadow-sm',
-                  isTerminalOpen
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-600'
-                    : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border-zinc-300'
-                )}
-                title="Abrir o cerrar Terminal Interactiva 42 (Ctrl+`)"
-              >
-                <Terminal size={14} className={isTerminalOpen ? 'text-emerald-400' : 'text-zinc-600'} />
-                <span className="hidden sm:inline">Terminal 42</span>
-              </button>
+                <div className="relative" ref={moreMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreMenu((v) => !v)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 bg-zinc-100 hover:bg-zinc-200 transition-colors"
+                    title="Más acciones"
+                    aria-label="Más acciones"
+                  >
+                    <MoreHorizontal size={15} />
+                  </button>
 
-              <label className="ml-auto flex items-center gap-1.5 text-xs text-zinc-500 cursor-pointer select-none" title="Compilar con -Wall -Wextra -Werror, como la Moulinette del 42">
-                <input
-                  type="checkbox"
-                  checked={strictMoulinette}
-                  onChange={toggleStrictMoulinette}
-                  className="accent-zinc-900"
-                />
-                <span className="hidden md:inline">Moulinette estricta</span>
-              </label>
-              <span className="text-xs text-zinc-400 font-mono hidden sm:inline">Ctrl+Enter</span>
+                  {showMoreMenu && (
+                    <div className="absolute right-0 bottom-full mb-2 w-56 rounded-xl bg-white border border-zinc-200 shadow-xl z-40 py-1.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSaveModal(true)
+                          setShowMoreMenu(false)
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-zinc-700 hover:bg-zinc-50"
+                      >
+                        <Save size={13} className="text-blue-600" />
+                        <span>Guardar variante</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowTranslationUnit((v) => !v)
+                          setShowMoreMenu(false)
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-zinc-700 hover:bg-zinc-50"
+                      >
+                        <Code2 size={13} className="text-zinc-500" />
+                        <span>{showTranslationUnit ? 'Ocultar unidad compilada' : 'Ver unidad compilada'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreferredCompileMode((m) => (m === 'mock' ? 'auto' : 'mock'))
+                          setShowMoreMenu(false)
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-zinc-700 hover:bg-zinc-50"
+                      >
+                        <Zap size={13} className="text-purple-600" />
+                        <span>{preferredCompileMode === 'mock' ? 'Usar compilador Clang real' : 'Usar simulador offline'}</span>
+                      </button>
+                      <div className="my-1 h-px bg-zinc-100" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleClear()
+                          setShowMoreMenu(false)
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 size={13} />
+                        <span>Limpiar código</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -1893,28 +2197,35 @@ function CuerpoPractica({ exercise, nextExercise }) {
               </span>
             </motion.button>
 
-            {/* Offline vs Compiler Mode Toggle */}
-            <button
-              onClick={() => setPreferredCompileMode(m => m === 'mock' ? 'auto' : 'mock')}
-              className={clsx(
-                'flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all shrink-0',
-                preferredCompileMode === 'mock'
-                  ? 'bg-purple-50 text-purple-700 border-purple-200'
-                  : 'bg-zinc-50 text-zinc-600 border-zinc-200'
-              )}
-              title="Alternar entre compilador y simulador offline instantáneo"
-            >
-              <Zap size={13} className={preferredCompileMode === 'mock' ? 'text-purple-600 fill-purple-600' : 'text-zinc-400'} />
-              <span>{preferredCompileMode === 'mock' ? 'Offline' : 'Compilador'}</span>
-            </button>
-
             {/* Step Trace Button */}
             <button
-              onClick={handleTrace}
-              className="p-2 rounded-xl text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors shrink-0"
-              title="Ver ejecución paso a paso"
+              type="button"
+              onClick={() => {
+                const firstFailed = tests.find((t) => t.status === 'failed')
+                if (firstFailed) handleDebugTest(firstFailed)
+                else handleTrace()
+              }}
+              className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors shrink-0"
+              title="Depurar paso a paso"
             >
-              <Microscope size={15} />
+              <Bug size={14} />
+              <span>Paso a paso</span>
+            </button>
+
+            {/* Terminal Toggle */}
+            <button
+              type="button"
+              onClick={() => setIsTerminalOpen((v) => !v)}
+              className={clsx(
+                'p-2 rounded-xl border transition-colors shrink-0',
+                isTerminalOpen
+                  ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
+                  : 'bg-zinc-50 text-zinc-600 border-zinc-200'
+              )}
+              title="Abrir o cerrar terminal"
+              aria-label="Abrir o cerrar terminal"
+            >
+              <Terminal size={15} />
             </button>
           </div>
 
@@ -1948,11 +2259,11 @@ function CuerpoPractica({ exercise, nextExercise }) {
                   <div className="w-12 h-1 bg-zinc-300 rounded-full absolute left-1/2 -translate-x-1/2 top-1.5" />
                   <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-700 uppercase mt-1">
                     {activeMobileTab === 'enunciado' && 'Enunciado del Ejercicio'}
-                    {activeMobileTab === 'dojo3d' && 'Lógica y animación'}
-                    {activeMobileTab === 'moulinette' && `Moulinette (${passedCount}/${tests.length} superados)`}
-                    {activeMobileTab === 'run' && 'Parámetros y Ejecución Custom'}
-                    {activeMobileTab === 'mnemotecnia' && 'Método Campayo'}
-                    {activeMobileTab === 'tutor' && 'Tutor AI Inteligente'}
+                    {activeMobileTab === 'dojo3d' && 'Guía y lógica'}
+                    {activeMobileTab === 'moulinette' && `Tests (${passedCount}/${tests.length} superados)`}
+                    {activeMobileTab === 'run' && 'Depurar y parámetros'}
+                    {activeMobileTab === 'mnemotecnia' && 'Memoria (Campayo)'}
+                    {activeMobileTab === 'tutor' && 'Tutor AI'}
                   </div>
                   <button
                     onClick={() => setActiveMobileTab(null)}

@@ -22,3 +22,21 @@ test('parseCompilerDiagnostics extracts line, column, and source context', () =>
   assert.equal(diagnostics[1].column, null)
   assert.equal(diagnostics[1].sourceLine, '')
 })
+
+test('parseCompilerDiagnostics parses Clang diagnostics with warning flags', () => {
+  const diagnostics = parseCompilerDiagnostics(
+    "main.c:4:12: error: unused variable 'x' [-Werror,-Wunused-variable]",
+    'int main(void)\n{\n    int y = 0;\n    int x = y;\n    return (y);\n}\n'
+  )
+
+  assert.equal(diagnostics.length, 1)
+  assert.deepEqual(diagnostics[0], {
+    raw: "main.c:4:12: error: unused variable 'x' [-Werror,-Wunused-variable]",
+    file: 'main.c',
+    line: 4,
+    column: 12,
+    severity: 'error',
+    message: "unused variable 'x' [-Werror,-Wunused-variable]",
+    sourceLine: '    int x = y;',
+  })
+})

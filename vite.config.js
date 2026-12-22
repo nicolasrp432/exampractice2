@@ -8,6 +8,9 @@ import { setupLocalCompiler } from './vite.compiler.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  worker: {
+    format: 'es',
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,
@@ -85,6 +88,15 @@ export default defineConfig({
             options: {
               cacheName: 'mnemotecnicos-img',
               expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\/npm\/@yowasp\/clang@.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'clang-wasm-compiler',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 180 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
