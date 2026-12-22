@@ -1,0 +1,109 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.985
+swap_bits.
+
+00:00:04.035 --> 00:00:05.610
+El Intercambiador de Nibbles corta
+
+00:00:05.660 --> 00:00:07.163
+el byte por la mitad y cambia las
+
+00:00:07.213 --> 00:00:08.547
+dos mitades de sitio.
+
+00:00:08.597 --> 00:00:10.351
+El subject pide una función que recibe
+
+00:00:10.401 --> 00:00:12.279
+un byte, intercambia sus dos mitades y
+
+00:00:12.329 --> 00:00:13.547
+devuelve el resultado.
+
+00:00:13.597 --> 00:00:15.494
+Prototipo: unsigned char
+
+00:00:15.544 --> 00:00:16.619
+swap_bits(unsigned char
+
+00:00:16.669 --> 00:00:18.324
+octet); El ejemplo:
+
+00:00:18.374 --> 00:00:23.592
+01000001, pasa a 00010100.
+
+00:00:23.642 --> 00:00:25.610
+Cada mitad de 4 bits es un nibble.
+
+00:00:25.660 --> 00:00:27.583
+El alto, los bits 7 a 4.
+
+00:00:27.633 --> 00:00:29.449
+El bajo, los bits 3 a 0.
+
+00:00:29.499 --> 00:00:30.003
+Pausa.
+
+00:00:30.053 --> 00:00:31.815
+¿Qué devuelve swap_bits de 1?
+
+00:00:31.865 --> 00:00:32.637
+16.
+
+00:00:32.687 --> 00:00:35.378
+En binario, 1 es 7 ceros y un 1 al final.
+
+00:00:35.428 --> 00:00:36.815
+Al cambiar las mitades, ese 1
+
+00:00:36.865 --> 00:00:38.976
+sube a la posición 4, 16.
+
+00:00:39.026 --> 00:00:41.262
+Plan: desplazar octet 4 posiciones a la
+
+00:00:41.312 --> 00:00:42.860
+derecha baja el nibble alto.
+
+00:00:42.910 --> 00:00:43.753
+Desplazarlo 4 a la
+
+00:00:43.803 --> 00:00:45.128
+izquierda, sube el bajo.
+
+00:00:45.178 --> 00:00:46.458
+Y el OR de bits, una barra
+
+00:00:46.508 --> 00:00:48.306
+vertical, junta las dos mitades.
+
+00:00:48.356 --> 00:00:50.253
+Los bits que suben por encima del byte se
+
+00:00:50.303 --> 00:00:52.154
+pierden al devolver un unsigned char.
+
+00:00:52.204 --> 00:00:53.431
+Por eso el tipo importa.
+
+00:00:53.481 --> 00:00:54.726
+Trampas: confundirlo con
+
+00:00:54.776 --> 00:00:56.690
+reverse_bits, que invierte bit a bit.
+
+00:00:56.740 --> 00:00:58.369
+Desplazar 8 en vez de 4.
+
+00:00:58.419 --> 00:01:00.288
+O usar el OR lógico, dos barras,
+
+00:01:00.338 --> 00:01:01.931
+que devuelve solo 0 o 1.
+
+00:01:01.981 --> 00:01:04.119
+Tu turno: escribe el return y compáralo
+
+00:01:04.169 --> 00:01:06.551
+con la animación del ejercicio.

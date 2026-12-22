@@ -15,6 +15,8 @@ const SHARED_TILE_FACE_GEO = new THREE.PlaneGeometry(0.365, 0.365)
 const SHARED_AURA_RING_GEO = new THREE.RingGeometry(0.46, 0.56, 28)
 const SHARED_AURA_DISC_GEO = new THREE.CircleGeometry(0.46, 24)
 const SHARED_SPARK_GEO = new THREE.OctahedronGeometry(0.055, 0)
+const SHARED_WAVE_RING_GEO = new THREE.RingGeometry(0.34, 0.44, 28)
+const SHARED_BADGE_GEO = new THREE.PlaneGeometry(1, 1)
 
 function makeRichTileTex(char, bg, border) {
   const c = document.createElement('canvas')
@@ -214,4 +216,169 @@ export function createFocusSpotlightRig(scene) {
   }
 
   return { light, setTarget, update }
+}
+
+/** Rebote cartoon con squash-and-stretch seguro sobre rig.rest (funciona incluso sin brazos). */
+export function applyComicBob(
+  rig,
+  t,
+  { amp = 0.055, speed = 3.6, squash = 0.075, tilt = 0.06, yaw = 0.05, jump = 0 } = {}
+) {
+  if (!rig?.loaded || !rig.body) return
+  const s = Math.sin(t * speed)
+  const c = Math.cos(t * speed)
+  const restPos = rig.rest?.bodyPos
+  const restRot = rig.rest?.bodyRot
+  const restScale = rig.rest?.bodyScale
+
+  if (restPos) {
+    rig.body.position.y = restPos.y + Math.abs(s) * amp + jump
+  }
+  if (restRot) {
+    rig.body.rotation.z = restRot.z + c * tilt
+    rig.body.rotation.y = restRot.y + Math.sin(t * (speed * 0.5)) * yaw
+  }
+  if (restScale) {
+    const sy = 1 + s * squash
+    const sxz = 1 - s * squash * 0.52
+    rig.body.scale.set(restScale.x * sxz, restScale.y * sy, restScale.z * sxz)
+  }
+}
+
+/** Cartel cómic flotante 3D para reforzar la asociación absurda/mnemotécnica del ejercicio. */
+export function createActionBadge(
+  initialText,
+  { bg = '#0f172a', border = '#38bdf8', width = 0.96, height = 0.28 } = {}
+) {
+  const c = document.createElement('canvas')
+  c.width = 512
+  c.height = 148
+  const ctx = c.getContext('2d')
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+
+  let lastText = ''
+  let lastBorder = border
+
+  const draw = (text, customBorder) => {
+    const bColor = customBorder || border
+    if (text === lastText && bColor === lastBorder) return
+    lastText = text
+    lastBorder = bColor
+
+    ctx.clearRect(0, 0, 512, 148)
+    const grad = ctx.createLinearGradient(0, 0, 0, 148)
+    grad.addColorStop(0, bg)
+    grad.addColorStop(1, '#020617')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.roundRect(12, 12, 488, 124, 62)
+    ctx.fill()
+
+    ctx.shadowColor = bColor
+    ctx.shadowBlur = 18
+    ctx.strokeStyle = bColor
+    ctx.lineWidth = 10
+    ctx.beginPath()
+    ctx.roundRect(12, 12, 488, 124, 62)
+    ctx.stroke()
+    ctx.shadowBlur = 0
+
+    const str = String(text)
+    const fs = str.length >= 16 ? 34 : str.length >= 12 ? 40 : str.length >= 9 ? 48 : 54
+    ctx.fillStyle = '#ffffff'
+    ctx.font = `900 ${fs}px "JetBrains Mono", ui-monospace, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.shadowColor = 'rgba(0,0,0,0.7)'
+    ctx.shadowBlur = 10
+    ctx.fillText(str, 256, 77)
+    ctx.shadowBlur = 0
+    tex.needsUpdate = true
+  }
+
+  draw(initialText, border)
+
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  })
+  const mesh = new THREE.Mesh(SHARED_BADGE_GEO, mat)
+  mesh.userData.isSharedGeo = true
+  mesh.scale.set(width, height, 1)
+
+  return { mesh, setText: draw }
+}
+
+/** Ráfaga ligera de chispas diamante en órbita o explosión (geometría compartida). */
+export function createSparkBurst(parent, colorHex = 0xfbbf24, count = 8) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: colorHex,
+    emissiveIntensity: 2.0,
+    roughness: 0.1,
+  })
+  const sparks = []
+  for (let i = 0; i < count; i += 1) {
+    const m = new THREE.Mesh(SHARED_SPARK_GEO, mat)
+    m.userData.isSharedGeo = true
+    m.userData.seed = i
+    parent.add(m)
+    sparks.push(m)
+  }
+  return {
+    sparks,
+    mat,
+    update(t, { cx = 0, cy = 0.5, cz = 0.3, radius = 0.48, spreadY = 0.45, active = 1, speed = 2.8 } = {}) {
+      for (let i = 0; i < sparks.length; i += 1) {
+        const sp = sparks[i]
+        const phase = (t * speed + (i / sparks.length) * Math.PI * 2) % (Math.PI * 2)
+        const life = ((t * 1.15 + i / sparks.length) % 1)
+        const r = radius * (0.35 + life * 0.95)
+        sp.position.set(
+          cx + Math.cos(phase + i) * r,
+          cy + Math.sin(life * Math.PI) * spreadY,
+          cz + Math.sin(phase + i) * r * 0.65
+        )
+        sp.rotation.set(t * 4 + i, t * 5 - i, 0)
+        const sc = Math.sin(life * Math.PI) * active * 1.1
+        sp.scale.setScalar(Math.max(0.001, sc))
+        sp.visible = sc > 0.02
+      }
+    },
+  }
+}
+
+/** Anillo expansivo tipo onda sonora / impacto / pulso neón (geometría compartida). */
+export function createShockRing(parent, colorHex = 0x38bdf8, count = 2) {
+  const rings = []
+  for (let i = 0; i < count; i += 1) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+    const mesh = new THREE.Mesh(SHARED_WAVE_RING_GEO, mat)
+    mesh.userData.isSharedGeo = true
+    parent.add(mesh)
+    rings.push({ mesh, mat, offset: i / count })
+  }
+  return {
+    rings,
+    update(t, { cx = 0, cy = 0.6, cz = 0.45, active = 1, maxScale = 2.2, speed = 1.15, flat = false, axisZ = 0 } = {}) {
+      for (let i = 0; i < rings.length; i += 1) {
+        const r = rings[i]
+        const life = (t * speed + r.offset) % 1
+        r.mesh.position.set(cx, cy, cz + life * axisZ)
+        r.mesh.rotation.x = flat ? -Math.PI / 2 : 0
+        r.mesh.scale.setScalar(0.35 + life * maxScale)
+        r.mat.opacity = Math.max(0, (1 - life) * 0.78 * active)
+      }
+    },
+  }
 }

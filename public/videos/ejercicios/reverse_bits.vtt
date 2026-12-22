@@ -1,0 +1,109 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.288
+reverse_bits.
+
+00:00:04.338 --> 00:00:05.940
+El Reversificador de Bits le da
+
+00:00:05.990 --> 00:00:07.199
+la vuelta a un byte.
+
+00:00:07.249 --> 00:00:09.315
+El primer bit pasa a ser el último.
+
+00:00:09.365 --> 00:00:10.869
+El subject pide una función que
+
+00:00:10.919 --> 00:00:12.994
+recibe un byte, lo invierte bit a bit
+
+00:00:13.044 --> 00:00:14.503
+y devuelve el resultado.
+
+00:00:14.553 --> 00:00:16.556
+Prototipo: unsigned char
+
+00:00:16.606 --> 00:00:18.842
+reverse_bits(unsigned char octet);
+
+00:00:18.892 --> 00:00:22.592
+El ejemplo: 00100110, se
+
+00:00:22.642 --> 00:00:26.003
+convierte en 01100100.
+
+00:00:26.053 --> 00:00:27.512
+No se cambian ceros por unos,
+
+00:00:27.562 --> 00:00:28.842
+se invierte el orden.
+
+00:00:28.892 --> 00:00:30.994
+El bit 7 pasa a la posición 0,
+
+00:00:31.044 --> 00:00:32.556
+el 6 a la 1 y así.
+
+00:00:32.606 --> 00:00:33.146
+Pausa.
+
+00:00:33.196 --> 00:00:35.288
+¿Cuánto es reverse_bits de 1?
+
+00:00:35.338 --> 00:00:36.458
+128.
+
+00:00:36.508 --> 00:00:38.387
+1 es 7 ceros y un 1.
+
+00:00:38.437 --> 00:00:40.619
+Al revés, un 1 y 7 ceros.
+
+00:00:40.669 --> 00:00:41.735
+128.
+
+00:00:41.785 --> 00:00:43.431
+Plan: un resultado que empieza
+
+00:00:43.481 --> 00:00:44.815
+en 0 y 8 vueltas.
+
+00:00:44.865 --> 00:00:46.770
+En cada vuelta desplazas el resultado
+
+00:00:46.820 --> 00:00:48.422
+una posición a la izquierda.
+
+00:00:48.472 --> 00:00:50.199
+Le metes el último bit de octet y
+
+00:00:50.249 --> 00:00:52.056
+desplazas octet a la derecha.
+
+00:00:52.106 --> 00:00:53.467
+El bit que sale por la derecha de
+
+00:00:53.517 --> 00:00:54.913
+octet entra por la derecha del
+
+00:00:54.963 --> 00:00:56.717
+resultado y empuja a los anteriores
+
+00:00:56.767 --> 00:00:57.770
+hacia la izquierda.
+
+00:00:57.820 --> 00:00:59.762
+Trampas: hacer 7 vueltas en vez de
+
+00:00:59.812 --> 00:01:01.663
+8; o confundirlo con negar los bits
+
+00:01:01.713 --> 00:01:02.708
+con la virgulilla.
+
+00:01:02.758 --> 00:01:04.771
+Tu turno: escribe las ocho vueltas y
+
+00:01:04.821 --> 00:01:07.810
+compáralas con la animación del ejercicio.

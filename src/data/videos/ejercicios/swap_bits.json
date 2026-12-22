@@ -1,0 +1,58 @@
+{
+  "id": "swap_bits",
+  "cat": "ejercicios",
+  "titulo": "swap_bits",
+  "duracion": 67.01,
+  "src": "/videos/ejercicios/swap_bits.mp4",
+  "poster": "/videos/ejercicios/swap_bits.jpg",
+  "vtt": "/videos/ejercicios/swap_bits.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Intercambiador de Nibbles",
+      "tipo": "historia"
+    },
+    {
+      "t": 8.5,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 17.43,
+      "titulo": "Nibble alto y nibble bajo",
+      "tipo": "entender"
+    },
+    {
+      "t": 29.4,
+      "titulo": "Pausa: ¿swap_bits(1)?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 31.77,
+      "titulo": "16: el 1 sube a la posición 4",
+      "tipo": "entender"
+    },
+    {
+      "t": 38.93,
+      "titulo": ">> 4, << 4 y |",
+      "tipo": "construir"
+    },
+    {
+      "t": 48.26,
+      "titulo": "unsigned char: 8 bits",
+      "tipo": "construir"
+    },
+    {
+      "t": 53.38,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 61.88,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

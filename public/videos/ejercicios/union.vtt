@@ -1,0 +1,112 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:03.654
+union.
+
+00:00:03.704 --> 00:00:05.422
+El Jardinero de Caracteres planta
+
+00:00:05.472 --> 00:00:07.387
+cada semilla una sola vez, aunque la
+
+00:00:07.437 --> 00:00:08.717
+encuentre repetida.
+
+00:00:08.767 --> 00:00:10.717
+El subject pide un programa que recibe
+
+00:00:10.767 --> 00:00:13.217
+dos strings, y muestra, sin repetir,
+
+00:00:13.267 --> 00:00:14.619
+los caracteres que aparecen en
+
+00:00:14.669 --> 00:00:15.958
+cualquiera de los dos.
+
+00:00:16.008 --> 00:00:17.315
+En el orden en que aparecen en la
+
+00:00:17.365 --> 00:00:18.851
+línea de comandos, y seguidos de
+
+00:00:18.901 --> 00:00:20.172
+un salto de línea.
+
+00:00:20.222 --> 00:00:21.940
+Si no hay dos argumentos, muestra
+
+00:00:21.990 --> 00:00:23.556
+solo el salto de línea.
+
+00:00:23.606 --> 00:00:25.663
+Primero recorres argv[1], y después
+
+00:00:25.713 --> 00:00:28.529
+argv[2], como si fueran un solo texto.
+
+00:00:28.579 --> 00:00:30.083
+Cada carácter se imprime solo la
+
+00:00:30.133 --> 00:00:31.404
+primera vez que aparece.
+
+00:00:31.454 --> 00:00:36.012
+¿Qué imprime union de "abca" y "bcd"?
+
+00:00:36.062 --> 00:00:37.520
+abcd.
+
+00:00:37.570 --> 00:00:39.199
+La segunda 'a' ya había salido; la
+
+00:00:39.249 --> 00:00:40.538
+'b' y la 'c' también.
+
+00:00:40.588 --> 00:00:42.154
+Solo la 'd' es nueva.
+
+00:00:42.204 --> 00:00:44.270
+Para recordar qué ya imprimiste, usa una
+
+00:00:44.320 --> 00:00:47.404
+tabla de 256 casillas, una por cada valor
+
+00:00:47.454 --> 00:00:49.101
+de un byte, todas a 0.
+
+00:00:49.151 --> 00:00:50.646
+Plan: para cada carácter de
+
+00:00:50.696 --> 00:00:53.288
+argv[1], y luego de argv[2]:
+
+00:00:53.338 --> 00:00:55.333
+si su casilla vale 0, lo escribes
+
+00:00:55.383 --> 00:00:57.163
+y pones la casilla a 1.
+
+00:00:57.213 --> 00:00:58.967
+Al final, el salto de línea.
+
+00:00:59.017 --> 00:01:01.029
+Trampas: no inicializar la tabla a 0;
+
+00:01:01.079 --> 00:01:03.253
+usar un char con signo como índice,
+
+00:01:03.303 --> 00:01:04.726
+que puede ser negativo; o quitar
+
+00:01:04.776 --> 00:01:06.672
+repetidos solo dentro de cada string,
+
+00:01:06.722 --> 00:01:08.119
+y no entre los dos.
+
+00:01:08.169 --> 00:01:10.556
+Tu turno: escribe los dos recorridos, y
+
+00:01:10.606 --> 00:01:13.560
+compáralos con la animación del ejercicio.

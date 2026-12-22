@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.047
+print_bits.
+
+00:00:04.097 --> 00:00:06.038
+El Locutor Binario recibe un byte y lo
+
+00:00:06.088 --> 00:00:08.056
+lee en voz alta bit a bit, ocho
+
+00:00:08.106 --> 00:00:10.029
+caracteres, ceros y unos.
+
+00:00:10.079 --> 00:00:11.958
+El subject pide una función que recibe
+
+00:00:12.008 --> 00:00:13.860
+un byte y lo imprime en binario, sin
+
+00:00:13.910 --> 00:00:15.288
+salto de línea al final.
+
+00:00:15.338 --> 00:00:18.003
+Prototipo: void print_bits(unsigned char
+
+00:00:18.053 --> 00:00:22.904
+octet); Si le pasas 2, imprime 00000010.
+
+00:00:22.954 --> 00:00:24.610
+Un byte son ocho bits.
+
+00:00:24.660 --> 00:00:26.387
+Se imprimen del bit 7, el de
+
+00:00:26.437 --> 00:00:27.994
+más peso, al bit 0.
+
+00:00:28.044 --> 00:00:31.279
+¿Qué imprime print_bits de 42?
+
+00:00:32.204 --> 00:00:33.306
+00101010.
+
+00:00:33.356 --> 00:00:36.208
+32 más 8 más 2, 42.
+
+00:00:36.258 --> 00:00:38.643
+Para leer el bit i, desplazas octet i
+
+00:00:38.693 --> 00:00:41.244
+posiciones a la derecha y haces & con 1.
+
+00:00:41.294 --> 00:00:42.503
+Queda 0 o 1.
+
+00:00:42.553 --> 00:00:45.315
+Plan: i empieza en 7 y baja hasta 0.
+
+00:00:45.365 --> 00:00:47.324
+En cada vuelta sacas el bit, le sumas el
+
+00:00:47.374 --> 00:00:49.378
+carácter '0' y lo escribes con write.
+
+00:00:49.428 --> 00:00:51.351
+Trampas: empezar por el bit 0, que
+
+00:00:51.401 --> 00:00:52.699
+imprime el byte al revés.
+
+00:00:52.749 --> 00:00:54.458
+Añadir un salto de línea o escribir el
+
+00:00:54.508 --> 00:00:56.413
+número 0 o 1 en vez del carácter.
+
+00:00:56.463 --> 00:00:58.708
+Tu turno: escribe el bucle y compáralo
+
+00:00:58.758 --> 00:01:01.247
+con la animación del ejercicio.

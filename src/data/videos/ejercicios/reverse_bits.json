@@ -1,0 +1,58 @@
+{
+  "id": "reverse_bits",
+  "cat": "ejercicios",
+  "titulo": "reverse_bits",
+  "duracion": 68.29,
+  "src": "/videos/ejercicios/reverse_bits.mp4",
+  "poster": "/videos/ejercicios/reverse_bits.jpg",
+  "vtt": "/videos/ejercicios/reverse_bits.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Reversificador de Bits",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.27,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 18.79,
+      "titulo": "00100110 → 01100100",
+      "tipo": "entender"
+    },
+    {
+      "t": 32.51,
+      "titulo": "Pausa: ¿reverse_bits(1)?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 35.24,
+      "titulo": "1 → 128",
+      "tipo": "entender"
+    },
+    {
+      "t": 41.69,
+      "titulo": "Plan y esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 52.01,
+      "titulo": "Las 8 vueltas",
+      "tipo": "construir"
+    },
+    {
+      "t": 57.72,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 62.66,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

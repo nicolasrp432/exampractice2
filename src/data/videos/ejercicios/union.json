@@ -1,0 +1,58 @@
+{
+  "id": "union",
+  "cat": "ejercicios",
+  "titulo": "union",
+  "duracion": 74.03,
+  "src": "/videos/ejercicios/union.mp4",
+  "poster": "/videos/ejercicios/union.jpg",
+  "vtt": "/videos/ejercicios/union.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Jardinero de Caracteres",
+      "tipo": "historia"
+    },
+    {
+      "t": 8.67,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 23.51,
+      "titulo": "argv[1] y argv[2], un solo recorrido",
+      "tipo": "construir"
+    },
+    {
+      "t": 31.35,
+      "titulo": "Pausa: ¿\"abca\" \"bcd\"?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 35.96,
+      "titulo": "abcd: solo la primera vez",
+      "tipo": "entender"
+    },
+    {
+      "t": 42.1,
+      "titulo": "La tabla seen[256]",
+      "tipo": "construir"
+    },
+    {
+      "t": 49.05,
+      "titulo": "Plan y esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 58.92,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 68.07,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

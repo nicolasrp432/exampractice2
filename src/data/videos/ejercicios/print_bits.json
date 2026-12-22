@@ -1,0 +1,58 @@
+{
+  "id": "print_bits",
+  "cat": "ejercicios",
+  "titulo": "print_bits",
+  "duracion": 61.72,
+  "src": "/videos/ejercicios/print_bits.mp4",
+  "poster": "/videos/ejercicios/print_bits.jpg",
+  "vtt": "/videos/ejercicios/print_bits.vtt",
+  "capitulos": [
+    {
+      "t": 3.01,
+      "titulo": "El Locutor Binario",
+      "tipo": "historia"
+    },
+    {
+      "t": 9.98,
+      "titulo": "Qué pide el subject",
+      "tipo": "entender"
+    },
+    {
+      "t": 22.85,
+      "titulo": "8 bits: del 7 al 0",
+      "tipo": "entender"
+    },
+    {
+      "t": 27.94,
+      "titulo": "Pausa: ¿print_bits(42)?",
+      "tipo": "metodo"
+    },
+    {
+      "t": 32.1,
+      "titulo": "00101010 = 32 + 8 + 2",
+      "tipo": "entender"
+    },
+    {
+      "t": 36.16,
+      "titulo": "Leer el bit i",
+      "tipo": "construir"
+    },
+    {
+      "t": 42.45,
+      "titulo": "Plan y esqueleto",
+      "tipo": "metodo"
+    },
+    {
+      "t": 49.33,
+      "titulo": "Trampas",
+      "tipo": "trampa"
+    },
+    {
+      "t": 56.36,
+      "titulo": "Tu turno",
+      "tipo": "codigo"
+    }
+  ],
+  "nivel": 2,
+  "creditos": "Voz IA (Gemini «Orus»). Imágenes y música generadas con IA."
+}

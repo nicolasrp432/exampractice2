@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:03.062 --> 00:00:04.208
+is_power_of_2.
+
+00:00:04.258 --> 00:00:06.342
+El Detective de Potencias tiene una pista:
+
+00:00:06.392 --> 00:00:08.333
+en binario, una potencia de 2 tiene
+
+00:00:08.383 --> 00:00:09.967
+un solo bit encendido.
+
+00:00:10.017 --> 00:00:11.833
+El subject pide una función que diga si
+
+00:00:11.883 --> 00:00:13.369
+un número es potencia de 2.
+
+00:00:13.419 --> 00:00:15.556
+Devuelve 1 si lo es y 0 si no.
+
+00:00:15.606 --> 00:00:16.271
+Prototipo:
+
+00:00:16.321 --> 00:00:19.217
+int is_power_of_2, unsigned int n.
+
+00:00:19.267 --> 00:00:23.056
+Potencias de 2: 1, 2, 4, 8, 16.
+
+00:00:23.106 --> 00:00:27.119
+En binario: 1, 10, 100, 1000.
+
+00:00:27.169 --> 00:00:29.110
+Siempre un 1, seguido de ceros.
+
+00:00:29.160 --> 00:00:29.494
+Pausa.
+
+00:00:29.544 --> 00:00:31.422
+¿El 0 es potencia de 2?
+
+00:00:31.472 --> 00:00:31.628
+No.
+
+00:00:31.678 --> 00:00:34.458
+Ningún 2 elevado a algo da 0, y el 0 no
+
+00:00:34.508 --> 00:00:35.726
+tiene ningún bit encendido.
+
+00:00:35.776 --> 00:00:37.637
+Es un caso aparte: devuelve 0.
+
+00:00:37.687 --> 00:00:38.779
+Plan con divisiones:
+
+00:00:38.829 --> 00:00:40.467
+si n es 0, devuelves 0.
+
+00:00:40.517 --> 00:00:42.931
+Mientras n sea par, lo divides entre 2.
+
+00:00:42.981 --> 00:00:45.029
+Si al final queda 1, era potencia.
+
+00:00:45.079 --> 00:00:46.333
+O el truco de bits:
+
+00:00:46.383 --> 00:00:49.119
+n - 1 apaga ese único bit y enciende
+
+00:00:49.169 --> 00:00:50.574
+todos los de su derecha.
+
+00:00:50.624 --> 00:00:55.065
+8 es 1000; 7 es 0111.
+
+00:00:55.115 --> 00:00:57.056
+8 & 7 da 0.
+
+00:00:57.106 --> 00:00:59.021
+Trampas: olvidar el 0, que con el
+
+00:00:59.071 --> 00:01:00.315
+truco de bits daría 1;
+
+00:01:00.365 --> 00:01:03.038
+o usar el and lógico, &&, en vez
+
+00:01:03.088 --> 00:01:05.217
+del and de bits, &.
+
+00:01:05.267 --> 00:01:07.681
+Tu turno: elige un plan y escríbelo, y
+
+00:01:07.731 --> 00:01:10.596
+compáralo con la animación del ejercicio.

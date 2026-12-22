@@ -363,8 +363,12 @@ export default function DormitorioWorld3D({
         rest: {
           bodyPos: new THREE.Vector3(),
           bodyRot: new THREE.Euler(),
+          bodyScale: new THREE.Vector3(1, 1, 1),
+          headPos: new THREE.Vector3(),
           headRot: new THREE.Euler(),
+          armLPos: new THREE.Vector3(),
           armLRot: new THREE.Euler(),
+          armRPos: new THREE.Vector3(),
           armRRot: new THREE.Euler(),
         },
       }
@@ -453,8 +457,12 @@ export default function DormitorioWorld3D({
           rig.rest = {
             bodyPos: rig.body ? rig.body.position.clone() : new THREE.Vector3(),
             bodyRot: rig.body ? rig.body.rotation.clone() : new THREE.Euler(),
+            bodyScale: rig.body ? rig.body.scale.clone() : new THREE.Vector3(1, 1, 1),
+            headPos: rig.head ? rig.head.position.clone() : new THREE.Vector3(),
             headRot: rig.head ? rig.head.rotation.clone() : new THREE.Euler(),
+            armLPos: rig.armL ? rig.armL.position.clone() : new THREE.Vector3(),
             armLRot: rig.armL ? rig.armL.rotation.clone() : new THREE.Euler(),
+            armRPos: rig.armR ? rig.armR.position.clone() : new THREE.Vector3(),
             armRRot: rig.armR ? rig.armR.rotation.clone() : new THREE.Euler(),
           }
           rig.loaded = true

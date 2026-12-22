@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 import { smoothstep as _smoothstep } from '../dioramas/cocinaScenes'
-import { createRichTile as makeTile } from './palaceVfx'
+import {
+  createRichTile as makeTile,
+  applyComicBob,
+  createActionBadge,
+  createSparkBurst,
+  createShockRing,
+} from './palaceVfx'
 
 const smoothstep = (x) => _smoothstep(0, 1, x)
 
@@ -849,18 +855,13 @@ function makeBitBulb(bitVal, x, y, z, scale = 0.13) {
   return { group: g, bulb, mat, setLit }
 }
 
-function idleBob(rig, t, amp = 0.035, speed = 2.6) {
-  if (!rig?.loaded || !rig.body) return
-  rig.body.position.y = rig.rest.bodyPos.y + Math.sin(t * speed) * amp
-}
-
 /**
  * Construye los 19 animadores PBR simultáneos para `SalonWorld3D`.
  * Cada uno devuelve `{ setup(stationGroup, rig), update(st, phaseIdx, p, t, rig) }`.
  */
 export function createSalonAnimators() {
   return {
-    // 1. alpha_mirror: letras a,b,c reflejadas simétricamente en z,y,x a través de plano mágico
+    // 1. alpha_mirror: letras a,b,c cruzan un espejo neón pulsante y se voltean en z,y,x con chispas
     alpha_mirror: {
       setup(root) {
         const g = new THREE.Group()
@@ -868,18 +869,18 @@ export function createSalonAnimators() {
         root.add(g)
 
         const pane = new THREE.Mesh(
-          new THREE.BoxGeometry(0.04, 0.86, 0.56),
+          new THREE.BoxGeometry(0.045, 0.92, 0.6),
           new THREE.MeshPhysicalMaterial({
             color: 0x38bdf8,
             emissive: 0x7c3aed,
-            emissiveIntensity: 0.55,
+            emissiveIntensity: 0.75,
             transparent: true,
-            opacity: 0.34,
+            opacity: 0.4,
             roughness: 0.08,
             clearcoat: 1,
           })
         )
-        pane.position.set(0, 0.55, 0)
+        pane.position.set(0, 0.56, 0)
         g.add(pane)
 
         const pairs = [
@@ -888,54 +889,59 @@ export function createSalonAnimators() {
           ['c', 'x'],
         ]
         const leftTiles = pairs.map(([ch], i) => {
-          const tile = makeTile(ch, { bg: '#3b0764', border: '#c084fc', size: 0.28 })
-          tile.mesh.position.set(-0.46, 0.86 - i * 0.31, 0)
+          const tile = makeTile(ch, { bg: '#3b0764', border: '#c084fc', size: 0.3 })
+          tile.mesh.position.set(-0.48, 0.88 - i * 0.32, 0)
           g.add(tile.mesh)
           return tile
         })
         const rightTiles = pairs.map(([, ch], i) => {
-          const tile = makeTile(ch, { bg: '#083344', border: '#22d3ee', size: 0.28 })
-          tile.mesh.position.set(0.46, 0.86 - i * 0.31, 0)
+          const tile = makeTile(ch, { bg: '#083344', border: '#22d3ee', size: 0.3 })
+          tile.mesh.position.set(0.48, 0.88 - i * 0.32, 0)
           g.add(tile.mesh)
           return tile
         })
-        const spark = makeGlowOrb(0.075, 0x22d3ee, 0xe879f9)
+        const spark = makeGlowOrb(0.095, 0x22d3ee, 0xe879f9)
         g.add(spark)
-        return { pane, leftTiles, rightTiles, spark }
+        const sparks = createSparkBurst(g, 0xe879f9, 8)
+        const badge = createActionBadge('ESPEJO a ↔ z ✨', { bg: '#2e1065', border: '#e879f9', width: 0.98, height: 0.26 })
+        badge.mesh.position.set(0, 1.24, 0)
+        g.add(badge.mesh)
+        return { pane, leftTiles, rightTiles, spark, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.045, 2.8)
+        applyComicBob(rig, t, { amp: 0.06, speed: 4.5, squash: 0.08, tilt: 0.07 })
         if (rig.loaded && rig.armL && rig.armR) {
-          rig.armL.rotation.z = rig.rest.armLRot.z + Math.sin(t * 3.1) * 0.2
-          rig.armR.rotation.z = rig.rest.armRRot.z - Math.sin(t * 3.1) * 0.2
+          rig.armL.rotation.z = (rig.rest.armLRot?.z ?? 0) + Math.sin(t * 5.2) * 0.38
+          rig.armR.rotation.z = (rig.rest.armRRot?.z ?? 0) - Math.sin(t * 5.2) * 0.38
         }
-        const activeRow = phaseIdx === 0 ? -1 : Math.min(2, phaseIdx - 1)
+        st.pane.material.emissiveIntensity = 0.65 + Math.sin(t * 6) * 0.3
+        const activeRow = phaseIdx === 0 ? Math.floor(t * 1.5) % 3 : Math.min(2, phaseIdx - 1)
         st.leftTiles.forEach((lt, i) => {
           const rt = st.rightTiles[i]
-          const yBase = 0.86 - i * 0.31
+          const yBase = 0.88 - i * 0.32
           const active = i === activeRow
           const done = i < activeRow || phaseIdx === 3
-          lt.mesh.position.y = yBase + Math.sin(t * 3 + i) * 0.025
-          rt.mesh.position.y = yBase + Math.sin(t * 3 + i + Math.PI) * 0.025
-          rt.mesh.scale.setScalar(active ? 1.15 + Math.sin(p * Math.PI) * 0.15 : done ? 1.0 : 0.72)
+          lt.mesh.position.y = yBase + Math.sin(t * 4.5 + i) * 0.05
+          rt.mesh.position.y = yBase + Math.sin(t * 4.5 + i + Math.PI) * 0.05
+          rt.mesh.rotation.y = active ? Math.sin(p * Math.PI) * Math.PI : 0
+          rt.mesh.scale.setScalar(active ? 1.2 + Math.sin(p * Math.PI) * 0.18 : done ? 1.04 : 0.78)
           lt.setHighlight(active)
           rt.setHighlight(active || phaseIdx === 3)
         })
-        if (activeRow >= 0) {
-          st.spark.visible = true
-          const s = smoothstep(p)
-          st.spark.position.set(-0.46 + s * 0.92, 0.86 - activeRow * 0.31 + Math.sin(s * Math.PI) * 0.16, 0.08)
-        } else {
-          st.spark.visible = false
-        }
+        const s = phaseIdx === 0 ? (t * 0.9) % 1 : smoothstep(p)
+        st.spark.visible = true
+        st.spark.position.set(-0.48 + s * 0.96, 0.88 - activeRow * 0.32 + Math.sin(s * Math.PI) * 0.22, 0.1)
+        st.sparks.update(t, { cx: st.spark.position.x, cy: st.spark.position.y, cz: 0.12, radius: 0.28, active: 1.0 })
+        st.badge.setText(phaseIdx === 3 ? 'abc → zyx ✨' : "'z' - (c - 'a')")
+        st.badge.mesh.position.y = 1.24 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 2. camel_to_snake: camello trota, tropieza en 'I', suelta '_' y baja a 'i'
+    // 2. camel_to_snake: camello trota, tropieza exageradamente en 'I' y 'A' y deja caer '_' rojos
     camel_to_snake: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 0.04, 0.92)
+        g.position.set(0, 0.06, 0.92)
         root.add(g)
         const chars = ['h', 'e', 'r', 'e', 'I', 's', 'A']
         const tiles = chars.map((ch, i) => {
@@ -943,84 +949,102 @@ export function createSalonAnimators() {
           const tile = makeTile(ch, {
             bg: isUp ? '#7c2d12' : '#1e293b',
             border: isUp ? '#fbbf24' : '#64748b',
-            size: 0.24,
+            size: 0.26,
           })
-          tile.mesh.position.set((i - 3) * 0.28, 0.26, 0)
+          tile.mesh.position.set((i - 3) * 0.29, 0.28, 0)
           g.add(tile.mesh)
           return { tile, ch, isUp }
         })
-        const under1 = makeTile('_', { bg: '#991b1b', border: '#f87171', size: 0.22 })
-        under1.mesh.position.set(0.14, 0.56, 0.06)
+        const under1 = makeTile('_', { bg: '#991b1b', border: '#f87171', size: 0.24 })
+        under1.mesh.position.set(0.14, 0.62, 0.06)
         g.add(under1.mesh)
-        const under2 = makeTile('_', { bg: '#991b1b', border: '#f87171', size: 0.22 })
-        under2.mesh.position.set(0.7, 0.56, 0.06)
+        const under2 = makeTile('_', { bg: '#991b1b', border: '#f87171', size: 0.24 })
+        under2.mesh.position.set(0.72, 0.62, 0.06)
         g.add(under2.mesh)
-        return { tiles, under1, under2 }
+        const sparks = createSparkBurst(g, 0xf87171, 8)
+        const badge = createActionBadge('¡TROPIEZA! → _i 🐪', { bg: '#450a0a', border: '#fbbf24', width: 1.02, height: 0.26 })
+        badge.mesh.position.set(0, 0.94, 0)
+        g.add(badge.mesh)
+        return { tiles, under1, under2, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        if (rig.loaded && rig.body) {
-          const stumble = phaseIdx === 1 ? Math.sin(p * Math.PI) : 0
-          rig.body.position.y = rig.rest.bodyPos.y + Math.abs(Math.sin(t * 4.5)) * 0.04 - stumble * 0.08
-          rig.body.rotation.x = rig.rest.bodyRot.x + stumble * 0.28
-          if (rig.head) rig.head.rotation.x = rig.rest.headRot.x + stumble * 0.35 + Math.sin(t * 2.5) * 0.08
-          if (rig.armL) rig.armL.rotation.x = rig.rest.armLRot.x + Math.sin(t * 5) * 0.25 + stumble * 0.45
-          if (rig.armR) rig.armR.rotation.x = rig.rest.armRRot.x - Math.sin(t * 5) * 0.25
+        const stumble = phaseIdx === 1 ? Math.sin(p * Math.PI) : 0
+        applyComicBob(rig, t, { amp: 0.065, speed: 6.2, squash: 0.09, tilt: 0.07 })
+        if (rig.loaded && rig.body && rig.rest.bodyRot) {
+          rig.body.rotation.x = rig.rest.bodyRot.x + stumble * 0.42
+          if (rig.head) rig.head.rotation.x = (rig.rest.headRot?.x ?? 0) + stumble * 0.48 + Math.sin(t * 4) * 0.12
+          if (rig.armL) rig.armL.rotation.x = (rig.rest.armLRot?.x ?? 0) + Math.sin(t * 6.5) * 0.38 + stumble * 0.55
+          if (rig.armR) rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) - Math.sin(t * 6.5) * 0.38
         }
         const drop = phaseIdx >= 2 ? (phaseIdx === 2 ? smoothstep(p) : 1) : 0
         st.under1.mesh.visible = drop > 0.02
-        st.under1.mesh.position.y = 0.62 - drop * 0.36
+        st.under1.mesh.position.y = 0.72 - drop * 0.44 + Math.abs(Math.sin(t * 8)) * 0.05
+        st.under1.mesh.rotation.z = (1 - drop) * 3.5
         st.under2.mesh.visible = phaseIdx === 3
-        st.under2.mesh.position.y = 0.26 + Math.sin(t * 4) * 0.02
+        st.under2.mesh.position.y = 0.28 + Math.abs(Math.sin(t * 7)) * 0.08
 
         st.tiles.forEach((item, i) => {
           const isCapI = i === 4
           const isCapA = i === 6
-          const baseX = (i - 3) * 0.28 + (i >= 4 ? drop * 0.14 : 0) + (i >= 6 && phaseIdx === 3 ? 0.14 : 0)
+          const baseX = (i - 3) * 0.29 + (i >= 4 ? drop * 0.15 : 0) + (i >= 6 && phaseIdx === 3 ? 0.15 : 0)
           item.tile.mesh.position.x = baseX
-          item.tile.mesh.position.y = 0.26 + (isCapI && phaseIdx === 1 ? Math.sin(p * Math.PI) * 0.22 : 0)
+          item.tile.mesh.position.y =
+            0.28 +
+            Math.sin(t * 4.5 + i) * 0.03 +
+            (isCapI && phaseIdx === 1 ? Math.sin(p * Math.PI) * 0.32 : 0)
           item.tile.setHighlight((isCapI && (phaseIdx === 1 || phaseIdx === 2)) || (isCapA && phaseIdx === 3))
         })
+        st.sparks.update(t, { cx: 0.15, cy: 0.4, cz: 0.12, radius: 0.38, active: phaseIdx >= 1 ? 1.0 : 0.35 })
+        st.badge.setText(phaseIdx === 1 ? '¡MAYÚSCULA! 💥' : phaseIdx >= 2 ? 'write("_") + c+32' : 'trota minúsculas')
+        st.badge.mesh.position.y = 0.94 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 3. do_op: calculadora gira manivela y convierte 42 + 8 → 50
+    // 3. do_op: calculadora vibra girando manivela con chispas y hace explotar 42 + 8 → 50
     do_op: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 0.92, 0.24)
+        g.position.set(0, 0.94, 0.28)
         root.add(g)
-        const tA = makeTile('42', { bg: '#0f172a', border: '#38bdf8', size: 0.32 })
-        tA.mesh.position.set(-0.46, 0.14, 0)
-        const tOp = makeTile('+', { bg: '#7c2d12', border: '#f59e0b', size: 0.28 })
+        const tA = makeTile('42', { bg: '#0f172a', border: '#38bdf8', size: 0.34 })
+        tA.mesh.position.set(-0.48, 0.14, 0)
+        const tOp = makeTile('+', { bg: '#7c2d12', border: '#f59e0b', size: 0.3 })
         tOp.mesh.position.set(0, 0.16, 0)
-        const tB = makeTile('8', { bg: '#0f172a', border: '#38bdf8', size: 0.32 })
-        tB.mesh.position.set(0.46, 0.14, 0)
-        const tRes = makeTile('50', { bg: '#064e3b', border: '#34d399', size: 0.4 })
-        tRes.mesh.position.set(0, 0.56, 0)
+        const tB = makeTile('8', { bg: '#0f172a', border: '#38bdf8', size: 0.34 })
+        tB.mesh.position.set(0.48, 0.14, 0)
+        const tRes = makeTile('50', { bg: '#064e3b', border: '#34d399', size: 0.44 })
+        tRes.mesh.position.set(0, 0.6, 0)
         g.add(tA.mesh, tOp.mesh, tB.mesh, tRes.mesh)
-        return { tA, tOp, tB, tRes }
+        const sparks = createSparkBurst(g, 0xfbbf24, 10)
+        const badge = createActionBadge('42 + 8 = 50 ⚡', { bg: '#022c22', border: '#fbbf24', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 1.02, 0)
+        g.add(badge.mesh)
+        return { tA, tOp, tB, tRes, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.02, 2.8)
+        applyComicBob(rig, t, { amp: 0.055, speed: phaseIdx === 1 ? 9.5 : 4.2, squash: 0.085, tilt: 0.07 })
         if (rig.loaded && rig.armR) {
-          const crank = phaseIdx === 1 ? p * Math.PI * 4 : Math.sin(t * 2) * 0.25
-          rig.armR.rotation.x = rig.rest.armRRot.x + crank
+          const crank = phaseIdx === 1 ? p * Math.PI * 6 : Math.sin(t * 4) * 0.4
+          rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) + crank
         }
         const s = smoothstep(p)
-        st.tA.mesh.position.y = 0.14 + Math.sin(t * 3) * 0.03
-        st.tB.mesh.position.y = 0.14 + Math.sin(t * 3 + 1.4) * 0.03
-        st.tOp.mesh.rotation.y = phaseIdx === 1 ? s * Math.PI * 2 : Math.sin(t * 2) * 0.18
+        st.tA.mesh.position.y = 0.14 + Math.sin(t * 5) * 0.05
+        st.tB.mesh.position.y = 0.14 + Math.sin(t * 5 + 1.4) * 0.05
+        st.tOp.mesh.rotation.y = phaseIdx === 1 ? s * Math.PI * 4 : Math.sin(t * 3.5) * 0.35
         st.tA.setHighlight(phaseIdx === 0)
         st.tB.setHighlight(phaseIdx === 0)
         st.tOp.setHighlight(phaseIdx === 1)
-        const showRes = phaseIdx >= 2 ? 1 : phaseIdx === 1 ? Math.max(0, (s - 0.5) * 2) : 0.001
-        st.tRes.mesh.scale.setScalar(Math.max(0.01, showRes))
-        st.tRes.mesh.position.y = 0.42 + showRes * 0.22 + Math.sin(t * 4) * 0.025
-        st.tRes.setHighlight(phaseIdx === 2)
+        const showRes = phaseIdx >= 2 ? 1.12 + Math.sin(t * 8) * 0.08 : phaseIdx === 1 ? Math.max(0.05, (s - 0.35) * 1.6) : 0.2
+        st.tRes.mesh.scale.setScalar(showRes)
+        st.tRes.mesh.position.y = 0.44 + Math.min(1, showRes) * 0.22 + Math.sin(t * 6) * 0.04
+        st.tRes.setHighlight(phaseIdx >= 1)
+        st.sparks.update(t, { cx: 0, cy: 0.42, cz: 0.12, radius: 0.45, active: phaseIdx >= 1 ? 1.15 : 0.4 })
+        st.badge.setText(phaseIdx === 0 ? 'atoi(a) & atoi(b)' : phaseIdx === 1 ? '¡CRANK! + - * / %' : 'printf("50") ✓')
+        st.badge.mesh.position.y = 1.02 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 4. max: 5 pilares de altura variable y bandera del récord en el más alto (92)
+    // 4. max: guardián rebota y corona el pilar más alto (92) con fuegos artificiales dorados
     max: {
       setup(root) {
         const g = new THREE.Group()
@@ -1028,31 +1052,33 @@ export function createSalonAnimators() {
         root.add(g)
         const vals = [14, 92, 37, 88, 51]
         const bars = vals.map((val, i) => {
-          const h = 0.26 + (val / 100) * 1.05
+          const h = 0.28 + (val / 100) * 1.05
           const mat = new THREE.MeshStandardMaterial({
             color: i === 1 ? 0xef4444 : 0x3b82f6,
             emissive: i === 1 ? 0x991b1b : 0x1d4ed8,
-            emissiveIntensity: 0.25,
-            roughness: 0.3,
+            emissiveIntensity: 0.3,
+            roughness: 0.26,
             metalness: 0.2,
           })
           const bar = new THREE.Mesh(new THREE.BoxGeometry(0.26, h, 0.24), mat)
-          bar.position.set((i - 2) * 0.36, h / 2, 0)
+          bar.position.set((i - 2) * 0.37, h / 2, 0)
           bar.castShadow = true
-          const label = makeTile(String(val), { bg: '#0f172a', border: '#f59e0b', size: 0.24 })
-          label.mesh.position.set((i - 2) * 0.36, h + 0.18, 0.04)
+          const label = makeTile(String(val), { bg: '#0f172a', border: '#f59e0b', size: 0.25 })
+          label.mesh.position.set((i - 2) * 0.37, h + 0.19, 0.04)
           g.add(bar, label.mesh)
           return { bar, mat, label, val, h }
         })
-        const crown = makeGlowOrb(0.09, 0xfbbf24, 0xf59e0b)
+        const crown = makeGlowOrb(0.11, 0xfbbf24, 0xf59e0b)
         g.add(crown)
-        return { bars, crown }
+        const sparks = createSparkBurst(g, 0xfbbf24, 8)
+        const badge = createActionBadge('RÉCORD = 92 👑', { bg: '#451a03', border: '#fbbf24', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 1.85, 0)
+        g.add(badge.mesh)
+        return { bars, crown, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.03, 2.5)
-        if (rig.loaded && rig.armR) {
-          rig.armR.rotation.z = rig.rest.armRRot.z + Math.sin(t * 4) * 0.16
-        }
+        applyComicBob(rig, t, { amp: 0.06, speed: 4.8, squash: 0.08, tilt: 0.06 })
+        if (rig.loaded && rig.armR) rig.armR.rotation.z = (rig.rest.armRRot?.z ?? 0) + Math.sin(t * 6) * 0.32
         const scanIdx = phaseIdx === 0 ? 0 : phaseIdx === 1 ? 1 : Math.min(4, 2 + Math.floor(p * 3))
         const champIdx = phaseIdx === 0 ? 0 : 1
         st.bars.forEach((b, i) => {
@@ -1060,15 +1086,21 @@ export function createSalonAnimators() {
           const isScan = i === scanIdx
           b.mat.color.setHex(isChamp ? 0xef4444 : isScan ? 0xf59e0b : 0x2563eb)
           b.mat.emissive.setHex(isChamp ? 0xef4444 : isScan ? 0xf59e0b : 0x1e3a8a)
-          b.mat.emissiveIntensity = isChamp ? 0.65 + Math.sin(t * 5) * 0.2 : isScan ? 0.45 : 0.15
+          b.mat.emissiveIntensity = isChamp ? 0.85 + Math.sin(t * 7) * 0.25 : isScan ? 0.65 : 0.18
+          const pulseY = isChamp ? Math.abs(Math.sin(t * 6)) * 0.06 : isScan ? 0.05 : 0
+          b.bar.position.y = b.h / 2 + pulseY
+          b.label.mesh.position.y = b.h + 0.19 + pulseY
           b.label.setHighlight(isChamp || isScan)
         })
         const cb = st.bars[champIdx]
-        st.crown.position.set(cb.bar.position.x, cb.h + 0.42 + Math.sin(t * 5) * 0.04, 0.04)
+        st.crown.position.set(cb.bar.position.x, cb.h + 0.45 + Math.sin(t * 7) * 0.07, 0.05)
+        st.sparks.update(t, { cx: cb.bar.position.x, cy: cb.h + 0.4, cz: 0.08, radius: 0.36, active: 1.0 })
+        st.badge.setText(phaseIdx === 0 ? 'max = tab[0] (14)' : '¡NUEVO RÉCORD 92! 👑')
+        st.badge.mesh.position.y = 1.85 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 5. ft_atoi: espacios desaparecen, signo '-' gira, dígitos caen al acumulador ×10
+    // 5. ft_atoi: espacios salen volando, '-' gira y dígitos caen multiplicando ×10 en -42
     ft_atoi: {
       setup(root) {
         const g = new THREE.Group()
@@ -1079,65 +1111,79 @@ export function createSalonAnimators() {
           const tile = makeTile(ch, {
             bg: ch === '-' ? '#7f1d1d' : '#1e3a8a',
             border: ch === '-' ? '#f87171' : '#38bdf8',
-            size: 0.25,
+            size: 0.27,
           })
-          tile.mesh.position.set((i - 1.5) * 0.31, 0.35, 0)
+          tile.mesh.position.set((i - 1.5) * 0.32, 0.36, 0)
           g.add(tile.mesh)
           return tile
         })
-        const acc = makeTile('-42', { bg: '#064e3b', border: '#fbbf24', size: 0.36 })
-        acc.mesh.position.set(0, -0.05, 0.1)
+        const acc = makeTile('-42', { bg: '#064e3b', border: '#fbbf24', size: 0.38 })
+        acc.mesh.position.set(0, -0.06, 0.12)
         g.add(acc.mesh)
-        return { tiles, acc }
+        const sparks = createSparkBurst(g, 0xfbbf24, 8)
+        const badge = createActionBadge('res*10 + (c-"0")', { bg: '#172554', border: '#38bdf8', width: 1.0, height: 0.26 })
+        badge.mesh.position.set(0, 0.82, 0)
+        g.add(badge.mesh)
+        return { tiles, acc, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.025, 2.4)
-        if (rig.loaded && rig.head) rig.head.rotation.y = rig.rest.headRot.y + Math.sin(t * 2.2) * 0.18
-        if (rig.loaded && rig.armR) rig.armR.rotation.x = rig.rest.armRRot.x + Math.sin(t * 3.8) * 0.24
+        applyComicBob(rig, t, { amp: 0.055, speed: 4.5, squash: 0.075, tilt: 0.06 })
+        if (rig.loaded && rig.head) rig.head.rotation.y = (rig.rest.headRot?.y ?? 0) + Math.sin(t * 3.5) * 0.28
+        if (rig.loaded && rig.armR) rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) + Math.sin(t * 5.2) * 0.36
         st.tiles.forEach((tile, i) => {
           const active = (phaseIdx === 0 && i === 0) || (phaseIdx === 1 && i === 1) || (phaseIdx === 2 && i >= 2)
           tile.setHighlight(active)
-          const skipFade = i === 0 && phaseIdx >= 1 ? 0.45 : 1.0
-          tile.mesh.scale.setScalar(active ? 1.18 : skipFade)
-          tile.mesh.position.y = 0.35 + Math.sin(t * 3 + i) * 0.028
+          const skipFade = i === 0 && phaseIdx >= 1 ? 0.35 : 1.0
+          tile.mesh.scale.setScalar(active ? 1.24 : skipFade)
+          tile.mesh.rotation.z = i === 1 && phaseIdx === 1 ? t * 7 : i === 0 && phaseIdx >= 1 ? -0.6 : 0
+          tile.mesh.position.y = 0.36 + (active ? Math.abs(Math.sin(t * 8)) * 0.14 : Math.sin(t * 3 + i) * 0.04)
         })
-        const accScale = phaseIdx >= 3 ? 1.12 : phaseIdx === 2 ? 0.65 + smoothstep(p) * 0.4 : 0.45
+        const accScale = phaseIdx >= 3 ? 1.2 + Math.sin(t * 7) * 0.07 : phaseIdx === 2 ? 0.72 + smoothstep(p) * 0.45 : 0.55
         st.acc.mesh.scale.setScalar(accScale)
         st.acc.setHighlight(phaseIdx >= 2)
+        st.sparks.update(t, { cx: 0, cy: 0.04, cz: 0.14, radius: 0.36, active: phaseIdx >= 2 ? 1.05 : 0.4 })
+        st.badge.setText(phaseIdx === 0 ? 'Salta espacios' : phaseIdx === 1 ? 'sign = -1 !' : 'res*10 → -42 ✓')
+        st.badge.mesh.position.y = 0.82 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 6. ft_strcmp: la viga real de la balanza (char_head) bascula al desempatar 'c' vs 'g'
+    // 6. ft_strcmp: balanza bascula con golpe dramático al desempatar c=99 vs g=103 → -4
     ft_strcmp: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 0.56, 0.42)
+        g.position.set(0, 0.56, 0.44)
         root.add(g)
-        const left = makeTile('c=99', { bg: '#7f1d1d', border: '#fb7185', size: 0.3 })
-        left.mesh.position.set(-0.46, 0.22, 0)
-        const right = makeTile('g=103', { bg: '#1e3a8a', border: '#60a5fa', size: 0.3 })
-        right.mesh.position.set(0.46, 0.22, 0)
-        const diff = makeTile('-4', { bg: '#78350f', border: '#fbbf24', size: 0.32 })
-        diff.mesh.position.set(0, 0.68, 0)
+        const left = makeTile('c=99', { bg: '#7f1d1d', border: '#fb7185', size: 0.32 })
+        left.mesh.position.set(-0.48, 0.24, 0)
+        const right = makeTile('g=103', { bg: '#1e3a8a', border: '#60a5fa', size: 0.32 })
+        right.mesh.position.set(0.48, 0.24, 0)
+        const diff = makeTile('-4', { bg: '#78350f', border: '#fbbf24', size: 0.36 })
+        diff.mesh.position.set(0, 0.72, 0)
         g.add(left.mesh, right.mesh, diff.mesh)
-        return { left, right, diff }
+        const rings = createShockRing(g, 0xfbbf24, 2)
+        const badge = createActionBadge('99 - 103 = -4 ⚖️', { bg: '#451a03', border: '#fbbf24', width: 1.0, height: 0.26 })
+        badge.mesh.position.set(0, 1.12, 0)
+        g.add(badge.mesh)
+        return { left, right, diff, rings, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        const tiltTarget = phaseIdx === 0 ? Math.sin(t * 3) * 0.04 : phaseIdx === 1 ? -0.34 * smoothstep(p) : -0.34
-        if (rig.loaded && rig.head) {
-          rig.head.rotation.z = rig.rest.headRot.z + tiltTarget
-        }
-        st.left.mesh.position.y = 0.22 - tiltTarget * 0.42
-        st.right.mesh.position.y = 0.22 + tiltTarget * 0.42
+        applyComicBob(rig, t, { amp: 0.05, speed: 4.2, squash: 0.07, tilt: 0.04 })
+        const tiltTarget = phaseIdx === 0 ? Math.sin(t * 5) * 0.12 : phaseIdx === 1 ? -0.44 * smoothstep(p) : -0.44 + Math.sin(t * 7) * 0.04
+        if (rig.loaded && rig.head) rig.head.rotation.z = (rig.rest.headRot?.z ?? 0) + tiltTarget
+        st.left.mesh.position.y = 0.24 - tiltTarget * 0.52
+        st.right.mesh.position.y = 0.24 + tiltTarget * 0.52
         st.left.setHighlight(phaseIdx >= 1)
         st.right.setHighlight(phaseIdx >= 1)
-        st.diff.mesh.visible = phaseIdx >= 1
-        st.diff.mesh.scale.setScalar(phaseIdx === 2 ? 1.15 : 0.85)
-        st.diff.setHighlight(phaseIdx === 2)
+        st.diff.mesh.visible = true
+        st.diff.mesh.scale.setScalar(phaseIdx === 2 ? 1.24 + Math.sin(t * 8) * 0.08 : phaseIdx === 1 ? 0.95 : 0.45)
+        st.diff.setHighlight(phaseIdx >= 1)
+        st.rings.update(t, { cx: 0, cy: 0.72, cz: -0.04, active: phaseIdx >= 1 ? 1.0 : 0.3, maxScale: 1.6 })
+        st.badge.setText(phaseIdx === 0 ? 'a==a, b==b...' : '99 - 103 = -4 ⚖️')
+        st.badge.mesh.position.y = 1.12 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 7. ft_strcspn: letras marchan hacia la puerta hasta chocar con 'o' (STOP)
+    // 7. ft_strcspn: letras marchan rebotando hasta estrellarse contra el muro STOP rojo de 'o'
     ft_strcspn: {
       setup(root) {
         const g = new THREE.Group()
@@ -1149,39 +1195,48 @@ export function createSalonAnimators() {
           const tile = makeTile(ch, {
             bg: bad ? '#991b1b' : '#065f46',
             border: bad ? '#f87171' : '#34d399',
-            size: 0.26,
+            size: 0.28,
           })
-          tile.mesh.position.set((i - 2) * 0.3, 0.28, 0)
+          tile.mesh.position.set((i - 2) * 0.31, 0.28, 0)
           g.add(tile.mesh)
           return { tile, bad }
         })
         const barrierMat = new THREE.MeshBasicMaterial({
           color: 0xef4444,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.35,
           side: THREE.DoubleSide,
         })
-        const barrier = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 24), barrierMat)
-        barrier.position.set(0.6, 0.28, 0.05)
+        const barrier = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.36, 24), barrierMat)
+        barrier.position.set(0.62, 0.28, 0.06)
         g.add(barrier)
-        return { tiles, barrier, barrierMat }
+        const sparks = createSparkBurst(g, 0xef4444, 8)
+        const badge = createActionBadge('STOP en "o" → 4 🛑', { bg: '#450a0a', border: '#f87171', width: 1.02, height: 0.26 })
+        badge.mesh.position.set(0, 0.82, 0)
+        g.add(badge.mesh)
+        return { tiles, barrier, barrierMat, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.025, 2.5)
+        applyComicBob(rig, t, { amp: 0.055, speed: 5.5, squash: 0.08, tilt: 0.06 })
         const block = phaseIdx >= 1 ? 1 : 0
-        if (rig.loaded && rig.armL) rig.armL.rotation.x = rig.rest.armLRot.x - block * 0.45
-        if (rig.loaded && rig.armR) rig.armR.rotation.x = rig.rest.armRRot.x - block * 0.38
+        if (rig.loaded && rig.armL) rig.armL.rotation.x = (rig.rest.armLRot?.x ?? 0) - block * 0.62
+        if (rig.loaded && rig.armR) rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) - block * 0.52
         const activeIdx = phaseIdx === 0 ? Math.min(3, Math.floor(p * 4)) : 4
         st.tiles.forEach((item, i) => {
-          item.tile.setHighlight(i === activeIdx || (phaseIdx === 2 && i < 4))
-          item.tile.mesh.position.y = 0.28 + (i === activeIdx ? 0.14 : 0) + Math.sin(t * 3 + i) * 0.02
+          const isAct = i === activeIdx
+          item.tile.setHighlight(isAct || (phaseIdx === 2 && i < 4))
+          item.tile.mesh.position.y = 0.28 + (isAct ? 0.18 + Math.abs(Math.sin(t * 9)) * 0.08 : Math.sin(t * 4 + i) * 0.04)
+          if (item.bad && phaseIdx >= 1) item.tile.mesh.rotation.z = Math.sin(t * 18) * 0.18
         })
-        st.barrierMat.opacity = phaseIdx >= 1 ? 0.55 + Math.sin(t * 8) * 0.25 : 0.12
-        st.barrier.scale.setScalar(phaseIdx >= 1 ? 1.15 + Math.sin(t * 8) * 0.12 : 0.7)
+        st.barrierMat.opacity = phaseIdx >= 1 ? 0.65 + Math.sin(t * 12) * 0.3 : 0.2
+        st.barrier.scale.setScalar(phaseIdx >= 1 ? 1.24 + Math.sin(t * 10) * 0.16 : 0.78)
+        st.sparks.update(t, { cx: 0.62, cy: 0.32, cz: 0.1, radius: 0.36, active: phaseIdx >= 1 ? 1.1 : 0.35 })
+        st.badge.setText(phaseIdx === 0 ? 'Avanza seguro...' : '¡PROHIBIDA "o"! → 4')
+        st.badge.mesh.position.y = 0.82 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 8. ft_strdup: la Clonadora dispara rayos y materializa el clon en el heap
+    // 8. ft_strdup: clonadora vibra, dispara rayo láser cian y teletransporta el clon "42!\0" al heap
     ft_strdup: {
       setup(root) {
         const g = new THREE.Group()
@@ -1189,45 +1244,54 @@ export function createSalonAnimators() {
         root.add(g)
         const srcChars = ['4', '2', '!', '\\0']
         const src = srcChars.map((ch, i) => {
-          const tile = makeTile(ch, { bg: '#312e81', border: '#818cf8', size: 0.22 })
-          tile.mesh.position.set((i - 1.5) * 0.26, 0.78, 0)
+          const tile = makeTile(ch, { bg: '#312e81', border: '#818cf8', size: 0.24 })
+          tile.mesh.position.set((i - 1.5) * 0.28, 0.82, 0)
           g.add(tile.mesh)
           return tile
         })
         const dup = srcChars.map((ch, i) => {
-          const tile = makeTile(ch, { bg: '#064e3b', border: '#34d399', size: 0.22 })
-          tile.mesh.position.set((i - 1.5) * 0.26, 0.24, 0.12)
+          const tile = makeTile(ch, { bg: '#064e3b', border: '#34d399', size: 0.24 })
+          tile.mesh.position.set((i - 1.5) * 0.28, 0.24, 0.14)
           g.add(tile.mesh)
           return tile
         })
-        const beamMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 })
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.16, 0.55, 12), beamMat)
-        beam.position.set(0, 0.52, 0.06)
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.65 })
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.2, 0.6, 12), beamMat)
+        beam.position.set(0, 0.54, 0.07)
         g.add(beam)
-        return { src, dup, beam, beamMat }
+        const sparks = createSparkBurst(g, 0x22d3ee, 10)
+        const badge = createActionBadge('CLON malloc() 🧬', { bg: '#083344', border: '#22d3ee', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 1.2, 0)
+        g.add(badge.mesh)
+        return { src, dup, beam, beamMat, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        if (rig.loaded && rig.head) rig.head.rotation.y = t * 1.4
+        applyComicBob(rig, t, { amp: 0.055, speed: 6.0, squash: 0.08, tilt: 0.06 })
+        if (rig.loaded && rig.head) rig.head.rotation.y = t * 2.6
         const s = smoothstep(p)
-        st.beam.visible = phaseIdx >= 1
-        st.beamMat.opacity = phaseIdx >= 1 ? 0.35 + Math.sin(t * 10) * 0.2 : 0
+        st.beam.visible = true
+        st.beamMat.opacity = phaseIdx >= 1 ? 0.45 + Math.sin(t * 14) * 0.3 : 0.18 + Math.sin(t * 6) * 0.1
+        st.beam.scale.x = 1 + Math.sin(t * 12) * 0.18
         st.src.forEach((tile, i) => {
           tile.setHighlight(phaseIdx === 0 && i === Math.floor(p * 4))
-          tile.mesh.position.y = 0.78 + Math.sin(t * 3 + i) * 0.02
+          tile.mesh.position.y = 0.82 + Math.sin(t * 4.5 + i) * 0.04
         })
         st.dup.forEach((tile, i) => {
-          const ready = phaseIdx === 2 ? Math.max(0.01, Math.min(1, s * 4 - i * 0.75)) : phaseIdx === 1 ? 0.32 : 0.01
+          const ready = phaseIdx === 2 ? Math.max(0.1, Math.min(1.12, s * 4 - i * 0.7)) : phaseIdx === 1 ? 0.42 + Math.sin(t * 8 + i) * 0.08 : 0.15
           tile.mesh.scale.setScalar(ready)
+          tile.mesh.position.y = 0.24 + Math.sin(t * 5 + i) * 0.04
           tile.setHighlight(phaseIdx === 2 && ready > 0.7)
         })
+        st.sparks.update(t, { cx: 0, cy: 0.32, cz: 0.14, radius: 0.48, active: phaseIdx >= 1 ? 1.15 : 0.45 })
+        st.badge.setText(phaseIdx === 0 ? 'len + 1 bytes' : phaseIdx === 1 ? 'malloc(len+1) ⚡' : '¡CLON EN HEAP! 🧬')
+        st.badge.mesh.position.y = 1.2 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 9. ft_strpbrk: el Pescador sobre la pecera pesca 'o' de "code" con anzuelo brillante
+    // 9. ft_strpbrk: pescador da un tirón y saca 'o' de la pecera con salpicaduras y ondas de agua
     ft_strpbrk: {
       setup(root) {
         const g = new THREE.Group()
-        // Justo delante/dentro de la pecera debajo del pescador
         g.position.set(0, -0.78, 0.78)
         root.add(g)
         const letters = ['c', 'o', 'd', 'e']
@@ -1236,150 +1300,187 @@ export function createSalonAnimators() {
           const tile = makeTile(ch, {
             bg: isMatch ? '#0e7490' : '#1e293b',
             border: isMatch ? '#22d3ee' : '#64748b',
-            size: 0.3,
+            size: 0.32,
           })
-          tile.mesh.position.set((i - 1.5) * 0.36, 0, 0)
+          tile.mesh.position.set((i - 1.5) * 0.37, 0, 0)
           g.add(tile.mesh)
           return { tile, isMatch }
         })
         const lineMat = new THREE.MeshBasicMaterial({ color: 0xfef08a })
-        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.35, 8), lineMat)
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.4, 8), lineMat)
         line.position.set(-0.18, 0.78, 0)
         g.add(line)
-        return { fish, line }
+        const splash = createShockRing(g, 0x38bdf8, 2)
+        const sparks = createSparkBurst(g, 0x38bdf8, 8)
+        const badge = createActionBadge('¡PESCA "o"! 🎣', { bg: '#083344', border: '#22d3ee', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 1.15, 0)
+        g.add(badge.mesh)
+        return { fish, line, splash, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.025, 2.2)
+        applyComicBob(rig, t, { amp: 0.055, speed: 4.4, squash: 0.075, tilt: 0.06 })
         const reel = phaseIdx === 1 ? smoothstep(p) : phaseIdx === 2 ? 1 : 0
         if (rig.loaded && rig.armR) {
-          rig.armR.rotation.x = rig.rest.armRRot.x - reel * 0.42 + Math.sin(t * 2.5) * 0.08
+          rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) - reel * 0.62 + Math.sin(t * 4.5) * 0.14
         }
-        st.line.position.y = 0.78 + reel * 0.25
+        st.line.position.y = 0.78 + reel * 0.32
         st.fish.forEach((f, i) => {
-          const baseY = Math.sin(t * 2.8 + i * 1.1) * 0.08
-          const lift = f.isMatch ? reel * 0.42 : 0
+          const baseY = Math.sin(t * 3.8 + i * 1.2) * 0.1
+          const lift = f.isMatch ? reel * 0.52 : 0
           f.tile.mesh.position.y = baseY + lift
+          f.tile.mesh.rotation.z = f.isMatch && reel > 0.2 ? Math.sin(t * 14) * 0.24 : 0
           f.tile.setHighlight(phaseIdx >= 1 && i >= 1)
         })
+        st.splash.update(t, { cx: -0.18, cy: 0.14, cz: 0, active: phaseIdx >= 1 ? 1.05 : 0.45, maxScale: 1.6, flat: true })
+        st.sparks.update(t, { cx: -0.18, cy: 0.25 + reel * 0.3, cz: 0.1, radius: 0.32, active: phaseIdx >= 1 ? 1.1 : 0.4 })
+        st.badge.setText(phaseIdx === 0 ? 'Busca 1er match...' : 'return "ode" 🎣')
+        st.badge.mesh.position.y = 1.15 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 10. ft_strrev: dos manos intercambian H↔O y E↔L in-place
+    // 10. ft_strrev: manos aplauden hacia dentro (usando rig.rest) volteando H↔O y E↔L en grandes arcos
     ft_strrev: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 0.62, 0.56)
+        g.position.set(0, 0.62, 0.58)
         root.add(g)
         const letters = ['H', 'E', 'L', 'L', 'O']
         const tiles = letters.map((ch, i) => {
-          const tile = makeTile(ch, { bg: '#1e1b4b', border: '#818cf8', size: 0.25 })
-          tile.mesh.position.set((i - 2) * 0.29, 0, 0)
+          const tile = makeTile(ch, { bg: '#1e1b4b', border: '#818cf8', size: 0.27 })
+          tile.mesh.position.set((i - 2) * 0.3, 0, 0)
           g.add(tile.mesh)
           return tile
         })
-        return { tiles }
+        const sparks = createSparkBurst(g, 0x818cf8, 8)
+        const badge = createActionBadge('SWAP IN-PLACE ↔', { bg: '#1e1b4b', border: '#818cf8', width: 1.0, height: 0.26 })
+        badge.mesh.position.set(0, 0.68, 0)
+        g.add(badge.mesh)
+        return { tiles, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
+        applyComicBob(rig, t, { amp: 0.055, speed: 5.0, squash: 0.08, tilt: 0.06 })
         const s = smoothstep(p)
         const s04 = phaseIdx === 0 ? 0 : phaseIdx === 1 ? s : 1
         const s13 = phaseIdx < 2 ? 0 : s
         if (rig.loaded && rig.armL && rig.armR) {
-          const inward = phaseIdx === 2 ? 0.22 : phaseIdx === 1 ? 0.08 : 0
-          rig.armL.position.x = -0.56 + inward
-          rig.armR.position.x = 0.56 - inward
-          rig.armL.rotation.z = Math.sin(t * 3) * 0.14
-          rig.armR.rotation.z = -Math.sin(t * 3) * 0.14
+          const inward = phaseIdx === 2 ? 0.22 : phaseIdx === 1 ? 0.1 : Math.abs(Math.sin(t * 3.5)) * 0.06
+          rig.armL.position.x = (rig.rest.armLPos?.x ?? -0.56) + inward
+          rig.armR.position.x = (rig.rest.armRPos?.x ?? 0.56) - inward
+          rig.armL.rotation.z = (rig.rest.armLRot?.z ?? 0) + Math.sin(t * 5) * 0.22
+          rig.armR.rotation.z = (rig.rest.armRRot?.z ?? 0) - Math.sin(t * 5) * 0.22
         }
-        const x0 = -0.58 + s04 * 1.16
-        const x4 = 0.58 - s04 * 1.16
-        const arc04 = phaseIdx === 1 ? Math.sin(s * Math.PI) * 0.3 : 0
-        st.tiles[0].mesh.position.set(x0, arc04, 0.04)
-        st.tiles[4].mesh.position.set(x4, -arc04, 0.04)
+        const x0 = -0.6 + s04 * 1.2
+        const x4 = 0.6 - s04 * 1.2
+        const arc04 = phaseIdx === 1 ? Math.sin(s * Math.PI) * 0.42 : 0
+        st.tiles[0].mesh.position.set(x0, arc04, 0.06)
+        st.tiles[0].mesh.rotation.z = phaseIdx === 1 ? s * Math.PI * 2 : 0
+        st.tiles[4].mesh.position.set(x4, -arc04, 0.06)
+        st.tiles[4].mesh.rotation.z = phaseIdx === 1 ? -s * Math.PI * 2 : 0
 
-        const x1 = -0.29 + s13 * 0.58
-        const x3 = 0.29 - s13 * 0.58
-        const arc13 = phaseIdx === 2 ? Math.sin(s * Math.PI) * 0.26 : 0
-        st.tiles[1].mesh.position.set(x1, arc13, 0.04)
-        st.tiles[3].mesh.position.set(x3, -arc13, 0.04)
-        st.tiles[2].mesh.position.set(0, Math.sin(t * 3) * 0.03, 0)
+        const x1 = -0.3 + s13 * 0.6
+        const x3 = 0.3 - s13 * 0.6
+        const arc13 = phaseIdx === 2 ? Math.sin(s * Math.PI) * 0.34 : 0
+        st.tiles[1].mesh.position.set(x1, arc13, 0.06)
+        st.tiles[3].mesh.position.set(x3, -arc13, 0.06)
+        st.tiles[2].mesh.position.set(0, Math.sin(t * 5) * 0.05, 0)
 
         st.tiles[0].setHighlight(phaseIdx === 1)
         st.tiles[4].setHighlight(phaseIdx === 1)
         st.tiles[1].setHighlight(phaseIdx === 2)
         st.tiles[3].setHighlight(phaseIdx === 2)
+        st.sparks.update(t, { cx: 0, cy: 0.14, cz: 0.12, radius: 0.48, active: phaseIdx >= 1 ? 1.05 : 0.45 })
+        st.badge.setText(phaseIdx === 0 ? 'i=0, j=len-1' : phaseIdx === 1 ? 'SWAP H ↔ O !' : 'HELLO → OLLEH ✓')
+        st.badge.mesh.position.y = 0.68 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 11. inter: el Búho sella la intersección de dos aros Venn
+    // 11. inter: búho sella con chispas la intersección de dos aros Venn girando a tope
     inter: {
       setup(root) {
         const g = new THREE.Group()
         g.position.set(0, 0.26, 0.58)
         root.add(g)
         const ringL = new THREE.Mesh(
-          new THREE.TorusGeometry(0.32, 0.025, 10, 24),
-          new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.45 })
+          new THREE.TorusGeometry(0.34, 0.032, 10, 24),
+          new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.7 })
         )
         ringL.position.set(-0.2, 0.18, 0)
         const ringR = new THREE.Mesh(
-          new THREE.TorusGeometry(0.32, 0.025, 10, 24),
-          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.45 })
+          new THREE.TorusGeometry(0.34, 0.032, 10, 24),
+          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.7 })
         )
         ringR.position.set(0.2, 0.18, 0)
         g.add(ringL, ringR)
 
         const out = ['p', 'a', 'd', 'n'].map((ch, i) => {
-          const tile = makeTile(ch, { bg: '#064e3b', border: '#fbbf24', size: 0.22 })
-          tile.mesh.position.set((i - 1.5) * 0.25, 0.62, 0.05)
+          const tile = makeTile(ch, { bg: '#064e3b', border: '#fbbf24', size: 0.25 })
+          tile.mesh.position.set((i - 1.5) * 0.28, 0.66, 0.06)
           g.add(tile.mesh)
           return tile
         })
-        return { ringL, ringR, out }
+        const sparks = createSparkBurst(g, 0xfbbf24, 8)
+        const badge = createActionBadge('A ∩ B SIN REP 🦉', { bg: '#022c22', border: '#fbbf24', width: 0.98, height: 0.26 })
+        badge.mesh.position.set(0, 1.06, 0)
+        g.add(badge.mesh)
+        return { ringL, ringR, out, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.022, 2.5)
+        applyComicBob(rig, t, { amp: 0.055, speed: 5.0, squash: 0.08, tilt: 0.06 })
         if (rig.loaded && rig.armR) {
-          const stamp = phaseIdx === 1 ? Math.abs(Math.sin(p * Math.PI * 4)) * 0.55 : 0
-          rig.armR.rotation.x = rig.rest.armRRot.x - stamp
+          const stamp = phaseIdx === 1 ? Math.abs(Math.sin(p * Math.PI * 5)) * 0.72 : Math.abs(Math.sin(t * 3.5)) * 0.2
+          rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) - stamp
         }
-        st.ringL.rotation.z = t * 0.5
-        st.ringR.rotation.z = -t * 0.5
+        st.ringL.rotation.z = t * 1.8
+        st.ringR.rotation.z = -t * 1.8
+        st.ringL.rotation.y = Math.sin(t * 2.5) * 0.25
+        st.ringR.rotation.y = -Math.sin(t * 2.5) * 0.25
         st.out.forEach((tile, i) => {
-          const show = phaseIdx === 2 ? 1 : phaseIdx === 1 ? (p * 4 > i ? 1 : 0.15) : 0.15
+          const show = phaseIdx === 2 ? 1.12 : phaseIdx === 1 ? (p * 4 > i ? 1.1 : 0.25) : 0.35
           tile.mesh.scale.setScalar(show)
+          tile.mesh.position.y = 0.66 + (show > 0.8 ? Math.abs(Math.sin(t * 6 + i)) * 0.08 : 0)
           tile.setHighlight(show > 0.8)
         })
+        st.sparks.update(t, { cx: 0, cy: 0.24, cz: 0.1, radius: 0.38, active: phaseIdx >= 1 ? 1.05 : 0.45 })
+        st.badge.setText(phaseIdx === 0 ? 'seen[256] = 0' : '¡SELLA A ∩ B! 🦉')
+        st.badge.mesh.position.y = 1.06 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 12. is_power_of_2: 8 bombillas binarias, solo 1 encendida para n=8 vs 2 para n=6
+    // 12. is_power_of_2: 8 bombillas binarias laten con ondas: 1 sola en n=8 (✓) vs 2 rojas en n=6 (✗)
     is_power_of_2: {
       setup(root) {
         const g = new THREE.Group()
         g.position.set(0, 1.05, 0.56)
         root.add(g)
         const bulbs = Array.from({ length: 8 }, (_, i) => {
-          const b = makeBitBulb(0, (i - 3.5) * 0.2, 0.18, 0, 0.072)
+          const b = makeBitBulb(0, (i - 3.5) * 0.21, 0.18, 0, 0.08)
           g.add(b.group)
           return b
         })
-        const badge = makeTile('8 = 2³', { bg: '#064e3b', border: '#34d399', size: 0.34 })
-        badge.mesh.position.set(0, 0.52, 0)
+        const badge = createActionBadge('8 = 2³ (1 BIT) ✓', { bg: '#052e16', border: '#34d399', width: 1.04, height: 0.28 })
+        badge.mesh.position.set(0, 0.62, 0)
         g.add(badge.mesh)
-        return { bulbs, badge }
+        const rings = createShockRing(g, 0xfbbf24, 2)
+        return { bulbs, badge, rings }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.028, 2.4)
-        if (rig.loaded && rig.armR) rig.armR.rotation.x = rig.rest.armRRot.x + Math.sin(t * 2.8) * 0.16
-        const bits = phaseIdx === 2 ? [0, 0, 0, 0, 0, 1, 1, 0] : [0, 0, 0, 0, 1, 0, 0, 0]
-        const col = phaseIdx === 2 ? 0xef4444 : 0xfbbf24
-        st.bulbs.forEach((b, i) => b.setLit(bits[i] === 1, col, col))
-        st.badge.setHighlight(phaseIdx === 1)
-        st.badge.mesh.position.y = 0.52 + Math.sin(t * 3.2) * 0.03
+        const isBad = phaseIdx === 2
+        applyComicBob(rig, t, { amp: 0.055, speed: isBad ? 9.0 : 4.5, squash: 0.08, tilt: isBad ? 0.11 : 0.05 })
+        if (rig.loaded && rig.armR) rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) + Math.sin(t * 4.5) * 0.3
+        const bits = isBad ? [0, 0, 0, 0, 0, 1, 1, 0] : [0, 0, 0, 0, 1, 0, 0, 0]
+        const col = isBad ? 0xef4444 : 0xfbbf24
+        st.bulbs.forEach((b, i) => {
+          const lit = bits[i] === 1
+          b.setLit(lit, col, col)
+          b.group.position.y = 0.18 + (lit ? Math.abs(Math.sin(t * 8 + i)) * 0.1 : 0)
+        })
+        st.rings.update(t, { cx: isBad ? 0.42 : 0.1, cy: 0.22, cz: -0.04, active: 1.0, maxScale: 1.5 })
+        st.badge.setText(isBad ? '6 = 0110 (2 BITS ✗)' : '8 = 1000 (1 BIT ✓)', isBad ? '#f87171' : '#34d399')
+        st.badge.mesh.position.y = 0.62 + Math.sin(t * 5) * 0.04
       },
     },
 
-    // 13. last_word: foco dorado del Detective ilumina la última palabra "42"
+    // 13. last_word: detective barre linterna dorada de derecha a izquierda sobre "42" con chispas
     last_word: {
       setup(root) {
         const g = new THREE.Group()
@@ -1391,123 +1492,163 @@ export function createSalonAnimators() {
           const tile = makeTile(ch, {
             bg: isLast ? '#78350f' : '#1e293b',
             border: isLast ? '#fbbf24' : '#64748b',
-            size: 0.25,
+            size: 0.27,
           })
-          tile.mesh.position.set((i - 2.5) * 0.28, 0.28, 0)
+          tile.mesh.position.set((i - 2.5) * 0.29, 0.28, 0)
           g.add(tile.mesh)
           return { tile, isLast }
         })
         const coneMat = new THREE.MeshBasicMaterial({
           color: 0xfef08a,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.32,
           side: THREE.DoubleSide,
         })
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.72, 16, 1, true), coneMat)
-        cone.position.set(0.28, 0.54, 0.05)
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.78, 16, 1, true), coneMat)
+        cone.position.set(0.28, 0.56, 0.06)
         g.add(cone)
-        return { tiles, cone, coneMat }
+        const sparks = createSparkBurst(g, 0xfef08a, 8)
+        const badge = createActionBadge('ÚLTIMA: "42" 🔦', { bg: '#451a03', border: '#fbbf24', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 1.05, 0)
+        g.add(badge.mesh)
+        return { tiles, cone, coneMat, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.02, 2.3)
-        const scanX = phaseIdx === 0 ? 0.7 : phaseIdx === 1 ? 0.7 - smoothstep(p) * 0.42 : 0.28
+        applyComicBob(rig, t, { amp: 0.05, speed: 4.4, squash: 0.075, tilt: 0.06 })
+        const scanX = phaseIdx === 0 ? 0.72 + Math.sin(t * 4) * 0.08 : phaseIdx === 1 ? 0.72 - smoothstep(p) * 0.44 : 0.28
         st.cone.position.x = scanX
-        st.coneMat.opacity = phaseIdx === 2 ? 0.34 + Math.sin(t * 5) * 0.08 : 0.2
-        if (rig.loaded && rig.armR) rig.armR.rotation.y = rig.rest.armRRot.y + scanX * 0.45
+        st.coneMat.opacity = phaseIdx === 2 ? 0.44 + Math.sin(t * 8) * 0.12 : 0.26
+        if (rig.loaded && rig.armR) rig.armR.rotation.y = (rig.rest.armRRot?.y ?? 0) + scanX * 0.65
         st.tiles.forEach((item, i) => {
-          item.tile.setHighlight(phaseIdx === 2 && item.isLast)
-          item.tile.mesh.position.y = 0.28 + (phaseIdx === 2 && item.isLast ? 0.12 + Math.sin(t * 4 + i) * 0.03 : 0)
+          const lit = phaseIdx === 2 && item.isLast
+          item.tile.setHighlight(lit)
+          item.tile.mesh.position.y = 0.28 + (lit ? 0.18 + Math.abs(Math.sin(t * 7 + i)) * 0.08 : Math.sin(t * 3 + i) * 0.025)
+          item.tile.mesh.scale.setScalar(lit ? 1.18 : 0.9)
         })
+        st.sparks.update(t, { cx: scanX, cy: 0.38, cz: 0.12, radius: 0.34, active: phaseIdx === 2 ? 1.1 : 0.5 })
+        st.badge.setText(phaseIdx === 0 ? 'Salta ␣ finales' : phaseIdx === 1 ? 'Retrocede ←' : '¡AQUI! "42" 🔦')
+        st.badge.mesh.position.y = 1.05 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 14. print_bits: 8 bombillas binarias barridas de bit 7 a bit 0 sobre la radio (42 = 00101010)
+    // 14. print_bits: radio baila al ritmo disparando cursor dorado de bit 7 a bit 0 sobre 00101010
     print_bits: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 1.02, 0.36)
+        g.position.set(0, 1.04, 0.4)
         root.add(g)
         const bits = [0, 0, 1, 0, 1, 0, 1, 0]
         const bulbs = bits.map((v, i) => {
-          const b = makeBitBulb(v, (i - 3.5) * 0.19, 0.16, 0, 0.07)
+          const b = makeBitBulb(v, (i - 3.5) * 0.2, 0.18, 0, 0.078)
           g.add(b.group)
           return { b, v }
         })
-        const cursor = makeGlowOrb(0.055, 0xfbbf24, 0xf59e0b)
+        const cursor = makeGlowOrb(0.075, 0xfbbf24, 0xf59e0b)
         g.add(cursor)
-        return { bulbs, cursor }
+        const rings = createShockRing(g, 0x22d3ee, 2)
+        const badge = createActionBadge('(n >> i) & 1 📻', { bg: '#083344', border: '#22d3ee', width: 0.98, height: 0.26 })
+        badge.mesh.position.set(0, 0.68, 0)
+        g.add(badge.mesh)
+        return { bulbs, cursor, rings, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        if (rig.loaded && rig.head) rig.head.rotation.z = Math.sin(t * 4) * 0.08
+        applyComicBob(rig, t, { amp: 0.06, speed: 6.2, squash: 0.09, tilt: 0.08 })
+        if (rig.loaded && rig.head) rig.head.rotation.z = Math.sin(t * 7) * 0.14
         const curIdx = phaseIdx === 0 ? Math.min(3, Math.floor(p * 4)) : phaseIdx === 1 ? 4 + Math.min(3, Math.floor(p * 4)) : 7
         st.bulbs.forEach((item, i) => {
           const revealed = phaseIdx === 2 || i <= curIdx
           item.b.setLit(revealed && item.v === 1, 0x22d3ee, 0x06b6d4)
+          item.b.group.position.y = 0.18 + (i === curIdx ? 0.1 : 0)
         })
-        st.cursor.position.set((curIdx - 3.5) * 0.19, 0.34 + Math.sin(t * 6) * 0.02, 0.02)
+        const cx = (curIdx - 3.5) * 0.2
+        st.cursor.position.set(cx, 0.42 + Math.sin(t * 9) * 0.04, 0.04)
+        st.rings.update(t, { cx, cy: 0.22, cz: -0.02, active: 0.95, maxScale: 1.3 })
+        st.badge.setText(phaseIdx === 2 ? '42 = 00101010 📻' : `bit ${7 - curIdx} → >> ${7 - curIdx}`)
+        st.badge.mesh.position.y = 0.68 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 15. reverse_bits: péndulo real oscila y los 8 bits se invierten (00100110 → 01100100)
+    // 15. reverse_bits: péndulo oscila con chispas transfiriendo los 8 bits en espejo diagonal
     reverse_bits: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 1.24, 0.38)
+        g.position.set(0, 1.24, 0.4)
         root.add(g)
         const inBits = [0, 0, 1, 0, 0, 1, 1, 0]
         const outBits = [...inBits].reverse()
         const topRow = inBits.map((v, i) => {
-          const b = makeBitBulb(v, (i - 3.5) * 0.17, 0.28, 0, 0.058)
+          const b = makeBitBulb(v, (i - 3.5) * 0.18, 0.3, 0, 0.065)
           g.add(b.group)
           return { b, v }
         })
         const botRow = outBits.map((v, i) => {
-          const b = makeBitBulb(0, (i - 3.5) * 0.17, -0.02, 0.06, 0.058)
+          const b = makeBitBulb(0, (i - 3.5) * 0.18, -0.02, 0.06, 0.065)
           g.add(b.group)
           return { b, v }
         })
-        return { topRow, botRow }
+        const sparks = createSparkBurst(g, 0x34d399, 8)
+        const badge = createActionBadge('ESPEJO 8 BITS 🔄', { bg: '#022c22', border: '#34d399', width: 0.98, height: 0.26 })
+        badge.mesh.position.set(0, 0.68, 0)
+        g.add(badge.mesh)
+        return { topRow, botRow, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        if (rig.loaded && rig.armR) rig.armR.rotation.z = Math.sin(t * 4.2) * 0.38
-        if (rig.loaded && rig.head) rig.head.rotation.z = t * 1.4
+        applyComicBob(rig, t, { amp: 0.05, speed: 5.0, squash: 0.075, tilt: 0.07 })
+        if (rig.loaded && rig.armR) rig.armR.rotation.z = (rig.rest.armRRot?.z ?? 0) + Math.sin(t * 6.5) * 0.52
+        if (rig.loaded && rig.head) rig.head.rotation.z = t * 2.8
         const doneCount = phaseIdx === 0 ? Math.floor(p * 4) + 1 : phaseIdx === 1 ? 4 + Math.floor(p * 4) + 1 : 8
         st.topRow.forEach((item, i) => {
           const active = i === 8 - doneCount
           item.b.setLit(item.v === 1, active ? 0xfbbf24 : 0x60a5fa, active ? 0xf59e0b : 0x3b82f6)
+          item.b.group.position.y = 0.3 + (active ? 0.08 : 0)
         })
         st.botRow.forEach((item, i) => {
           const ready = i < doneCount
           item.b.setLit(ready && item.v === 1, 0x34d399, 0x10b981)
+          item.b.group.position.y = -0.02 + (i === doneCount - 1 ? 0.08 : 0)
         })
+        st.sparks.update(t, { cx: ((doneCount - 1) - 3.5) * 0.18, cy: 0.14, cz: 0.08, radius: 0.3, active: 1.0 })
+        st.badge.setText(phaseIdx === 2 ? '¡8 BITS AL REVÉS!' : 'res = res<<1 | b&1')
+        st.badge.mesh.position.y = 0.68 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 16. swap_bits: aspas giratorias del ventilador cruzan los 2 nibbles de 4 bits 180°
+    // 16. swap_bits: ventilador turbo gira a toda máquina con remolino y ondas intercambiando 0100 ↔ 0001
     swap_bits: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 0.84, 0.56)
+        g.position.set(0, 0.86, 0.58)
         root.add(g)
-        const hi = makeTile('0100', { bg: '#991b1b', border: '#fb7185', size: 0.34 })
-        const lo = makeTile('0001', { bg: '#0e7490', border: '#22d3ee', size: 0.34 })
+        const hi = makeTile('0100', { bg: '#991b1b', border: '#fb7185', size: 0.36 })
+        const lo = makeTile('0001', { bg: '#0e7490', border: '#22d3ee', size: 0.36 })
         g.add(hi.mesh, lo.mesh)
-        return { hi, lo }
+        const rings = createShockRing(g, 0x22d3ee, 2)
+        const sparks = createSparkBurst(g, 0xfb7185, 8)
+        const badge = createActionBadge('<< 4 | >> 4 🌀', { bg: '#083344', border: '#22d3ee', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 0.64, 0)
+        g.add(badge.mesh)
+        return { hi, lo, rings, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        if (rig.loaded && rig.head) {
-          rig.head.rotation.z = t * (phaseIdx === 1 ? 7.5 : 2.6)
-        }
-        const ang = phaseIdx === 0 ? 0 : phaseIdx === 1 ? smoothstep(p) * Math.PI : Math.PI
-        const r = 0.48
-        st.hi.mesh.position.set(-Math.cos(ang) * r, Math.sin(ang) * r * 0.62, 0.04)
-        st.lo.mesh.position.set(Math.cos(ang) * r, -Math.sin(ang) * r * 0.62, 0.04)
+        const spinning = phaseIdx === 1
+        applyComicBob(rig, t, { amp: 0.055, speed: spinning ? 10.0 : 4.5, squash: 0.085, tilt: 0.07 })
+        if (rig.loaded && rig.head) rig.head.rotation.z = t * (spinning ? 13.0 : 4.5)
+        const ang = phaseIdx === 0 ? Math.sin(t * 3) * 0.18 : spinning ? smoothstep(p) * Math.PI : Math.PI + Math.sin(t * 3) * 0.12
+        const r = 0.5
+        st.hi.mesh.position.set(-Math.cos(ang) * r, Math.sin(ang) * r * 0.68, Math.sin(ang) * 0.16)
+        st.lo.mesh.position.set(Math.cos(ang) * r, -Math.sin(ang) * r * 0.68, -Math.sin(ang) * 0.16)
+        st.hi.mesh.rotation.z = -ang
+        st.lo.mesh.rotation.z = -ang
         st.hi.setHighlight(phaseIdx >= 1)
         st.lo.setHighlight(phaseIdx >= 1)
+        st.rings.update(t, { cx: 0, cy: 0, cz: -0.06, active: spinning ? 1.15 : 0.5, maxScale: 2.0, speed: spinning ? 1.8 : 0.9 })
+        st.sparks.update(t, { cx: 0, cy: 0, cz: 0.08, radius: 0.52, active: spinning ? 1.15 : 0.55 })
+        st.badge.setText(phaseIdx === 0 ? '2 nibbles (4+4)' : spinning ? '¡TURBO SWAP 180°!' : '0001 | 0100 ✓')
+        st.badge.mesh.position.y = 0.64 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 17. union: el Jardinero riega y brotan flores únicas z, p, a, d, q
+    // 17. union: jardinero salpica gotas de agua haciendo brotar y bailar flores únicas z, p, a, d, q
     union: {
       setup(root) {
         const g = new THREE.Group()
@@ -1516,48 +1657,56 @@ export function createSalonAnimators() {
         const chars = ['z', 'p', 'a', 'd', 'q']
         const flowers = chars.map((ch, i) => {
           const stem = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.02, 0.025, 0.38, 8),
-            new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 })
+            new THREE.CylinderGeometry(0.022, 0.028, 0.42, 8),
+            new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.45 })
           )
-          stem.position.set((i - 2) * 0.28, 0.19, 0)
+          stem.position.set((i - 2) * 0.3, 0.21, 0)
           const tile = makeTile(ch, {
             bg: i === 4 ? '#065f46' : '#14532d',
             border: i === 4 ? '#fbbf24' : '#4ade80',
-            size: 0.24,
+            size: 0.26,
           })
-          tile.mesh.position.set((i - 2) * 0.28, 0.48, 0)
+          tile.mesh.position.set((i - 2) * 0.3, 0.52, 0)
           g.add(stem, tile.mesh)
           return { stem, tile }
         })
-        return { flowers }
+        const drops = createSparkBurst(g, 0x38bdf8, 8)
+        const badge = createActionBadge('A ∪ B ÚNICOS 🌱', { bg: '#052e16', border: '#4ade80', width: 0.98, height: 0.26 })
+        badge.mesh.position.set(0, 0.98, 0)
+        g.add(badge.mesh)
+        return { flowers, drops, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.025, 2.4)
+        applyComicBob(rig, t, { amp: 0.055, speed: 4.5, squash: 0.075, tilt: 0.06 })
         if (rig.loaded && rig.armR) {
-          rig.armR.rotation.x = rig.rest.armRRot.x - (phaseIdx < 2 ? 0.42 + Math.sin(t * 4) * 0.12 : 0.1)
+          rig.armR.rotation.x = (rig.rest.armRRot?.x ?? 0) - (phaseIdx < 2 ? 0.52 + Math.sin(t * 6.5) * 0.18 : 0.15)
         }
         const s = smoothstep(p)
         st.flowers.forEach((f, i) => {
           const grow =
             phaseIdx === 0
               ? i < 4
-                ? Math.max(0.05, Math.min(1, s * 4 - i * 0.7))
-                : 0.05
+                ? Math.max(0.1, Math.min(1, s * 4 - i * 0.65))
+                : 0.1
               : phaseIdx === 1
               ? i < 4
                 ? 1
-                : Math.max(0.05, s)
+                : Math.max(0.1, s)
               : 1
           f.stem.scale.y = grow
-          f.stem.position.y = 0.19 * grow
-          f.tile.mesh.scale.setScalar(grow)
-          f.tile.mesh.position.y = 0.48 * grow + Math.sin(t * 3 + i) * 0.02
+          f.stem.position.y = 0.21 * grow
+          f.tile.mesh.scale.setScalar(grow * 1.06)
+          f.tile.mesh.position.y = 0.52 * grow + Math.sin(t * 5 + i) * 0.045
+          f.tile.mesh.rotation.z = Math.sin(t * 4 + i) * 0.16
           f.tile.setHighlight(phaseIdx === 2 || (phaseIdx === 1 && i === 4))
         })
+        st.drops.update(t, { cx: 0, cy: 0.55, cz: 0.08, radius: 0.52, active: phaseIdx < 2 ? 1.05 : 0.45 })
+        st.badge.setText(phaseIdx === 0 ? 'Riega s1 (sin rep)' : phaseIdx === 1 ? 'Suma s2: +q 🌱' : '"zpadq" ✓')
+        st.badge.mesh.position.y = 0.98 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 18. wdmatch: huellas luminosas en la alfombra iluminan f → a → y en orden
+    // 18. wdmatch: huellas luminosas en la alfombra lanzan ondas turquesa encendiendo f → a → y en orden
     wdmatch: {
       setup(root) {
         const g = new THREE.Group()
@@ -1568,43 +1717,53 @@ export function createSalonAnimators() {
         const prints = letters.map((ch, i) => {
           const isHit = matchIndices.includes(i)
           const pad = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.12, 0.13, 0.03, 16),
+            new THREE.CylinderGeometry(0.13, 0.14, 0.035, 16),
             new THREE.MeshStandardMaterial({
               color: isHit ? 0x14b8a6 : 0x334155,
               emissive: isHit ? 0x14b8a6 : 0x0f172a,
-              emissiveIntensity: 0.25,
+              emissiveIntensity: 0.3,
             })
           )
-          pad.position.set((i - 2.5) * 0.28, 0.02, 0)
+          pad.position.set((i - 2.5) * 0.29, 0.02, 0)
           const tile = makeTile(ch, {
             bg: isHit ? '#134e4a' : '#1e293b',
             border: isHit ? '#2dd4bf' : '#64748b',
-            size: 0.23,
+            size: 0.25,
           })
-          tile.mesh.position.set((i - 2.5) * 0.28, 0.26, 0)
+          tile.mesh.position.set((i - 2.5) * 0.29, 0.28, 0)
           g.add(pad, tile.mesh)
           return { pad, tile, isHit }
         })
-        return { prints }
+        const rings = createShockRing(g, 0x2dd4bf, 2)
+        const badge = createActionBadge('f → a → y ✓ 👣', { bg: '#042f2e', border: '#2dd4bf', width: 0.96, height: 0.26 })
+        badge.mesh.position.set(0, 0.84, 0)
+        g.add(badge.mesh)
+        return { prints, rings, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.024, 2.4)
-        if (rig.loaded && rig.armR) rig.armR.rotation.y = Math.sin(t * 2.8) * 0.25
+        applyComicBob(rig, t, { amp: 0.055, speed: 4.8, squash: 0.075, tilt: 0.06 })
+        if (rig.loaded && rig.armR) rig.armR.rotation.y = (rig.rest.armRRot?.y ?? 0) + Math.sin(t * 4.5) * 0.4
         const progress = phaseIdx === 0 ? Math.floor(p * 6) : 6
+        let lastHitX = 0
         st.prints.forEach((pr, i) => {
           const lit = pr.isHit && (phaseIdx === 1 || i <= progress)
-          pr.pad.material.emissiveIntensity = lit ? 1.15 : 0.1
+          pr.pad.material.emissiveIntensity = lit ? 1.45 : 0.12
           pr.tile.setHighlight(lit)
-          pr.tile.mesh.position.y = 0.26 + (lit ? 0.1 + Math.sin(t * 4 + i) * 0.03 : 0)
+          pr.tile.mesh.position.y = 0.28 + (lit ? 0.16 + Math.abs(Math.sin(t * 6 + i)) * 0.06 : 0)
+          pr.tile.mesh.scale.setScalar(lit ? 1.15 : 0.84)
+          if (lit) lastHitX = (i - 2.5) * 0.29
         })
+        st.rings.update(t, { cx: lastHitX, cy: 0.05, cz: 0, active: 1.0, maxScale: 1.4, flat: true })
+        st.badge.setText(phaseIdx === 0 ? 'Sigue huellas...' : '¡COMPLETA "fay"! 👣')
+        st.badge.mesh.position.y = 0.84 + Math.sin(t * 4.5) * 0.04
       },
     },
 
-    // 19. snake_to_camel: tiza borra '_' en la pizarra y eleva 'I' y 'A' en camelCase
+    // 19. snake_to_camel: tiza pulveriza '_' en chispas y lanza 'I' y 'A' hacia arriba en camelCase
     snake_to_camel: {
       setup(root) {
         const g = new THREE.Group()
-        g.position.set(0, 0.92, 0.36)
+        g.position.set(0, 0.94, 0.38)
         root.add(g)
         const seq = ['h', 'e', 'r', 'e', '_', 'i', 's', '_', 'a']
         const tiles = seq.map((ch, i) => {
@@ -1613,30 +1772,39 @@ export function createSalonAnimators() {
           const tile = makeTile(isRaise ? ch.toUpperCase() : ch, {
             bg: isUnder ? '#991b1b' : isRaise ? '#0e7490' : '#1e293b',
             border: isUnder ? '#f87171' : isRaise ? '#fbbf24' : '#94a3b8',
-            size: 0.23,
+            size: 0.25,
           })
-          tile.mesh.position.set((i - 4) * 0.25, 0.18, 0)
+          tile.mesh.position.set((i - 4) * 0.26, 0.18, 0)
           g.add(tile.mesh)
           return { tile, isUnder, isRaise }
         })
-        return { tiles }
+        const sparks = createSparkBurst(g, 0xfbbf24, 8)
+        const badge = createActionBadge('BORRA _ → I, A 🐪', { bg: '#083344', border: '#fbbf24', width: 1.02, height: 0.26 })
+        badge.mesh.position.set(0, 0.72, 0)
+        g.add(badge.mesh)
+        return { tiles, sparks, badge }
       },
       update(st, phaseIdx, p, t, rig) {
-        idleBob(rig, t, 0.025, 2.6)
+        applyComicBob(rig, t, { amp: 0.055, speed: 5.5, squash: 0.08, tilt: 0.07 })
         if (rig.loaded && rig.armR) {
-          rig.armR.rotation.z = rig.rest.armRRot.z + Math.sin(t * 5) * 0.28
+          rig.armR.rotation.z = (rig.rest.armRRot?.z ?? 0) + Math.sin(t * 7.5) * 0.44
         }
         const erase = phaseIdx === 0 ? 0 : phaseIdx === 1 ? smoothstep(p) : 1
         st.tiles.forEach((item, i) => {
           if (item.isUnder) {
-            item.tile.mesh.scale.setScalar(Math.max(0.01, 1 - erase))
-            item.tile.mesh.rotation.z = erase * 1.4
+            item.tile.mesh.scale.setScalar(Math.max(0.02, 1 - erase * 0.96))
+            item.tile.mesh.position.y = 0.18 + erase * 0.45
+            item.tile.mesh.rotation.z = erase * 5.2
           } else {
-            const lift = item.isRaise ? erase * 0.22 : 0
-            item.tile.mesh.position.y = 0.18 + lift + Math.sin(t * 3 + i) * 0.02
+            const lift = item.isRaise ? erase * 0.28 : 0
+            item.tile.mesh.position.y = 0.18 + lift + Math.sin(t * 4.5 + i) * 0.04
+            item.tile.mesh.scale.setScalar(item.isRaise && erase > 0.35 ? 1.18 : 0.94)
             item.tile.setHighlight(item.isRaise && erase > 0.35)
           }
         })
+        st.sparks.update(t, { cx: 0.25, cy: 0.32, cz: 0.1, radius: 0.45, active: phaseIdx >= 1 ? 1.05 : 0.4 })
+        st.badge.setText(phaseIdx === 0 ? 'Detecta "_" ...' : phaseIdx === 1 ? '¡BORRA _ & c-32!' : '"hereIsA" ✓')
+        st.badge.mesh.position.y = 0.72 + Math.sin(t * 4.5) * 0.04
       },
     },
   }

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 import { COCINA_SCENES } from '../dioramas/cocinaScenes'
+import { SWAP_PHASES, createCocinaStationAnimators } from './cocinaAnimators'
 import {
   SALON_WORLD_MODEL_URL,
   SALON_STATIONS,
@@ -136,25 +137,6 @@ const HOUSE_OVERVIEW_CAM = {
   pitch: 0.62,
 }
 
-const SWAP_MINI_PHASES = [
-  {
-    id: 0,
-    label: 'tmp = *a',
-    code: 'tmp = *a; // guarda 42 (azul)',
-    caption: 'El Sapo Mago pasa el agua azul (42) de *a al vaso temporal tmp.',
-    duration: 2.8,
-    vars: [{ k: '*a', v: '42' }, { k: 'tmp', v: '42', accent: true }, { k: '*b', v: '7' }],
-  },
-  {
-    id: 1,
-    label: '*a = *b; *b = tmp',
-    code: '*a = *b; *b = tmp; // *a=7, *b=42',
-    caption: 'Mueve *b hacia *a y devuelve tmp hacia *b sin perder ningún valor.',
-    duration: 3.0,
-    vars: [{ k: '*a', v: '7', accent: true }, { k: '*b', v: '42', accent: true }],
-  },
-]
-
 const COCINA_HOUSE_STATIONS = [
   {
     id: 'ft_strlen', order: 1, locus: 'Nevera', character: 'Alien Elástico', accent: '#34d399',
@@ -165,10 +147,10 @@ const COCINA_HOUSE_STATIONS = [
   },
   {
     id: 'ft_swap', order: 2, locus: 'Fregadero', character: 'El Sapo Mago', accent: '#0ea5e9',
-    modelUrl: '/models/sapo_mago.glb', anchor: [-3.15, 1.0, -3.55], rotY: 0.5, scale: 0.62,
+    modelUrl: '/models/sapo_mago.glb', anchor: [-3.42, 1.0, -3.55], rotY: 0.62, scale: 0.62,
     markerY: 1.48, hitBox: { w: 2.2, h: 1.6, d: 1.6, y: 0.75 },
-    cam: { tx: -2.6, ty: 1.55, tz: -3.45, dist: 3.1, yaw: 0.2, pitch: 0.28 },
-    phases: SWAP_MINI_PHASES,
+    cam: { tx: -2.4, ty: 1.55, tz: -3.45, dist: 3.1, yaw: 0.16, pitch: 0.28 },
+    phases: SWAP_PHASES,
   },
   {
     id: 'ft_putstr', order: 3, locus: 'Ventana · Tele', character: 'La Tele', accent: '#38bdf8',
@@ -365,56 +347,6 @@ function createStationMarker(st) {
     sprite.scale.set(active ? 1.42 : 1.16, active ? 0.36 : 0.3, 1)
   }
   return { sprite, setActive }
-}
-
-/** Animador ligero para los 12 personajes de la Cocina dentro de la Casa Completa. */
-function createCocinaHouseAnimators() {
-  const makeSimpleBob = (extra) => ({
-    setup(root) {
-      if (!extra) return {}
-      return extra(root)
-    },
-    update(st, phaseIdx, p, t, rig) {
-      if (rig.loaded && rig.body) {
-        rig.body.position.y = rig.rest.bodyPos.y + Math.sin(t * 2.8) * 0.032
-      }
-      if (rig.loaded && rig.armR) {
-        rig.armR.rotation.z = rig.rest.armRRot.z + Math.sin(t * 3.6) * 0.25
-      }
-      if (rig.loaded && rig.head) {
-        rig.head.rotation.y = rig.rest.headRot.y + Math.sin(t * 2.0) * 0.14
-      }
-      if (st.vessels) {
-        const swap = phaseIdx === 1 ? 1 : 0
-        st.vessels[0].material.color.setHex(swap ? 0xf59e0b : 0x0ea5e9)
-        st.vessels[2].material.color.setHex(swap ? 0x0ea5e9 : 0xf59e0b)
-        st.vessels[1].position.y = 0.22 + Math.sin(t * 3.2) * 0.06
-      }
-    },
-  })
-
-  const swapExtra = (root) => {
-    const g = new THREE.Group()
-    g.position.set(0.95, 0.06, 0.35)
-    root.add(g)
-    const colors = [0x0ea5e9, 0x38bdf8, 0xf59e0b]
-    const vessels = colors.map((col, i) => {
-      const m = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.12, 0.34, 16),
-        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.16 })
-      )
-      m.position.set((i - 1) * 0.42, 0.18, 0)
-      g.add(m)
-      return m
-    })
-    return { vessels }
-  }
-
-  const map = {}
-  COCINA_HOUSE_STATIONS.forEach((s) => {
-    map[s.id] = makeSimpleBob(s.id === 'ft_swap' ? swapExtra : null)
-  })
-  return map
 }
 
 function detectCurrentRoom(x, z) {
@@ -704,9 +636,9 @@ export default function CasaCompletaWorld3D({
       scene.add(sign)
     })
 
-    // Animadores por sala
+    // Animadores completos y absurdos para las 4 salas (56 escenas vivas)
     const animatorsByRoom = {
-      cocina: createCocinaHouseAnimators(),
+      cocina: createCocinaStationAnimators(roomGroups.cocina),
       salon: createSalonAnimators(),
       dormitorio: createDormitorioAnimators(),
       garaje: createGarajeAnimators(),
@@ -715,6 +647,7 @@ export default function CasaCompletaWorld3D({
 
     const stationRuntimes = []
     const interactiveMeshes = []
+    const clonedMaterials = []
 
     ALL_HOUSE_STATIONS.forEach((st) => {
       const rg = roomGroups[st.roomId]
@@ -733,12 +666,21 @@ export default function CasaCompletaWorld3D({
         head: null,
         armL: null,
         armR: null,
+        eyelids: [],
+        wandStar: null,
+        wandLight: null,
+        extra: {},
         rest: {
           bodyPos: new THREE.Vector3(),
           bodyRot: new THREE.Euler(),
+          bodyScale: new THREE.Vector3(1, 1, 1),
+          headPos: new THREE.Vector3(),
           headRot: new THREE.Euler(),
+          armLPos: new THREE.Vector3(),
           armLRot: new THREE.Euler(),
+          armRPos: new THREE.Vector3(),
           armRRot: new THREE.Euler(),
+          lidX: [],
         },
       }
 
@@ -816,6 +758,10 @@ export default function CasaCompletaWorld3D({
             if (obj.isMesh && obj.visible) {
               obj.castShadow = false
               obj.receiveShadow = true
+              if (obj.name?.startsWith('mw_glow_glass') && obj.material) {
+                obj.material = obj.material.clone()
+                clonedMaterials.push(obj.material)
+              }
             }
           })
           actorClone.updateMatrixWorld(true)
@@ -837,18 +783,39 @@ export default function CasaCompletaWorld3D({
             rig.head = findByPrefix(actorClone, 'frog_head')
             rig.armL = findByPrefix(actorClone, 'frog_arm_L')
             rig.armR = findByPrefix(actorClone, 'frog_arm_R')
+            rig.wandStar = findByPrefix(actorClone, 'frog_wand_star')
+            const lidL = findByPrefix(actorClone, 'frog_eyelid_L')
+            const lidR = findByPrefix(actorClone, 'frog_eyelid_R')
+            rig.eyelids = [lidL, lidR].filter(Boolean)
+            if (rig.wandStar) {
+              const wl = new THREE.PointLight(0xffbe55, 0.9, 3.6, 1.8)
+              rig.wandStar.add(wl)
+              rig.wandLight = wl
+            }
           } else {
             rig.body = findByPrefix(actorClone, 'char_body') || actorClone
             rig.head = findByPrefix(actorClone, 'char_head')
             rig.armL = findByPrefix(actorClone, 'char_arm_L')
             rig.armR = findByPrefix(actorClone, 'char_arm_R')
+            rig.extra = {
+              mwGlass: findByPrefix(actorClone, 'mw_glow_glass'),
+              mwDial: findByPrefix(actorClone, 'mw_dial_top'),
+              portalRing: findByPrefix(actorClone, 'portal_ring'),
+              cutBoard: findByPrefix(actorClone, 'cut_board'),
+              srBoard: findByPrefix(actorClone, 'sr_board'),
+            }
           }
           rig.rest = {
             bodyPos: rig.body ? rig.body.position.clone() : new THREE.Vector3(),
             bodyRot: rig.body ? rig.body.rotation.clone() : new THREE.Euler(),
+            bodyScale: rig.body ? rig.body.scale.clone() : new THREE.Vector3(1, 1, 1),
+            headPos: rig.head ? rig.head.position.clone() : new THREE.Vector3(),
             headRot: rig.head ? rig.head.rotation.clone() : new THREE.Euler(),
+            armLPos: rig.armL ? rig.armL.position.clone() : new THREE.Vector3(),
             armLRot: rig.armL ? rig.armL.rotation.clone() : new THREE.Euler(),
+            armRPos: rig.armR ? rig.armR.position.clone() : new THREE.Vector3(),
             armRRot: rig.armR ? rig.armR.rotation.clone() : new THREE.Euler(),
+            lidX: rig.eyelids.map((l) => l.rotation.x),
           }
           rig.loaded = true
           loaded += 1
@@ -1145,7 +1112,7 @@ export default function CasaCompletaWorld3D({
       for (let i = 0; i < stationRuntimes.length; i += 1) {
         const rt = stationRuntimes[i]
         const dist = Math.hypot(rt.def.worldAnchor[0] - camX, rt.def.worldAnchor[2] - camZ)
-        const shouldAnimate = isOverview || dist < 24 || rt.def.id === activeHudId
+        const shouldAnimate = isOverview || dist < 34 || rt.def.id === activeHudId
         if (!shouldAnimate) continue
 
         const cycleT = elapsed % rt.totalCycle
@@ -1163,7 +1130,7 @@ export default function CasaCompletaWorld3D({
         }
 
         if (rt.anim) {
-          rt.anim.update(rt.animState, phaseIdx, p, elapsed + i * 0.29, rt.rig)
+          rt.anim.update(rt.animState, phaseIdx, p, elapsed + i * 0.29, rt.rig, rt.group)
         }
 
         const isHighlighted = rt.def.id === activeHudId || rt.def.id === hoveredStationId
@@ -1214,6 +1181,7 @@ export default function CasaCompletaWorld3D({
           })
         }
       })
+      clonedMaterials.forEach((m) => m.dispose())
       envTarget.dispose()
       pmrem.dispose()
       renderer.dispose()
